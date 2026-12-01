@@ -8680,7 +8680,7 @@ const RCPT_XLSX_ERR={
   TOO_LARGE:'الملف أكبر من 10MB||The file is larger than 10 MB',
   TOO_MANY:'محاولات كثيرة — انتظر قليلاً||Too many attempts — wait a moment'};
 const RCPT_XLSX_ROWERR={DATE:'التاريخ غير مفهوم||date not understood',AMOUNT:'المبلغ ليس رقماً||amount is not a number',
-  VAT:'الضريبة ليست رقماً||VAT is not a number',CURRENCY:'عملة غير معروفة (اعتُبرت SAR)||unknown currency (SAR used)',EMPTY:'لا مورّد ولا مبلغ||no vendor and no amount'};
+  VAT:'الضريبة ليست رقماً||VAT is not a number',CURRENCY:'عملة غير معروفة (اعتُبرت SAR)||unknown currency (SAR used)',EMPTY:'لا مورّد ولا مبلغ||no vendor and no amount',NEGATIVE:'مبلغ سالب — يُحفظ كمرتجع (إشعار دائن)||negative amount — saved as a return (credit note)'};
 function rcptXlsxImport(){
   if(!canRcpt())return;
   if(window._rcptJob)return toast(lb('توجد قراءة جارية — انتظر انتهاءها||A reading job is running — wait for it to finish'),'err');
@@ -9105,7 +9105,9 @@ function rcptDupOf(r,pool){
     if(x===r)continue;
     if(r.hash&&x.fileHash===r.hash&&(x.pageFrom||null)===(r.pageFrom||null))return lb('نفس الملف رُفع سابقاً||Same file already uploaded');
     if(no&&String(x.receiptNo||'').trim()===no&&(same(x)||sameAmt(x)))return lb('نفس رقم الإيصال||Same receipt number');
-    if(r.date&&sameAmt(x)&&x.date===r.date&&same(x))return lb('نفس المورّد والتاريخ والمبلغ||Same vendor, date and amount');
+    /* نفس المورّد والتاريخ والمبلغ — إلا إذا اختلف رقما الفاتورتين (فاتورتان حقيقيتان متطابقتان في القيمة) */
+    const xNo=String(x.receiptNo||'').trim();
+    if(r.date&&sameAmt(x)&&x.date===r.date&&same(x)&&!(no&&xNo&&no!==xNo))return lb('نفس المورّد والتاريخ والمبلغ||Same vendor, date and amount');
   }
   return '';
 }
@@ -9251,8 +9253,9 @@ function rcptBatchSave(){
   if(!rows.length)return toast(lb('لا توجد صفوف محددة للحفظ||No rows selected to save'),'err');
   const bad=rows.findIndex(r=>!String(r.vendor||'').trim()&&(r.amount==null||r.amount===''));
   if(bad>=0)return toast(lb('أدخل المورّد أو المبلغ في كل صف محدد||Each selected row needs a vendor or an amount'),'err');
-  const neg=rows.findIndex(r=>Number(r.amount)<0||Number(r.vat)<0);
-  if(neg>=0)return toast(lb('المبالغ لا تكون سالبة||Amounts cannot be negative'),'err');
+  /* المبلغ السالب = مرتجع / إشعار دائن (مسموح، ليطابق مجموع كشف العهدة) — لكن الضريبة بنفس إشارة المبلغ */
+  const neg=rows.findIndex(r=>(Number(r.amount)<0&&Number(r.vat)>0)||(Number(r.amount)>=0&&Number(r.vat)<0));
+  if(neg>=0)return toast(lb('في صف ||Row ')+(neg+1)+lb(': الضريبة والمبلغ بإشارتين مختلفتين||: amount and VAT have different signs'),'err');
   const now=Date.now();
   rows.slice().reverse().forEach(r=>{
     const o=Object.assign({id:uid('R'),compoundId:activeCmp(),by:me?me.name:'',createdAt:now},rcptRecord(r));

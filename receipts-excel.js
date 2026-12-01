@@ -36,6 +36,30 @@ function normHead(s) {
 const ALIAS = new Map();
 COLS.forEach(c => c.alias.concat([c.ar, c.en]).forEach(a => ALIAS.set(normHead(a), c.key)));
 
+/* عنوان عمود → مفتاح. أولاً تطابق تام، ثم بالكلمات: «المبلغ (ريال)»، «قيمة الفاتورة بالريال»، «Total SAR»…
+   الترتيب مهم: «الرقم الضريبي» قبل «الضريبة»، و«رقم الفاتورة» قبل «الفاتورة». */
+function headKey(text) {
+  const h = normHead(text);
+  if (!h || h.length > 60) return null;
+  if (ALIAS.has(h)) return ALIAS.get(h);
+  const b = h.replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\b(sar|sr|riyal|ريال|بالريال|ر\.?س)\b|ريال|بالريال/g, ' ').replace(/[:.\-_/]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!b) return null;
+  if (ALIAS.has(b)) return ALIAS.get(b);
+  const has = re => re.test(b);
+  if (has(/ضريب|vat|tax|trn/) && has(/رقم|no\b|number|reg|trn|سجل/)) return 'supplierNo';
+  if (has(/ضريب|vat|tax/) && !has(/شامل|بعد|incl|total|اجمالي|غير|قبل|excl/)) return 'vat';
+  if (has(/رقم|no\b|number|#/) && has(/فاتور|ايصال|سند|invoice|receipt|bill|ref/)) return 'no';
+  if (has(/تاريخ|date/)) return 'date';
+  if (has(/مبلغ|قيمه|اجمالي|المجموع|الصافي|total|amount|value|cost|تكلفه/) && !has(/قبل|excl|عهده/)) return 'amount';
+  if (has(/مورد|محل|بائع|متجر|جهه|vendor|supplier|seller|shop|merchant/)) return 'vendor';
+  if (has(/بيان|ملاحظ|وصف|تفاصيل|notes?|description|details|item/)) return 'notes';
+  if (has(/مشروع|project/)) return 'project';
+  if (has(/عمله|currency/)) return 'currency';
+  return null;
+}
+/* صف إجمالي/مجموع في أسفل الجدول (لا يُستورد كإيصال) */
+const TOTAL_ROW = /^(ال)?(اجمالي|مجموع|صافي|total|grand total|sum|subtotal)(?=\s|:|$)/;
+
 /* ---- النموذج ---- */
 async function buildTemplate(lang) {
   const ar = lang !== 'en';
@@ -151,7 +175,7 @@ function rowsToReceipts(grid) {
   let hi = -1, map = null;
   for (let r = 0; r < Math.min(grid.length, 10); r++) {
     const m = {};
-    (grid[r] || []).forEach((v, c) => { const k = ALIAS.get(normHead(toText(cellValue(v)))); if (k && m[k] == null) m[k] = c; });
+    (grid[r] || []).forEach((v, c) => { const k = headKey(toText(cellValue(v))); if (k && m[k] == null) m[k] = c; });
     if (Object.keys(m).length >= 3) { hi = r; map = m; break; }
   }
   if (hi < 0) return { error: 'NO_HEADER', rows: [] };
@@ -162,6 +186,8 @@ function rowsToReceipts(grid) {
     const get = k => map[k] == null ? '' : cellValue(g[map[k]]);
     const raw = {}; COLS.forEach(c => { raw[c.key] = get(c.key); });
     if (COLS.every(c => toText(raw[c.key]) === '')) continue;            /* صف فارغ */
+    /* صف «الإجمالي» أسفل الجدول: نص إجمالي في أي خلية، وبلا مورّد ولا رقم فاتورة */
+    if (!toText(raw.vendor) && !toText(raw.no) && g.some(v => TOTAL_ROW.test(normHead(toText(cellValue(v)))))) continue;
     const f = {}, errors = [];
     const vendor = toText(raw.vendor).slice(0, 120); if (vendor) f.vendor = vendor;
     const sn = westernDigits(toText(raw.supplierNo)).replace(/\D/g, ''); if (sn) f.supplierNo = sn.slice(0, 20);
@@ -173,6 +199,7 @@ function rowsToReceipts(grid) {
     f.currency = CURRENCIES.includes(cur) ? cur : (/ريال|ر\.?س/.test(cur) ? 'SAR' : 'SAR');
     if (cur && !CURRENCIES.includes(cur) && !/ريال|ر\.?س/.test(cur)) errors.push('CURRENCY');
     if (!f.vendor && f.amount == null) errors.push('EMPTY');
+    if (f.amount != null && f.amount < 0) errors.push('NEGATIVE');      /* مرتجع / إشعار دائن */
     out.push({ row: r + 1, fields: f, project: toText(raw.project).slice(0, 120), notes: toText(raw.notes).slice(0, 500), errors });
   }
   return { rows: out, truncated: grid.length - hi - 1 > MAX_ROWS };
@@ -205,4 +232,4 @@ async function readWorkbook(buf, name) {
   return rowsToReceipts(parseCsv(txt));
 }
 
-module.exports = { buildTemplate, readWorkbook, rowsToReceipts, parseCsv, COLS, normHead };
+module.exports = { buildTemplate, readWorkbook, rowsToReceipts, parseCsv, COLS, normHead, headKey };
