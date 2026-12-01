@@ -8622,6 +8622,8 @@ function vProc(){
     ${canProc()&&tab==='pr'?`<button class="btn" onclick="prForm()">＋ ${lb('طلب شراء جديد||New Request')}</button>`:''}
     ${canProc()&&tab==='sup'?`<button class="btn" onclick="supForm()">＋ ${lb('مورد جديد||New Supplier')}</button>`:''}
     ${canRcpt()&&tab==='rcpt'?`<button class="btn" style="background:linear-gradient(135deg,#7c3aed,#2563eb)" onclick="rcptUpload()">＋ ${lb('رفع إيصالات (PDF / صور)||Upload receipts (PDF / photos)')}</button>
+    <button class="btn" onclick="rcptXlsxImport()" title="${lb('قراءة الإيصالات من ملف Excel مباشرة — بلا ذكاء اصطناعي||Read receipts straight from an Excel file — no AI')}">⇪ ${lb('استيراد من Excel||Import from Excel')}</button>
+    <button class="btn ghost" onclick="rcptXlsxTemplate()" title="${lb('ملف Excel جاهز بالأعمدة المطلوبة||Ready Excel file with the required columns')}">${lb('نموذج Excel فارغ||Blank Excel template')}</button>
     ${matchMedia('(pointer:coarse)').matches?`<button class="btn ghost" onclick="rcptCamera()">${ic('cam',14)} ${lb('تصوير إيصال||Photograph receipt')}</button>`:''}
     <button class="btn ghost" onclick="myAiForm()" title="${lb('مفتاح الذكاء الاصطناعي لقراءة إيصالاتك||AI key for reading your receipts')}">${AI_ST.has?'✓ ':''}${lb('قراءة ذكية (AI)||AI reading')}${AI_ST.has?'':' — '+lb('أضف مفتاحك||add your key')}</button>
     <button class="btn ghost" onclick="rcptCsv()"> ${lb('Excel||Excel')}</button>`:''}
@@ -8665,6 +8667,53 @@ function rcptPick(capture){
   inp.click();
 }
 function rcptUpload(){rcptPick(false);}
+/* ---------- إيصالات من Excel: نموذج للتحميل + استيراد مباشر (بلا ذكاء اصطناعي) ----------
+   الصفوف تمرّ على جدول المراجعة نفسه (فحص الضريبة والرقم الضريبي والتكرار) قبل الحفظ. */
+function rcptXlsxTemplate(){
+  const a=document.createElement('a');a.href=API_BASE+'/receipts/template?lang='+(db.lang==='en'?'en':'ar');a.download='';
+  document.body.appendChild(a);a.click();a.remove();
+}
+const RCPT_XLSX_ERR={
+  NO_HEADER:'لم أجد عناوين الأعمدة (التاريخ، المورّد، المبلغ…) — استخدم «نموذج Excel فارغ»||Column headers (Date, Vendor, Amount…) not found — use the blank Excel template',
+  OLD_XLS:'صيغة xls القديمة غير مدعومة — احفظ الملف بصيغة xlsx||The old .xls format is not supported — save the file as .xlsx',
+  BAD_FILE:'تعذّرت قراءة الملف — تأكد أنه ملف Excel (xlsx) أو CSV||Could not read the file — make sure it is an Excel (.xlsx) or CSV file',
+  TOO_LARGE:'الملف أكبر من 10MB||The file is larger than 10 MB',
+  TOO_MANY:'محاولات كثيرة — انتظر قليلاً||Too many attempts — wait a moment'};
+const RCPT_XLSX_ROWERR={DATE:'التاريخ غير مفهوم||date not understood',AMOUNT:'المبلغ ليس رقماً||amount is not a number',
+  VAT:'الضريبة ليست رقماً||VAT is not a number',CURRENCY:'عملة غير معروفة (اعتُبرت SAR)||unknown currency (SAR used)',EMPTY:'لا مورّد ولا مبلغ||no vendor and no amount'};
+function rcptXlsxImport(){
+  if(!canRcpt())return;
+  if(window._rcptJob)return toast(lb('توجد قراءة جارية — انتظر انتهاءها||A reading job is running — wait for it to finish'),'err');
+  const inp=document.createElement('input');inp.type='file';
+  inp.accept='.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv';
+  inp.onchange=async()=>{
+    const f=(inp.files||[])[0];if(!f)return;
+    if(f.size>10*1048576)return toast(lb(RCPT_XLSX_ERR.TOO_LARGE),'err');
+    toast(lb('قراءة الملف…||Reading the file…'));
+    /* نوع octet-stream: يقبله الخادم كملف خام أياً كان امتداده */
+    const blob=new Blob([f],{type:'application/octet-stream'});blob.name=f.name;
+    const r=await rawUpload('/receipts/import',blob).catch(()=>null);
+    const j=r&&await r.json().catch(()=>null);
+    if(!r)return toast(lb('تعذّر الاتصال بالخادم||Could not reach the server'),'err');
+    if(r.status===401)return toast(lb('انتهت الجلسة — سجّل الدخول مجدداً||Session expired — sign in again'),'err');
+    if(!r.ok||!j||!j.ok)return toast(lb(RCPT_XLSX_ERR[j&&j.error]||RCPT_XLSX_ERR.BAD_FILE),'err');
+    if(!j.rows.length)return toast(lb('لا توجد صفوف في الملف||The file has no rows'),'err');
+    const projByName=n=>{n=String(n||'').trim();if(!n)return '';const p=(db.projects||[]).find(x=>String(x.name||'').trim()===n);return p?p.id:'';};
+    const results=j.rows.map(x=>({fileId:'',url:'',name:f.name,mime:'',size:0,hash:'',scanned:false,text:'',thumb:'',pageFrom:null,pageTo:null,qr:false,ocr:false,
+      fields:x.fields||{},src:'excel',
+      warn:(x.errors||[]).length?lb('صف ||Row ')+x.row+': '+x.errors.map(e=>lb(RCPT_XLSX_ROWERR[e]||e)).join('، '):'',
+      _project:x.project||'',_notes:x.notes||''}));
+    rcptMarkDups(results);
+    rcptBatch(results,[]);
+    const unknownProj=new Set();
+    (window._rcptBatch||[]).forEach((row,i)=>{const s=results[i];row.src='excel';row.notes=s._notes;
+      if(s._project){row.projectId=projByName(s._project);if(!row.projectId)unknownProj.add(s._project);}});
+    rcptBatchPaint();
+    if(j.truncated)toast(lb('قُرئ أول 2000 صف فقط||Only the first 2000 rows were read'),'err');
+    if(unknownProj.size)toast(lb('مشاريع غير موجودة في النظام: ||Projects not found in the system: ')+[...unknownProj].slice(0,3).join('، '),'err');
+  };
+  inp.click();
+}
 function rcptCamera(){rcptPick(true);}
 function rcptDrop(ev){ev.preventDefault();const z=ev.currentTarget;if(z&&z.classList)z.classList.remove('drag');
   if(canRcpt())rcptProcess([...((ev.dataTransfer&&ev.dataTransfer.files)||[])]);}
@@ -9195,7 +9244,7 @@ function rcptRecord(r,src){
     amount:r.amount==null||r.amount===''?null:+r.amount,vat:r.vat==null||r.vat===''?null:+r.vat,
     currency:r.currency||'SAR',projectId:r.projectId||'',notes:String(r.notes||'').trim(),
     fileId:r.fileId||'',url:r.url||'',name:r.name||'',mime:r.mime||'',size:r.size||0,fileHash:r.hash||r.fileHash||'',scanned:!!r.scanned,
-    src:src||(r.qr?'qr':r.ocr?'ocr':r.fileId?'text':'manual'),pageFrom:r.pageFrom||null,pageTo:r.pageTo||null,text:String(r.text||'').slice(0,4000)};
+    src:src||r.src||(r.qr?'qr':r.ocr?'ocr':r.fileId?'text':'manual'),pageFrom:r.pageFrom||null,pageTo:r.pageTo||null,text:String(r.text||'').slice(0,4000)};
 }
 function rcptBatchSave(){
   const rows=(window._rcptBatch||[]).filter(r=>r.keep);

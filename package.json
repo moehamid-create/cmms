@@ -4,7 +4,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/receipts-ai.test.js && node test/receipts.test.js && node test/pdf-text.test.js && node test/checklist.test.js && node test/state-guard.test.js && node test/state-patch.test.js"
+    "test": "node test/receipts-excel.test.js && node test/receipts-ai.test.js && node test/receipts.test.js && node test/pdf-text.test.js && node test/checklist.test.js && node test/state-guard.test.js && node test/state-patch.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -17,6 +17,7 @@
     "@tesseract.js-data/ara": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "compression": "^1.8.1",
+    "exceljs": "^4.4.0",
     "express": "^4.19.2",
     "pdfjs-dist": "^4.10.38",
     "pg": "^8.13.0",
