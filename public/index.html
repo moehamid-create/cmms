@@ -2524,8 +2524,8 @@ function backupOnLaunch(){}
 function copyPortal(){
   const url=location.origin+'/request.html'+(activeCmp()?('?c='+activeCmp()):'');
   const done=()=>toast(lb(' نُسخ رابط البوابة — الصقه للمستأجرين|| Portal link copied — share it with tenants'),'ok');
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,()=>{prompt(lb('انسخ الرابط:||Copy the link:'),url);});
-  else prompt(lb('انسخ الرابط:||Copy the link:'),url);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,()=>{askText(lb('انسخ الرابط:||Copy the link:'),url,true);});
+  else askText(lb('انسخ الرابط:||Copy the link:'),url,true);
 }
 
 /* ===== BACKUP (DOWNLOAD) ===== */
@@ -2964,9 +2964,9 @@ function freshDb(){
   return d;
 }
 
-function loadDemo(){
+async function loadDemo(){
   const hasData=db.assets.length||db.wos.length;
-  if(hasData&&!confirm(lb('ستُضاف البيانات التجريبية بجانب بياناتك الحالية دون حذف أي شيء. متابعة؟||Demo data will be ADDED alongside your existing data — nothing will be deleted. Continue?')))return;
+  if(hasData&&!await ask(lb('ستُضاف البيانات التجريبية بجانب بياناتك الحالية دون حذف أي شيء. متابعة؟||Demo data will be ADDED alongside your existing data — nothing will be deleted. Continue?')))return;
   const act=activeCmp();
   const B=n=>{let b=db.buildings.find(x=>x.name===n);
     if(!b){b={id:uid('B'),name:n,type:n.indexOf('فيلا')===0?'villa':'area',compoundId:act,
@@ -3944,13 +3944,13 @@ function saveCmp(iStr){
   }
   persist();closeModal();render();toast(lb(' تم الحفظ|| Saved'),'ok');
 }
-function delCmp(cid){const c=db.compounds.find(x=>x.id===cid);if(!c)return;
+async function delCmp(cid){const c=db.compounds.find(x=>x.id===cid);if(!c)return;
   if(myCmps().length<=1)return toast(lb(' لا يمكن حذف آخر عقار لديك — أنشئ عقاراً جديداً أولاً|| Cannot delete your last property — create another first'),'err');
   const used=db.buildings.some(b=>b.compoundId===c.id)||db.assets.some(a=>a.compoundId===c.id)||db.wos.some(w=>w.compoundId===c.id)
     ||db.pms.some(p=>p.compoundId===c.id)||db.pmTemplates.some(t=>t.compoundId===c.id)||db.projects.some(p=>p.compoundId===c.id)||db.contracts.some(p=>p.compoundId===c.id)
     ||db.employees.some(p=>p.compoundId===c.id)||db.units.some(u=>{const b=db.buildings.find(x=>x.id===u.buildingId);return b&&b.compoundId===c.id;});
   if(used)return toast(lb(' لا يمكن الحذف — توجد بيانات مرتبطة بهذا العقار|| Cannot delete — data is linked to this property'),'err');
-  if(!confirm(lb('حذف هذا العقار؟||Delete this property?')))return;
+  if(!await ask(lb('حذف هذا العقار؟||Delete this property?')))return;
   const di=db.compounds.findIndex(x=>x.id===c.id);if(di>=0)db.compounds.splice(di,1);
   db.users.forEach(u=>{u.cmpIds=(u.cmpIds||[]).filter(x=>x!==c.id);if(u.activeCmp===c.id)u.activeCmp='';});
   if(me.activeCmp===c.id)me.activeCmp='';
@@ -4385,7 +4385,7 @@ function pmDone(pid){const p=db.pms.find(x=>x.id===pid);if(!p)return;
   notifResolvePm(p);
   auditLog('done','pm',p.name,todayISO());
   persist();paintTab();toast(lb(' سُجل الإنجاز. القادم: || Logged. Next: ')+fmtD(p.nextDue),'ok');}
-function delPm(pid){if(!confirm(lb('حذف الخطة؟||Delete plan?')))return;
+async function delPm(pid){if(!await ask(lb('حذف الخطة؟||Delete plan?')))return;
   const i=db.pms.findIndex(x=>x.id===pid);if(i<0)return;const nm=db.pms[i].name;db.pms.splice(i,1);auditLog('delete','pm',nm);persist();paintTab();}
 
 /* ============================================================
@@ -4878,10 +4878,10 @@ function tplClone(tid){
   c.id=uid('T');c.name=t.name+' ('+lb('نسخة||copy')+')';c.version=1;c.history=[];c.createdAt=Date.now();c.updatedAt=Date.now();
   db.pmTemplates.push(c);persist();paintTab();toast(lb('نُسخ القالب||Template duplicated'),'ok');
 }
-function tplDel(tid){
+async function tplDel(tid){
   const t=db.pmTemplates.find(x=>x.id===tid);if(!t)return;
   const n=tplPlans(t).length;
-  if(!confirm(lb('حذف القالب؟ الخطط الناتجة تبقى كما هي.||Delete template? Generated plans remain.')+(n?' ('+n+')':'')))return;
+  if(!await ask(lb('حذف القالب؟ الخطط الناتجة تبقى كما هي.||Delete template? Generated plans remain.')+(n?' ('+n+')':'')))return;
   db.pmTemplates.splice(db.pmTemplates.indexOf(t),1);auditLog('delete','tpl',t.name);persist();paintTab();toast(lb('حُذف القالب||Template deleted'),'ok');
 }
 function tplHistory(tid){
@@ -5056,9 +5056,9 @@ function auditModal(filter){
   <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('إغلاق||Close')}</button></div>`);
 }
 /* ===== WO LIFECYCLE — تأجيل بسبب + مراجعة ===== */
-function woDefer(i){
+async function woDefer(i){
   const w=db.wos[i];if(!w)return;
-  const r=prompt(lb('سبب التأجيل / الانتظار (مطلوب)||Deferral reason (required):'));
+  const r=await askText(lb('سبب التأجيل / الانتظار (مطلوب)||Deferral reason (required):'));
   if(r==null)return;
   const reason=String(r).trim();
   if(reason.length<3)return toast(lb('اكتب سبباً واضحاً||Enter a clear reason'),'err');
@@ -6263,6 +6263,46 @@ function modal(html, cls){
   document.body.appendChild(d);d.style.display='block';
   ensureA11yRoles(d);
 }
+/* ---------- نافذة تأكيد داخل التطبيق (بدل confirm() للمتصفح) ----------
+   بعض المتصفحات المضمّنة (نافذة متصفح تطبيق Claude، متصفحات تطبيقات الجوال) لا تعرض confirm() وتعيد «إلغاء» فوراً،
+   فلا يعمل أي حذف. هذه النافذة طبقة مستقلة فوق أي نافذة مفتوحة، وتُرجع وعداً: true عند «تأكيد». */
+function ask(msg){
+  return new Promise(resolve=>{
+    const old=$('askbg');if(old)old.remove();
+    const danger=/حذف|delete|remove|تجاهل|discard/i.test(String(msg));
+    const d=document.createElement('div');d.className='modal-bg';d.id='askbg';d.style.zIndex='80';d.style.display='block';
+    d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
+    d.innerHTML=`<div class="modal" style="max-width:min(420px,calc(100vw - 32px));margin:18vh auto 0;min-height:0;border-radius:18px"><p style="font-size:15px;line-height:1.7;margin:0;white-space:pre-line">${esc(String(msg||'').trim())}</p>
+      <div class="ma"><button class="btn ghost" data-a="0">${lb('إلغاء||Cancel')}</button><button class="btn ${danger?'danger':''}" data-a="1">${danger?lb('نعم، احذف||Yes, delete'):lb('تأكيد||Confirm')}</button></div></div>`;
+    const done=v=>{document.removeEventListener('keydown',key,true);d.remove();resolve(v);};
+    const key=ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();done(false);}
+      else if(ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();done(true);}};
+    d.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b)done(b.dataset.a==='1');else if(ev.target===d)done(false);});
+    document.addEventListener('keydown',key,true);
+    document.body.appendChild(d);
+    const ok=d.querySelector('[data-a="1"]');if(ok)ok.focus();
+  });
+}
+/* نافذة إدخال نص داخل التطبيق (بدل prompt()) — تُرجع النص، أو null عند الإلغاء. readonly: لعرض نص للنسخ */
+function askText(msg,value,readonly){
+  return new Promise(resolve=>{
+    const old=$('askbg');if(old)old.remove();
+    const d=document.createElement('div');d.className='modal-bg';d.id='askbg';d.style.zIndex='80';d.style.display='block';
+    d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+    d.innerHTML=`<div class="modal" style="max-width:min(460px,calc(100vw - 32px));margin:16vh auto 0;min-height:0;border-radius:18px"><label style="font-size:15px;line-height:1.7">${esc(String(msg||'').trim())}</label>
+      <input id="ask_in" ${readonly?'readonly dir="ltr"':''} value="${esc(value==null?'':String(value))}" style="width:100%">
+      <div class="ma">${readonly?'':`<button class="btn ghost" data-a="0">${lb('إلغاء||Cancel')}</button>`}<button class="btn" data-a="1">${readonly?lb('تم||Done'):lb('حفظ||Save')}</button></div></div>`;
+    const inp=d.querySelector('#ask_in');
+    const done=v=>{document.removeEventListener('keydown',key,true);d.remove();resolve(v);};
+    const ok=()=>done(readonly?(inp.value):inp.value);
+    const key=ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();done(null);}
+      else if(ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();ok();}};
+    d.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b){if(b.dataset.a==='1')ok();else done(null);}else if(ev.target===d)done(null);});
+    document.addEventListener('keydown',key,true);
+    document.body.appendChild(d);
+    inp.focus();if(readonly)inp.select();
+  });
+}
 function closeModal(){const m=$('mbg');if(!m)return;
   m.style.animation='fade .15s ease reverse forwards';
   const bx=m.querySelector('.modal');
@@ -6436,10 +6476,10 @@ function saveAsset(id){
   auditLog(id?'update':'create','asset',name);
   persist();closeModal();paintTab();toast(lb(' تم الحفظ|| Saved'),'ok');
 }
-function delAsset(id){
+async function delAsset(id){
   const linked=db.wos.some(w=>w.assetId===id)||db.pms.some(p=>p.assetId===id);
   if(linked)return toast(lb(' لا يمكن الحذف — توجد أوامر شغل أو خطط صيانة مرتبطة بهذا الأصل|| Cannot delete — linked work orders or PM plans exist'),'err');
-  if(!confirm(lb('حذف هذا الأصل؟||Delete this asset?')))return;
+  if(!await ask(lb('حذف هذا الأصل؟||Delete this asset?')))return;
   const a=db.assets.find(x=>x.id===id);auditLog('delete','asset',a?a.name:id);
   db.assets=db.assets.filter(a=>a.id!==id);persist();paintTab();}
 /* ===== BULK IMPORT (CSV) + DATA QUALITY ===== */
@@ -6719,10 +6759,10 @@ function gaugeFormSave(aid,gid){
   auditLog(gid?'update':'create','gauge',a.name+' / '+name,gaugeLimitTxt(g));
   persist();gaugeModal(aid);drawAssetsTable();toast(lb(' تم الحفظ|| Saved'),'ok');
 }
-function gaugeDel(aid,gid){
+async function gaugeDel(aid,gid){
   const a=db.assets.find(x=>x.id===aid);if(!a)return;
   const g=(a.gauges||[]).find(x=>x.id===gid);if(!g)return;
-  if(!confirm(lb('حذف المؤشر «||Delete gauge "')+g.name+lb('»؟ تبقى قراءاته السابقة في السجل.||"? Its past readings stay in the log.')))return;
+  if(!await ask(lb('حذف المؤشر «||Delete gauge "')+g.name+lb('»؟ تبقى قراءاته السابقة في السجل.||"? Its past readings stay in the log.')))return;
   a.gauges=a.gauges.filter(x=>x.id!==gid);auditLog('delete','gauge',a.name+' / '+g.name);
   persist();gaugeModal(aid);drawAssetsTable();
 }
@@ -6769,11 +6809,11 @@ function meterLog(id){
   <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('إلغاء||Cancel')}</button>
   <button class="btn" onclick="meterSave('${id}')">${lb('حفظ القراءة||Save Reading')}</button></div>`);
 }
-function meterSave(id){
+async function meterSave(id){
   const a=db.assets.find(x=>x.id===id);if(!a)return;
   const v=$('fm_v').value;
   if(v===''||v==null||+v<0)return toast(lb(' أدخل قراءة صحيحة|| Enter a valid reading'),'err');
-  if(a.meter!=null&&a.meter!==''&&+v<+a.meter&&!confirm(lb(' القراءة الجديدة أقل من الحالية — متابعة؟|| New reading is lower than current — continue?')))return;
+  if(a.meter!=null&&a.meter!==''&&+v<+a.meter&&!await ask(lb(' القراءة الجديدة أقل من الحالية — متابعة؟|| New reading is lower than current — continue?')))return;
   a.meter=+v;meterRecord(a,+v,'manual');auditLog('update','meter',a.name,String(+v));
   persist();closeModal();drawAssetsTable();toast(lb(' سُجلت القراءة|| Reading saved'),'ok');
 }
@@ -7069,10 +7109,10 @@ function saveUnit(idStr){
   persist();closeModal();paintTab();toast(lb(' تم||Saved'),'ok');
   if(openTenant){const sv=db.units.find(x=>x.buildingId===o.buildingId&&x.code===c);if(sv)tenantForm(null,sv.id);}
 }
-function delUnit(id){
+async function delUnit(id){
   const occ=db.tenants.find(x=>x.unitId===id);
   if(occ)return toast(lb(' الوحدة مشغولة بـ "'+occ.name+'" — انقل المستأجر أو احذفه أولاً|| Unit is occupied by "'+occ.name+'" — relocate or delete the tenant first'),'err');
-  if(!confirm(lb('حذف الوحدة؟||Delete unit?')))return;
+  if(!await ask(lb('حذف الوحدة؟||Delete unit?')))return;
   db.units=db.units.filter(u=>u.id!==id);persist();paintTab();}
 function bulkUnitsForm(){
   if(!isEng())return;
@@ -7139,7 +7179,7 @@ function tenantForm(id,presetUnit){
   <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('إلغاء||Cancel')}</button>
   <button class="btn" onclick="saveTenant('${id||''}')">${lb('حفظ||Save')}</button></div>`);
 }
-function saveTenant(idStr){
+async function saveTenant(idStr){
   const n=$('ftn_n').value.trim();if(!n)return toast(lb(' الاسم مطلوب|| Name required'),'err');
   const unitId=$('ftn_u').value;
   const coTenant=$('ftn_co')?$('ftn_co').checked:false;
@@ -7155,7 +7195,7 @@ function saveTenant(idStr){
       if(!coTenant)return toast(lb(' الوحدة مؤجرة لـ "'+pn+'" — أخلها أولاً أو فعّل خيار السكن المشترك|| Unit is rented to "'+pn+'" — vacate it first or enable shared housing'),'err');
     }
     if(nu.st==='reserved'&&nu.tenantId!==idStr&&!coTenant){
-      if(!confirm(lb(' الوحدة محجوزة — تأكيد تجاوز الحجز والإسناد؟|| Unit is reserved — override and assign?')))return;
+      if(!await ask(lb(' الوحدة محجوزة — تأكيد تجاوز الحجز والإسناد؟|| Unit is reserved — override and assign?')))return;
     }
   }
   let t;
@@ -7172,7 +7212,7 @@ function saveTenant(idStr){
     notes:$('ftn_no').value.trim()});
   persist();closeModal();paintTab();toast(lb(' تم الحفظ|| Saved'),'ok');
 }
-function delTenant(id){if(!confirm(lb('حذف المستأجر؟ ستشغر وحدته.||Delete tenant? Unit becomes vacant.')))return;
+async function delTenant(id){if(!await ask(lb('حذف المستأجر؟ ستشغر وحدته.||Delete tenant? Unit becomes vacant.')))return;
   const u=db.units.find(x=>x.tenantId===id);
   if(u){const sib=db.tenants.find(x=>x.unitId===u.id&&x.id!==id);u.tenantId=sib?sib.id:'';}
   db.tenants=db.tenants.filter(t=>t.id!==id);persist();paintTab();}
@@ -7252,7 +7292,7 @@ function saveContract(idStr){
     db.contracts.push(Object.assign({id:uid('C')},o));}
   persist();closeModal();paintTab();toast(lb(' تم حفظ العقد|| Contract saved'),'ok');
 }
-function delContract(id){if(!confirm(lb('حذف العقد؟||Delete contract?')))return;
+async function delContract(id){if(!await ask(lb('حذف العقد؟||Delete contract?')))return;
   db.contracts=db.contracts.filter(c=>c.id!==id);persist();paintTab();}
 function ctrCsv(){
   const rows=db.contracts.filter(c=>c.compoundId===activeCmp()).map(c=>{const cls=ctrState(c);
@@ -7557,7 +7597,7 @@ function syncLoc(keep){
   const curChk = $('fw_is_warranty') ? $('fw_is_warranty').checked : (window._fwInitIsWarranty ?? (a ? isAssetUnderWarranty(a) : false));
   renderWoWarrantyAlert(a, curChk);
 }
-function saveWO(idxStr){
+async function saveWO(idxStr){
   const isNew=(idxStr===''||idxStr==null);
   const prevAssignee=isNew?'':(db.wos[idxStr]||{}).assigneeId||'';
   const t=$('fw_t').value.trim();if(!t)return toast(lb(' العنوان مطلوب|| Title required'),'err');
@@ -7596,7 +7636,7 @@ function saveWO(idxStr){
     notify('',lb('إسناد أمر: ||Work order assigned: ')+woNo+' — '+t,'wos','asg:'+cmp+':'+woNo+':'+o.assigneeId);
   }
   persist();closeModal();paintTab();toast(lb(' تم حفظ البلاغ|| Saved'),'ok');
-  if(isNew&&o.assigneeId&&confirm(lb(' إرسال البلاغ للفني عبر واتساب الآن؟|| Send this report to the technician via WhatsApp now?')))waBtn(0);
+  if(isNew&&o.assigneeId&&await ask(lb(' إرسال البلاغ للفني عبر واتساب الآن؟|| Send this report to the technician via WhatsApp now?')))waBtn(0);
 }
 function woSet(i,st){const w=db.wos[i];w.status=st;
   if(st==='inprog'&&!w.startedAt)w.startedAt=Date.now();
@@ -7610,9 +7650,9 @@ function woApprove(i){
   notifResolveWo(w);
   auditLog('approve','wo',w.no);persist();paintTab();toast(lb('اعتُمد الأمر وجُدول||Approved and scheduled'),'ok');
 }
-function woDismiss(i){
+async function woDismiss(i){
   const w=db.wos[i];if(!w)return;
-  const r=prompt(lb('سبب الرفض (مطلوب)||Dismissal reason (required):'));
+  const r=await askText(lb('سبب الرفض (مطلوب)||Dismissal reason (required):'));
   if(r==null)return;
   const reason=String(r).trim();
   if(reason.length<3)return toast(lb('اكتب سبباً واضحاً||Enter a clear reason'),'err');
@@ -7622,9 +7662,9 @@ function woDismiss(i){
   notifResolveWo(w);
   auditLog('dismiss','wo',w.no,reason);persist();paintTab();toast(lb('رُفض الأمر||Dismissed'),'ok');
 }
-function woDefer(i){
+async function woDefer(i){
   const w=db.wos[i];if(!w)return;
-  const r=prompt(lb('سبب تأجيل أمر الشغل (مطلوب):||Work order deferral reason (required):'));
+  const r=await askText(lb('سبب تأجيل أمر الشغل (مطلوب):||Work order deferral reason (required):'));
   if(r==null)return;
   const reason=String(r).trim();
   if(!reason)return toast(lb('اكتب سبب التأجيل||Enter deferral reason'),'err');
@@ -7650,7 +7690,7 @@ function skipPlanCycleFor(w,why){
   auditLog('skip','pm',p.name,lb('تخطي دورة (')+(why||'')+lb(') — الاستحقاق القادم ')+next);
   return next;
 }
-function woDel(i){if(!confirm(lb('حذف البلاغ؟||Delete report?')))return;const w=db.wos[i];skipPlanCycleFor(w,lb('حذف أمر||deleted WO'));notifResolveWo(w);db.wos.splice(i,1);if(w)auditLog('delete','wo',w.no,'');persist();paintTab();}
+async function woDel(i){if(!await ask(lb('حذف البلاغ؟||Delete report?')))return;const w=db.wos[i];skipPlanCycleFor(w,lb('حذف أمر||deleted WO'));notifResolveWo(w);db.wos.splice(i,1);if(w)auditLog('delete','wo',w.no,'');persist();paintTab();}
 /* ===== سجلات وقت العمالة والتكاليف الإضافية لأمر العمل =====
    w.labor = [{id,userId,name,start,end,mins,rate,note,src:'timer'|'manual'}] — end=null يعني مؤقتاً يعمل الآن.
    w.extraCosts = [{id,desc,amount,cat,at,by}]. التكلفة الكلية = العمالة + القطع (unitCost وقت الصرف) + الإضافي. */
@@ -7732,9 +7772,9 @@ function laborFormSave(no,eid){
   auditLog('labor','wo',no,(e?lb('تعديل وقت: ||edit time: '):lb('وقت يدوي: ||manual time: '))+(u.name||'')+' '+minsTxt(mins));
   persist();woReopen(no);
 }
-function laborDel(no,eid){
+async function laborDel(no,eid){
   const w=woByNo(no);if(!w)return;const e=woLabor(w).find(x=>x.id===eid);
-  if(!e||!canEditLabor(w,e)||!confirm(lb('حذف قيد الوقت؟||Delete this time entry?')))return;
+  if(!e||!canEditLabor(w,e)||!await ask(lb('حذف قيد الوقت؟||Delete this time entry?')))return;
   w.labor=w.labor.filter(x=>x.id!==eid);auditLog('labor','wo',no,lb('حذف وقت||delete time'));persist();woReopen(no);
 }
 function xcostForm(no){
@@ -7754,8 +7794,8 @@ function xcostSave(no){
   w.extraCosts.push({id:uid('XC'),desc,amount,cat:$('xc_c').value,at:Date.now(),by:me?me.name:''});
   auditLog('cost','wo',no,desc+' '+amount);persist();woReopen(no);
 }
-function xcostDel(no,id){
-  const w=woByNo(no);if(!w||!(isEng()||canAppr())||!confirm(lb('حذف التكلفة؟||Delete this cost?')))return;
+async function xcostDel(no,id){
+  const w=woByNo(no);if(!w||!(isEng()||canAppr())||!await ask(lb('حذف التكلفة؟||Delete this cost?')))return;
   w.extraCosts=(w.extraCosts||[]).filter(x=>x.id!==id);auditLog('cost','wo',no,lb('حذف تكلفة||delete cost'));persist();woReopen(no);
 }
 /* قسم «الوقت والتكلفة» داخل نافذة أمر العمل */
@@ -8589,7 +8629,7 @@ function saveItem(id){
   if(id)Object.assign(invQ().find(x=>x.id===id),o);else db.inv.push({id:uid('I'),...o});
   persist();closeModal();paintTab();toast(lb(' تم||Saved'),'ok');
 }
-function delItem(id){if(!confirm(lb('حذف الصنف؟||Delete item?')))return;
+async function delItem(id){if(!await ask(lb('حذف الصنف؟||Delete item?')))return;
   const mine=invQ().some(it=>it.id===id);
   if(!mine)return toast(lb(' الصنف تابع لأصل آخر|| Item belongs to another asset'),'err');
   db.inv=db.inv.filter(it=>it.id!==id);persist();paintTab();}
@@ -9237,8 +9277,8 @@ function rcptBatchPaint(){
   <button class="btn" onclick="rcptBatchSave()">${lb('حفظ المحدد||Save selected')}</button></div>`,'modal-evidence sticky');
   rcptBatchTotals();
 }
-function rcptBatchCancel(){
-  if((window._rcptBatch||[]).length&&!confirm(lb('تجاهل كل الإيصالات المستخرجة؟||Discard all extracted receipts?')))return;
+async function rcptBatchCancel(){
+  if((window._rcptBatch||[]).length&&!await ask(lb('تجاهل كل الإيصالات المستخرجة؟||Discard all extracted receipts?')))return;
   window._rcptBatch=null;window._rcptFailed=null;closeModal();
 }
 function rcptRecord(r,src){
@@ -9339,10 +9379,10 @@ function rcptView(idx){
     ${canRcpt()?`<button class="btn ghost" onclick="rcptReview(null,${idx})">${lb('تعديل||Edit')}</button>`:''}
     <button class="btn ghost" onclick="closeModal()">${lb('إغلاق||Close')}</button></div>`);
 }
-function rcptDel(idx){
+async function rcptDel(idx){
   if(!canRcpt())return;
   const r=rcptQ()[idx];if(!r)return;
-  if(!confirm(lb('حذف الإيصال؟||Delete this receipt?')))return;
+  if(!await ask(lb('حذف الإيصال؟||Delete this receipt?')))return;
   db.receipts=db.receipts.filter(x=>x!==r);auditLog('delete','receipt',r.receiptNo||r.vendor||'');persist();paintTab();toast(lb('حُذف||Deleted'),'ok');
 }
 function vRcpt(){
@@ -9464,7 +9504,7 @@ function prApprove(i){const pr=db.prs[i];pr.status='approved';pr.approver=me.nam
   persist();paintTab();toast(lb(' اعتُمد الطلب — جاهز لأمر الشراء|| Approved — ready for PO'),'ok');}
 function prReject(i){const pr=db.prs[i];pr.status='rejected';pr.approver=me.name;pr.approverDate=todayISO();
   persist();paintTab();}
-function prDel(i){if(!confirm(lb('حذف الطلب؟||Delete request?')))return;db.prs.splice(i,1);persist();paintTab();}
+async function prDel(i){if(!await ask(lb('حذف الطلب؟||Delete request?')))return;db.prs.splice(i,1);persist();paintTab();}
 function prView(i){
   const pr=db.prs[i];
   let body='';
@@ -9655,7 +9695,7 @@ function poApproveInvoice(i){
   persist();closeModal();paintTab();
   toast(lb(' مطابقة ناجحة — دخل المستلم المخزون|| Matched — stock updated'),'ok');
 }
-function poDel(i){if(!confirm(lb('حذف أمر الشراء؟||Delete PO?')))return;db.pos.splice(i,1);persist();paintTab();}
+async function poDel(i){if(!await ask(lb('حذف أمر الشراء؟||Delete PO?')))return;db.pos.splice(i,1);persist();paintTab();}
 function vSup(){
   const mine=supQ();
   return `<div class="card"><h2>${lb('الموردون||Suppliers')} (${mine.length})</h2><div class="tbl-wrap"><table>
@@ -9687,7 +9727,7 @@ function saveSup(iStr){
   else db.suppliers.push(Object.assign({id:uid('V')},o));
   persist();closeModal();paintTab();toast(lb(' تم||Saved'),'ok');
 }
-function delSup(i){if(!confirm(lb('حذف المورد؟||Delete supplier?')))return;db.suppliers.splice(i,1);persist();paintTab();}
+async function delSup(i){if(!await ask(lb('حذف المورد؟||Delete supplier?')))return;db.suppliers.splice(i,1);persist();paintTab();}
 
 /* ===== PROJECTS ===== */
 function projCosts(p){
@@ -9762,7 +9802,7 @@ function savePrj(iStr){
   else Object.assign(db.projects[iStr],o);
   persist();closeModal();paintTab();toast(lb(' تم||Saved'),'ok');
 }
-function prjDel(i){if(!confirm(lb('حذف المشروع؟ ستبقى أوامر الشغل وأوامر الشراء لكن دون ارتباط.||Delete project? Links will be cleared.')))return;
+async function prjDel(i){if(!await ask(lb('حذف المشروع؟ ستبقى أوامر الشغل وأوامر الشراء لكن دون ارتباط.||Delete project? Links will be cleared.')))return;
   const p=db.projects[i];
   db.wos.forEach(w=>{if(w.projectId===p.id)w.projectId='';});
   db.pos.forEach(po=>{if(po.projectId===p.id)po.projectId='';});
@@ -9948,7 +9988,7 @@ function saveEmp(iStr){
   persist();closeModal();paintTab();toast(lb(' تم||Saved'),'ok');
 }
 function empToggle(i){const e=db.employees[i];e.active=!e.active;persist();paintTab();}
-function empDel(i){if(!confirm(lb('حذف الموظف؟||Delete employee?')))return;
+async function empDel(i){if(!await ask(lb('حذف الموظف؟||Delete employee?')))return;
   db.employees.splice(i,1);persist();paintTab();}
 function shiftForm(){
   if(!db.employees.length)return toast(lb(' أضف موظفين أولاً|| Add employees first'),'err');
@@ -9983,7 +10023,7 @@ function csvExport(fname,headers,rows){
     a.download=fname.replace(/[^\w\u0600-\u06FF-]+/g,'_')+'-'+Date.now()+'.csv';
     document.body.appendChild(a);a.click();a.remove();
     toast(lb(' تم تنزيل ملف Excel|| Excel downloaded'),'ok');
-  }catch(e){alert(e.message);}
+  }catch(e){toast(e.message,'err');}
 }
 /* ساعات العمالة الفعلية من سجلات الوقت (آخر 90 يوماً) لكل فني */
 function repLaborRows(list){
@@ -10222,7 +10262,7 @@ function fuelSave(i){
     if(a&&(a.meter==null||a.meter===''||Number(o.odo)>Number(a.meter))){a.meter=o.odo;if(!a.meterUnit)a.meterUnit='كم';}}
   persist();closeModal();paintTab();toast(lb(' تم الحفظ|| Saved'),'ok');
 }
-function fuelDel(i){if(!confirm(lb('حذف التعبئة؟||Delete fill-up?')))return;
+async function fuelDel(i){if(!await ask(lb('حذف التعبئة؟||Delete fill-up?')))return;
   db.fuelLogs.splice(i,1);persist();paintTab();}
 function fuelCsv(){
   const rows=fuelLogsQ().slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)))
@@ -10298,7 +10338,7 @@ function utilSave(i){
   else db.utilityLogs.unshift(Object.assign({id:uid('U'),createdAt:Date.now()},o));
   persist();closeModal();paintTab();toast(lb(' تم الحفظ|| Saved'),'ok');
 }
-function utilDel(i){if(!confirm(lb('حذف القراءة؟||Delete reading?')))return;
+async function utilDel(i){if(!await ask(lb('حذف القراءة؟||Delete reading?')))return;
   db.utilityLogs.splice(i,1);persist();paintTab();}
 function utilCsv(){
   const rows=utilLogsQ().slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)))
@@ -10375,7 +10415,7 @@ function certSave(i){
   else db.certs.unshift(Object.assign({id:uid('Q'),createdAt:Date.now()},o));
   persist();closeModal();paintTab();toast(lb(' تم الحفظ|| Saved'),'ok');
 }
-function certDel(i){if(!confirm(lb('حذف الشهادة؟||Delete certificate?')))return;
+async function certDel(i){if(!await ask(lb('حذف الشهادة؟||Delete certificate?')))return;
   db.certs.splice(i,1);persist();paintTab();}
 function certCsv(){
   const rows=certsQ().slice().sort((a,b)=>String(a.expires||'').localeCompare(String(b.expires||'')))
@@ -10489,7 +10529,7 @@ async function saveUserAsync(id,n,un,p,email){
   SAVE.usersIntent=true;
   persist();closeModal();paintTab();toast(lb(' تم||Saved'),'ok');
 }
-function delUser(id){if(!confirm(lb('حذف المستخدم؟||Delete user?')))return;
+async function delUser(id){if(!await ask(lb('حذف المستخدم؟||Delete user?')))return;
   db.users=db.users.filter(u=>u.id!==id);
   (db.teams||[]).forEach(t=>{
     if(t.memberIds) t.memberIds=t.memberIds.filter(mid=>mid!==id);
@@ -10999,15 +11039,15 @@ function saveTeam(id){
   toast(lb('تم حفظ الفريق بنجاح||Team saved successfully'), 'ok');
 }
 
-function delTeam(id){
+async function delTeam(id){
   const t = (db.teams || []).find(x => x.id === id);
   if(!t) return;
 
   const openWos = (db.wos || []).filter(w => w.teamId === id && w.status !== 'closed');
   if(openWos.length){
-    if(!confirm(lb(`تنبيه: يوجد ${openWos.length} أوامر شغل مفتوحة مرتبطة بهذا الفريق. سيتم فك ارتباط الفريق عنها مع إبقاء الأوامر. هل تريد الاستمرار؟||Warning: There are ${openWos.length} open work orders assigned to this team. Deleting will unlink the team. Continue?`))) return;
+    if(!await ask(lb(`تنبيه: يوجد ${openWos.length} أوامر شغل مفتوحة مرتبطة بهذا الفريق. سيتم فك ارتباط الفريق عنها مع إبقاء الأوامر. هل تريد الاستمرار؟||Warning: There are ${openWos.length} open work orders assigned to this team. Deleting will unlink the team. Continue?`))) return;
   } else {
-    if(!confirm(lb('حذف فريق العمل نهائياً؟||Permanently delete this team?'))) return;
+    if(!await ask(lb('حذف فريق العمل نهائياً؟||Permanently delete this team?'))) return;
   }
 
   /* فك ارتباط الفريق من أوامر الشغل والأصول وخطط الصيانة الوقائية */
@@ -11460,7 +11500,7 @@ async function mktBidSave(rfqId){
   closeModal();await marketBootstrap();render();toast(lb(' أُرسل عرضك|| Bid submitted'),'ok');
 }
 async function mktAward(rfqId,bidId){
-  if(!confirm(lb('ترسية هذا العرض؟ ستصبح الطلب مغلقاً أمام باقي العروض.||Award this bid? The request will close to other bids.')))return;
+  if(!await ask(lb('ترسية هذا العرض؟ ستصبح الطلب مغلقاً أمام باقي العروض.||Award this bid? The request will close to other bids.')))return;
   const r=await api('/market/rfqs/'+rfqId+'/award',{method:'POST',body:JSON.stringify({bidId})});
   if(!r.ok)return toast(lb(' تعذرت الترسية|| Award failed'),'err');
   await marketBootstrap();render();toast(lb(' تمت الترسية|| Awarded'),'ok');
@@ -11471,7 +11511,7 @@ async function mktStatus(rfqId,js){
   await marketBootstrap();render();toast(lb(' حُدّثت الحالة|| Status updated'),'ok');
 }
 async function mktClose(rfqId){
-  if(!confirm(lb('إغلاق هذا الطلب؟||Close this request?')))return;
+  if(!await ask(lb('إغلاق هذا الطلب؟||Close this request?')))return;
   const r=await api('/market/rfqs/'+rfqId+'/close',{method:'POST'});
   if(!r.ok)return toast(lb(' تعذر الإغلاق|| Close failed'),'err');
   await marketBootstrap();render();toast(lb(' أُغلق الطلب|| Request closed'),'ok');
