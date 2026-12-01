@@ -2925,6 +2925,7 @@ async function boot(){
       if(me){const L=myCmps();
         if(!L.length){try{await api('/logout',{method:'POST'});}catch(e){} me=null;AUTH.csrf='';AUTH.ver=0;}
         else if(!me.activeCmp||!L.some(c=>c.id===me.activeCmp))me.activeCmp=L[0].id;}
+      if(me)setTimeout(aiStatusLoad,0);
     } else {db=freshDb();db=migrate(db);}
   }catch(e){db=freshDb();db=migrate(db);}
 }
@@ -3448,6 +3449,12 @@ const AI_ERR_MSG={
   AI_FAILED:'تعذّر الاتصال بالمزوّد||Could not reach the provider',
   NO_KEY:'أدخل المفتاح||Enter the key',BAD_KEY:'صيغة المفتاح غير صحيحة||The key format is not valid',BAD_MODEL:'اسم النموذج غير صالح||Invalid model name',
   TOO_MANY:'محاولات كثيرة — انتظر قليلاً||Too many attempts — wait a moment'};
+/* حالة مفتاح المستخدم (لعرض زر «قراءة ذكية» في شاشة الإيصالات) — تُجلب مرة بعد الدخول وتُحدَّث بعد الحفظ/الحذف */
+const AI_ST={has:false,loaded:false};
+async function aiStatusLoad(){
+  try{const r=await api('/me/ai');const j=r.ok?await r.json():null;
+    if(j&&j.ok){const was=AI_ST.has;AI_ST.has=!!j.hasKey;AI_ST.loaded=true;if(was!==AI_ST.has)render();}}catch(e){}
+}
 async function myAiForm(){
   const r=await api('/me/ai').catch(()=>null);const j=r&&r.ok?await r.json().catch(()=>null):null;
   if(!j||!j.ok)return toast(lb('تعذّر تحميل الإعداد||Could not load the setting'),'err');
@@ -3481,12 +3488,12 @@ async function myAiSave(){
   const j=r&&await r.json().catch(()=>null);
   if(b){b.disabled=false;b.textContent=lb('فحص وحفظ||Test & save');}
   if(!r||!r.ok||!j||!j.ok)return toast(lb(AI_ERR_MSG[j&&j.error]||'تعذّر حفظ المفتاح||Could not save the key'),'err');
-  closeModal();toast(lb('تم حفظ المفتاح — ستُقرأ إيصالاتك به من الآن||Key saved — your receipts will be read with it from now on'),'ok');
+  AI_ST.has=true;closeModal();render();toast(lb('تم حفظ المفتاح — ستُقرأ إيصالاتك به من الآن||Key saved — your receipts will be read with it from now on'),'ok');
 }
 async function myAiDel(){
   const r=await api('/me/ai',{method:'DELETE'}).catch(()=>null);
   if(!r||!r.ok)return toast(lb('تعذّر حذف المفتاح||Could not remove the key'),'err');
-  closeModal();toast(lb('تم حذف المفتاح||Key removed'),'ok');
+  AI_ST.has=false;closeModal();render();toast(lb('تم حذف المفتاح||Key removed'),'ok');
 }
 async function myPwSave(){
   const cur=($('mp_0')&&$('mp_0').value)||'';
@@ -3526,6 +3533,7 @@ async function doLogin(e){
       db = migrate(db);
       me = db.users.find(x => x.id === j.userId) || null;
       serverOk = true;
+      setTimeout(aiStatusLoad,0);
     } else if(r.status === 401){
       return toast(lb(' اسم المستخدم أو كلمة المرور غير صحيحة|| Wrong username or password'), 'err');
     } else if(r.status === 429){
@@ -8613,6 +8621,7 @@ function vProc(){
     ${canProc()&&tab==='sup'?`<button class="btn" onclick="supForm()">＋ ${lb('مورد جديد||New Supplier')}</button>`:''}
     ${canRcpt()&&tab==='rcpt'?`<button class="btn" style="background:linear-gradient(135deg,#7c3aed,#2563eb)" onclick="rcptUpload()">＋ ${lb('رفع إيصالات (PDF / صور)||Upload receipts (PDF / photos)')}</button>
     ${matchMedia('(pointer:coarse)').matches?`<button class="btn ghost" onclick="rcptCamera()">${ic('cam',14)} ${lb('تصوير إيصال||Photograph receipt')}</button>`:''}
+    <button class="btn ghost" onclick="myAiForm()" title="${lb('مفتاح الذكاء الاصطناعي لقراءة إيصالاتك||AI key for reading your receipts')}">${AI_ST.has?'✓ ':''}${lb('قراءة ذكية (AI)||AI reading')}${AI_ST.has?'':' — '+lb('أضف مفتاحك||add your key')}</button>
     <button class="btn ghost" onclick="rcptCsv()"> ${lb('Excel||Excel')}</button>`:''}
   </div>
   <div class="chips">${chip('pr')}${chip('po')}${chip('sup')}${chip('rcpt')}</div><div id="procbody"></div>`;
