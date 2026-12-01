@@ -43,7 +43,14 @@ async function login(u) {
   const r = await fetch(BASE + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u, p: '1234' }) });
   if (r.status !== 200) throw new Error('login ' + u + ' -> ' + r.status);
   const j = await r.json();
-  return { cookie: (r.headers.get('set-cookie') || '').split(';')[0], csrf: j.csrf };
+  const cookie = (r.headers.get('set-cookie') || '').split(';')[0];
+  /* الحسابات التجريبية بكلمة المرور الافتراضية لا تصل لشيء قبل تغييرها (يفرضه الخادم) */
+  if (j.mustChange) {
+    const pw = await fetch(BASE + '/api/password', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie, 'X-CSRF-Token': j.csrf },
+      body: JSON.stringify({ current: '1234', next: 'Test#pass-' + u }) });
+    if (pw.status !== 200) throw new Error('password change ' + u + ' -> ' + pw.status);
+  }
+  return { cookie, csrf: j.csrf };
 }
 async function getState(s) {
   return (await fetch(BASE + '/api/state', { headers: { cookie: s.cookie } })).json();
@@ -164,7 +171,7 @@ function diffKeys(a, b) {
     sami.name = 'سامي (معدّل)';
     r = await patchSave(admin, st, local);
     ok('admin user edit via patch accepted', r.status === 200 && r.patch.coll && r.patch.coll.users && r.patch.coll.users.up.length === 1, r);
-    const relog = await fetch(BASE + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u: 'sami', p: '1234' }) });
+    const relog = await fetch(BASE + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u: 'sami', p: 'Test#pass-sami' }) });
     ok('edited user can still log in (password hash kept)', relog.status === 200, relog.status);
 
     /* 8. الحفظ الكامل القديم ما زال يعمل */

@@ -599,6 +599,13 @@ function auth(req,res, options = {}) {
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
     if (req.headers['x-csrf-token'] !== csrfToken(token)) { if (!options.silent) res.status(403).json({error:'CSRF'}); return null; }
   }
+  /* حساب بكلمة المرور الافتراضية (أو منتهية): لا شيء مسموح غير تغييرها — يُفرض هنا في الخادم لا في المتصفح فقط.
+     GET /api/state يُعيد نسخة مصغّرة (المستخدم نفسه فقط) لعرض شاشة التغيير. */
+  if (s.mustChange) {
+    const p = req.path;
+    const open = p === '/api/password' || p === '/api/logout' || p === '/api/csrf' || (p === '/api/state' && req.method === 'GET');
+    if (!open) { if (!options.silent) res.status(403).json({error:'PW_CHANGE'}); return null; }
+  }
   s.at = Date.now();
   return { token, session: s };
 }
@@ -737,10 +744,11 @@ app.post('/api/login', loginRateLimit, async (req,res)=>{
   await setConfig(lkKey, JSON.stringify({ fails: 0, until: 0 }));   /* نجاح → تصفير العدّاد */
   const token = crypto.randomBytes(32).toString('hex');
   const csrf = csrfToken(token);
-  sessions.set(token,{userId:user.id, role:user.role || 'viewer', at:Date.now()});
-  res.cookie(sessionCookie, token, { httpOnly:true, secure:isProduction, sameSite:'lax', maxAge:SESSION_TTL, path:'/' });
   const expired = PW_MAX_AGE_DAYS > 0 && pwAgeDays(user) > PW_MAX_AGE_DAYS;
-  res.json({userId:user.id, user:{id:user.id,name:user.name,role:user.role}, csrf, ver:st.ver, mustChange:(!!user.defaultPw)||expired});
+  const mustChange = (!!user.defaultPw) || expired;
+  sessions.set(token,{userId:user.id, role:user.role || 'viewer', at:Date.now(), mustChange});
+  res.cookie(sessionCookie, token, { httpOnly:true, secure:isProduction, sameSite:'lax', maxAge:SESSION_TTL, path:'/' });
+  res.json({userId:user.id, user:{id:user.id,name:user.name,role:user.role}, csrf, ver:st.ver, mustChange});
 });
 
 /* ---- تغيير كلمة المرور للفرد (يعمل لجميع الأدوار — يتحقق من الحالية) ---- */
@@ -763,6 +771,7 @@ app.post('/api/password', async (req,res)=>{
     u.pwChangedAt = Date.now();
     const ver = await setState(st.data, st.ver);
     if (ver == null) return res.status(409).json({error:'CONFLICT'});
+    sessions.forEach(x => { if (x.userId === u.id) x.mustChange = false; });   /* فكّ القيد عن كل جلسات هذا المستخدم */
     res.json({ ok:true, ver });
   } catch (e) { console.error('DB error on POST /api/password:', e.message); return res.status(500).json({error:'DB'}); }
 });
@@ -1041,6 +1050,18 @@ app.get('/api/state', async (req,res)=>{
   catch (e) { console.error('DB error on GET /api/state:', e.message); return res.status(500).json({error:'DB'}); }
   const actor = cur.data ? auth(req,res) : null;
   if(cur.data && !actor) return;
+  /* يجب تغيير كلمة المرور أولاً: لا بيانات — المستخدم نفسه (بلا كلمة المرور) ومجمّعاته فقط لعرض شاشة التغيير */
+  if(cur.data && actor.session.mustChange){
+    const meU = (cur.data.users||[]).find(u=>u.id===actor.session.userId) || {};
+    const ids = Array.isArray(meU.cmpIds) ? meU.cmpIds : [];
+    const cmps = (cur.data.compounds||[]).filter(c => meU.role === 'admin' || ids.includes(c.id)).map(c => ({ id:c.id, name:c.name }));
+    res.set('Cache-Control','no-store');
+    return res.json({
+      data: { lang: cur.data.lang, compounds: cmps,
+        users: [{ id:meU.id, u:meU.u, name:meU.name, role:meU.role, email:meU.email||'', phone:meU.phone||'', cmpIds:ids, activeCmp:meU.activeCmp||'', defaultPw:true }] },
+      ver: cur.ver, userId: actor.session.userId, role: actor.session.role, pwChange: true, csrf: csrfToken(actor.token)
+    });
+  }
   /* أدوار السوق (مالك/مقاول/مورّد) تستقبل نسخة معزولة — لا تصل لبيانات غيرها */
   if(cur.data && MARKET_ROLES.includes(actor.session.role)){
     const meU = (cur.data.users||[]).find(u=>u.id===actor.session.userId) || {id:actor.session.userId, name:'', role:actor.session.role, email:'', phone:'', u:''};

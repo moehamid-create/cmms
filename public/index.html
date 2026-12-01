@@ -1729,7 +1729,7 @@ body[dir="ltr"] .hero-lede{line-height:1.7}
 /* ===== SERVER API (WEB EDITION) ===== */
 /* Production: same-origin /api on any hosted domain. Local file:// falls back to localhost. */
 const API_BASE = (window.location.protocol === 'file:') ? 'http://localhost:3000/api' : '/api';
-let AUTH={csrf:'',ver:0,mustChange:false,usersRaw:null};
+let AUTH={csrf:'',ver:0,mustChange:false,pwChange:false,usersRaw:null};
 /* ===== وضع التشغيل: نسخة file:// (عرض فقط) مقابل نسخة مستضافة =====
    الدخول المحلي مسموح فقط في file:// أو عند تفعيل علم عدم الاتصال الصريح
    (localStorage 'amlaki_offline' = '1' أو window.AMLaki_OFFLINE = true). */
@@ -2268,7 +2268,7 @@ function stripHeavyForLocal(d){
 }
 function saveLocalCopy(){
   try{
-    if(!db)return;
+    if(!db||AUTH.pwChange||mustChangeNow())return;   /* لا نخزّن النسخة المصغّرة محلياً */
     const json=JSON.stringify(stripHeavyForLocal(db));
     if(json.length<=LS_MAX_CHARS)localStorage.setItem('cmms_data',json);
   }catch(e){}
@@ -2371,6 +2371,8 @@ function buildPatch(payload,base){
 async function queueSave(){
   if(SAVE.inflight){SAVE.dirt=true;return;}   /* يوجد حفظ جارٍ — سيُعاد الإرسال بعده */
   if(!SAVE.dirt)return;
+  /* قبل تغيير كلمة المرور الافتراضية يحمل المتصفح نسخة مصغّرة من البيانات — لا تُحفظ أبداً (كانت ستمحو بيانات حقيقية) */
+  if(AUTH.pwChange||mustChangeNow()){SAVE.dirt=false;return;}
   SAVE.dirt=false;
   SAVE.inflight=(async()=>{
     /* ضروري: بدونه قد ينتهي المسار بلا انتظار (لا تغيير فعلي) فيعمل finally قبل إسناد SAVE.inflight ويبقى عالقاً */
@@ -2916,7 +2918,7 @@ async function boot(){
     if(r.status===401){AUTH.csrf='';AUTH.mustChange=false;db=freshDb();db=migrate(db);return;}
     const j=await r.json();
     if(j.data){
-      db=j.data;AUTH.ver=j.ver;if(j.csrf)AUTH.csrf=j.csrf;
+      db=j.data;AUTH.ver=j.ver;if(j.csrf)AUTH.csrf=j.csrf;AUTH.pwChange=!!j.pwChange;if(j.pwChange)AUTH.mustChange=true;
       setSaveBase(j.data,j.ver);
       AUTH.usersRaw=JSON.parse(JSON.stringify(j.data.users||[]));
       if(j.marketplace){ me = { id:j.userId, role:j.role, name:(j.data.users[0]||{}).name||'' }; await marketBootstrap(); return; }
@@ -3408,7 +3410,7 @@ async function changeMyPassword(cur,next){
   const u=db.users.find(x=>x.id===(me&&me.id));if(u)u.defaultPw=false;
   try{
     const s=await(await api('/state')).json();
-    if(s&&s.data){AUTH.ver=s.ver;setSaveBase(s.data,s.ver);db=migrate(s.data);AUTH.usersRaw=JSON.parse(JSON.stringify(s.data.users||[]));me=db.users.find(x=>x.id===(me&&me.id))||me;}
+    if(s&&s.data&&!s.pwChange){AUTH.pwChange=false;AUTH.ver=s.ver;setSaveBase(s.data,s.ver);db=migrate(s.data);AUTH.usersRaw=JSON.parse(JSON.stringify(s.data.users||[]));me=db.users.find(x=>x.id===(me&&me.id))||me;}
   }catch(e){}
   saveLocalCopy();render();
   return { ok:true };
@@ -3527,7 +3529,7 @@ async function doLogin(e){
       const j = await r.json();
       AUTH.csrf = j.csrf || ''; AUTH.ver = j.ver; AUTH.mustChange = !!j.mustChange;
       const s = await(await api('/state')).json();
-      db = s.data; AUTH.ver = s.ver; setSaveBase(s.data, s.ver);
+      db = s.data; AUTH.ver = s.ver; AUTH.pwChange = !!s.pwChange; setSaveBase(s.data, s.ver);
       AUTH.usersRaw = JSON.parse(JSON.stringify((s.data&&s.data.users)||[]));
       if(s.marketplace){ me = { id:j.userId, role:j.role, name:(s.data.users[0]||{}).name||'' }; await marketBootstrap(); render(); return; }
       db = migrate(db);

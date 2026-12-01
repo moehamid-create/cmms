@@ -32,6 +32,12 @@ async function login(u) {
   if (r.status !== 200) throw new Error('login ' + u + ' -> ' + r.status);
   const j = await r.json();
   const cookie = (r.headers.get('set-cookie') || '').split(';')[0];
+  /* الحسابات التجريبية بكلمة المرور الافتراضية لا تصل لشيء قبل تغييرها (يفرضه الخادم) */
+  if (j.mustChange) {
+    const pw = await fetch(BASE + '/api/password', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie, 'X-CSRF-Token': j.csrf },
+      body: JSON.stringify({ current: '1234', next: 'Test#pass-' + u }) });
+    if (pw.status !== 200) throw new Error('password change ' + u + ' -> ' + pw.status);
+  }
   return { cookie, csrf: j.csrf };
 }
 async function getState(s) {
