@@ -814,6 +814,66 @@ app.get('/api/files/:id', async (req,res)=>{
    فيقرؤها المتصفح بـ OCR ثم يرسل نصها إلى /api/receipts/parse. منطق الاستخراج في receipts.js */
 const RCPT_MAX_PAGES = Number(process.env.RECEIPT_MAX_PAGES || 60);
 const { splitReceiptText, extractReceiptFields, normDateStr, pageTextQuality, sniffMime, pageTextFromItems } = require('./receipts');
+const RcptAI = require('./receipts-ai');   /* قراءة الإيصالات بالذكاء الاصطناعي — بمفتاح المستخدم نفسه */
+
+/* ---- مفتاح الذكاء الاصطناعي لكل مستخدم ----
+   يُخزَّن في appconfig مشفّراً (AES-256-GCM) ولا يُرسل للمتصفح أبداً؛ الواجهة ترى آخر 4 أحرف فقط.
+   مفتاح التشفير من AI_KEY_SECRET أو SESSION_SECRET — تغييره يُبطل المفاتيح المحفوظة فيعيد كل مستخدم إدخال مفتاحه. */
+const AI_SEAL = crypto.createHash('sha256').update('cmms-ai-key:' + (process.env.AI_KEY_SECRET || sessionSecret)).digest();
+function sealKey(plain){
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', AI_SEAL, iv);
+  const enc = Buffer.concat([c.update(String(plain), 'utf8'), c.final()]);
+  return [iv, c.getAuthTag(), enc].map(b => b.toString('base64')).join('.');
+}
+function openKey(s){
+  try {
+    const [iv, tag, enc] = String(s || '').split('.').map(x => Buffer.from(x, 'base64'));
+    const d = crypto.createDecipheriv('aes-256-gcm', AI_SEAL, iv); d.setAuthTag(tag);
+    return Buffer.concat([d.update(enc), d.final()]).toString('utf8');
+  } catch (e) { return ''; }
+}
+async function userAi(userId){
+  if (!userId) return null;
+  const raw = await getConfig('ai:' + userId); if (!raw) return null;
+  let o; try { o = JSON.parse(raw); } catch (e) { return null; }
+  const key = openKey(o.enc);
+  if (!key || !RcptAI.PROVIDERS[o.provider]) return null;
+  return { provider: o.provider, model: String(o.model || ''), key, last4: String(o.last4 || '') };
+}
+const AI_ERR_STATUS = { AUTH: 400, MODEL: 400, QUOTA: 402, RATE: 429, FAILED: 502 };
+app.get('/api/me/ai', async (req,res)=>{
+  const a = auth(req,res); if(!a) return;
+  const c = await userAi(a.session.userId);
+  res.json({ ok:true, providers: Object.keys(RcptAI.PROVIDERS).map(id => ({ id, label:RcptAI.PROVIDERS[id].label, model:RcptAI.PROVIDERS[id].model })),
+    provider: c ? c.provider : '', model: c ? c.model : '', hasKey: !!c, last4: c ? c.last4 : '' });
+});
+/* حفظ المفتاح بعد فحصه عند المزوّد (فحص مجاني: قراءة بيانات النموذج). مفتاح فارغ = يبقى المفتاح الحالي (لتغيير النموذج فقط) */
+app.put('/api/me/ai', async (req,res)=>{
+  const a = auth(req,res); if(!a) return;
+  const ip = req.ip || req.socket.remoteAddress || 'x';
+  if (!boundedHit(loginHits, 'aikey:' + ip, 10 * 60 * 1000, 30)) return res.status(429).json({error:'TOO_MANY'});
+  const b = req.body || {};
+  const provider = String(b.provider || '');
+  if (!RcptAI.PROVIDERS[provider]) return res.status(400).json({error:'BAD_PROVIDER'});
+  const model = String(b.model || '').trim().slice(0, 80);
+  if (model && !/^[\w.:\-\/]+$/.test(model)) return res.status(400).json({error:'BAD_MODEL'});
+  let key = String(b.key || '').trim();
+  if (key.length > 400 || /\s/.test(key)) return res.status(400).json({error:'BAD_KEY'});
+  const cur = await userAi(a.session.userId);
+  if (!key) { if (cur && cur.provider === provider) key = cur.key; else return res.status(400).json({error:'NO_KEY'}); }
+  const cfg = { provider, model, key };
+  if (!RcptAI.validCfg(cfg)) return res.status(400).json({error:'BAD_KEY'});
+  try { await RcptAI.testKey(cfg); }
+  catch (e) { const code = e.code || 'FAILED'; return res.status(AI_ERR_STATUS[code] || 502).json({ error:'AI_' + code }); }
+  const ok = await setConfig('ai:' + a.session.userId, JSON.stringify({ provider, model, enc: sealKey(key), last4: key.slice(-4), at: Date.now() }));
+  if (!ok) return res.status(500).json({error:'DB'});
+  res.json({ ok:true, provider, model, hasKey:true, last4:key.slice(-4) });
+});
+app.delete('/api/me/ai', async (req,res)=>{
+  const a = auth(req,res); if(!a) return;
+  const ok = await setConfig('ai:' + a.session.userId, '');
+  res.json({ ok });
+});
 const Checklist = require('./public/checklist.js');   /* بنود الفحص المُنمَّطة — نفس الملف الذي تحمّله الواجهة */
 /* نص كل صفحة على حدة، مع إعادة بناء الأسطر من إحداثيات العناصر (العربية من اليمين لليسار) */
 /* pdfjs-dist 4.x حزمة ES فقط (.mjs) — تُحمَّل مرة واحدة بـ import() الديناميكي */
@@ -913,13 +973,27 @@ app.post('/api/receipts', async (req,res)=>{
     }
     /* لكل صفحة: هل نصها المضمّن صالح أم تحتاج OCR في المتصفح؟ (طبقات OCR الرديئة من الماسحات تُعامل كممسوحة) */
     const quality = pages.map(pageTextQuality);
-    const needOcr = isPdf && pages.length ? quality.map(q => q.needOcr) : [true];
+    let needOcr = isPdf && pages.length ? quality.map(q => q.needOcr) : [true];
     const scanned = needOcr.every(Boolean);
     let receipts = [], source = 'rules';
-    if (!needOcr.some(Boolean)) ({ receipts, source } = await receiptsFromPages(pages, String(req.query.ai || '') !== '0'));
+    /* الأدق: نموذج ذكاء اصطناعي يقرأ الملف نفسه (صوراً) بمفتاح المستخدم الذي رفعه — فلا حاجة لـ OCR في المتصفح.
+       بلا مفتاح أو عند الفشل نعود للمسار القديم، ونُبلغ الواجهة بسبب الفشل (مفتاح غير صالح، رصيد منتهٍ…) */
+    let aiError = '', aiProvider = '';
+    const aiCfg = String(req.query.ai || '') !== '0' && RcptAI.supports(mime, f.buf.length) ? await userAi(a.session.userId) : null;
+    if (aiCfg) {
+      aiProvider = aiCfg.provider;
+      try {
+        const v = await RcptAI.readReceipts(aiCfg, f.buf, mime, isPdf ? (pageCount || null) : 1);
+        if (v && v.receipts.length) {
+          receipts = v.receipts.map(s => Object.assign({}, s, { text: pages.slice(s.pageFrom - 1, s.pageTo).join('\n').slice(0, 4000) }));
+          source = 'vision'; needOcr = needOcr.map(() => false);
+        } else aiError = 'EMPTY';
+      } catch (e) { aiError = e.code || 'FAILED'; console.error('[receipts] ' + aiCfg.provider + ' vision failed (' + aiError + '), falling back to OCR'); }
+    }
+    if (source !== 'vision' && !needOcr.some(Boolean)) ({ receipts, source } = await receiptsFromPages(pages, String(req.query.ai || '') !== '0'));
     const text = pages.join('\n').trim();
     res.json({ ok:true, fileId:id, url:'/api/files/'+id, mime, size:f.buf.length, hash, pdfError,
-      scanned, needOcr, pageCount, source, receipts, pages: pages.map(p => p.slice(0, 8000)),
+      scanned, needOcr, pageCount, source, aiProvider, aiError, receipts, pages: pages.map(p => p.slice(0, 8000)),
       text:text.slice(0,6000), fields:extractReceiptFields(text) });
   }catch(e){ console.error('DB error on POST /api/receipts:', e.message); return res.status(500).json({error:'DB'}); }
 });
