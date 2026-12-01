@@ -998,6 +998,34 @@ app.post('/api/receipts', async (req,res)=>{
   }catch(e){ console.error('DB error on POST /api/receipts:', e.message); return res.status(500).json({error:'DB'}); }
 });
 
+/* ---- إيصالات من Excel: نموذج للتحميل + استيراد مباشر (بلا ذكاء اصطناعي) — receipts-excel.js ---- */
+const RcptXlsx = require('./receipts-excel');
+app.get('/api/receipts/template', async (req,res)=>{
+  const a = auth(req,res); if(!a) return;
+  try {
+    const lang = req.query.lang === 'en' ? 'en' : 'ar';
+    const buf = await RcptXlsx.buildTemplate(lang);
+    const fname = lang === 'en' ? 'receipts-template.xlsx' : 'نموذج-الإيصالات.xlsx';
+    res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.set('Content-Disposition', "attachment; filename=\"receipts-template.xlsx\"; filename*=UTF-8''" + encodeURIComponent(fname));
+    res.set('Cache-Control', 'no-store');
+    res.send(buf);
+  } catch (e) { console.error('[receipts/template] error:', e.message); res.status(500).json({error:'TEMPLATE'}); }
+});
+app.post('/api/receipts/import', async (req,res)=>{
+  const a = auth(req,res); if(!a) return;
+  const ip = req.ip || req.socket.remoteAddress || 'x';
+  if (!boundedHit(pubHits, 'rcptx:' + ip, 60 * 60 * 1000, 300)) return res.status(429).json({error:'TOO_MANY'});
+  const buf = Buffer.isBuffer(req.body) ? req.body : null;
+  if (!buf || !buf.length) return res.status(400).json({error:'NO_DATA'});
+  if (buf.length > 10 * 1024 * 1024) return res.status(413).json({error:'TOO_LARGE'});
+  try {
+    const r = await RcptXlsx.readWorkbook(buf);
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json({ ok:true, rows: r.rows, truncated: !!r.truncated });
+  } catch (e) { console.error('[receipts/import] error:', e.message); res.status(400).json({error:'BAD_FILE'}); }
+});
+
 /* نص الصفحات بعد OCR في المتصفح → تقسيم واستخراج الحقول بنفس المنطق.
    pages[i]: نص OCR للصفحة (أو فارغ)، alt[i]: نص PDF المضمّن — يُختار الأكمل لكل صفحة. */
 app.post('/api/receipts/parse', async (req,res)=>{
