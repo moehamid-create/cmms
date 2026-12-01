@@ -11,6 +11,7 @@ Set these exact Render environment variables:
 
 Optional:
 
+- `AI_KEY_SECRET`: optional secret used to encrypt each user's own AI key (falls back to `SESSION_SECRET`). Receipt reading with AI uses the key each user adds for themselves (the **AI** button at the bottom of the side menu: Claude, OpenAI or Gemini). The key is checked with the provider, stored encrypted, never sent back to the browser, and used only for receipts that user uploads, billed to that user's provider account. Users without a key keep the PDF text / OCR reading. Changing `AI_KEY_SECRET` or `SESSION_SECRET` makes saved keys unreadable, so users would have to enter them again.
 - `RBAC_GUARD`: server-side write permissions per role on `POST /api/state`. `enforce` (default) drops changes to data outside the role's scope; `log` only writes `[rbac] would drop …` lines to the server log; `off` disables the check. `render.yaml` and `fly.toml` ship with `log` for a trial period: search the logs for `[rbac]`, and once real workflows produce no lines, remove the variable so it falls back to `enforce`. If Render manages env vars in the dashboard rather than from `render.yaml`, add `RBAC_GUARD=log` there too.
 
 The app refuses to start in production without a strong `SESSION_SECRET`. After first login (`admin / 1234`), change the password immediately from the Users screen — anyone with the default password can sign in until you do.

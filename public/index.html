@@ -3438,6 +3438,56 @@ function myPwForm(){
   <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('إلغاء||Cancel')}</button>
   <button class="btn" onclick="myPwSave()">${lb('حفظ||Save')}</button></div>`);
 }
+/* ---------- مفتاح الذكاء الاصطناعي الخاص بالمستخدم (Claude / OpenAI / Gemini) ----------
+   المفتاح يُحفظ مشفّراً في الخادم ولا يعود للمتصفح؛ تُقرأ به إيصالات هذا المستخدم فقط وعلى حسابه. */
+const AI_ERR_MSG={
+  AI_AUTH:'المفتاح غير صالح أو ليست له صلاحية||The key is invalid or not allowed',
+  AI_MODEL:'اسم النموذج غير موجود لدى هذا المزوّد||This provider has no model with that name',
+  AI_QUOTA:'لا يوجد رصيد كافٍ في حساب المزوّد||The provider account has no credit left',
+  AI_RATE:'تجاوزت حد الطلبات لدى المزوّد — حاول بعد قليل||Provider rate limit reached — try again shortly',
+  AI_FAILED:'تعذّر الاتصال بالمزوّد||Could not reach the provider',
+  NO_KEY:'أدخل المفتاح||Enter the key',BAD_KEY:'صيغة المفتاح غير صحيحة||The key format is not valid',BAD_MODEL:'اسم النموذج غير صالح||Invalid model name',
+  TOO_MANY:'محاولات كثيرة — انتظر قليلاً||Too many attempts — wait a moment'};
+async function myAiForm(){
+  const r=await api('/me/ai').catch(()=>null);const j=r&&r.ok?await r.json().catch(()=>null):null;
+  if(!j||!j.ok)return toast(lb('تعذّر تحميل الإعداد||Could not load the setting'),'err');
+  window._aiProv=j.providers||[];
+  const cur=j.provider||'anthropic';
+  modal(`<h3>${lb('مفتاح الذكاء الاصطناعي||AI key')}</h3>
+  <p class="muted">${lb('يُستخدم مفتاحك لقراءة الإيصالات التي ترفعها أنت فقط، والتكلفة على حسابك لدى المزوّد. يُحفظ مشفّراً ولا يظهر لأي مستخدم آخر.||Your key reads only the receipts you upload, billed to your own provider account. It is stored encrypted and never shown to other users.')}</p>
+  ${j.hasKey?`<p><span class="badge b-ok">${lb('مفعّل||Active')}</span> ${esc((window._aiProv.find(p=>p.id===j.provider)||{}).label||j.provider)} · ••••${esc(j.last4)}</p>`:`<p><span class="badge b-wait">${lb('غير مفعّل — تُقرأ الإيصالات بالقراءة الضوئية||Not set — receipts use OCR')}</span></p>`}
+  <label>${lb('المزوّد||Provider')}</label>
+  <select id="ai_p" onchange="myAiProv()">${window._aiProv.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.label)}</option>`).join('')}</select>
+  <label>${lb('المفتاح (API key)||API key')}</label>
+  <input id="ai_k" type="password" autocomplete="off" spellcheck="false" placeholder="${j.hasKey?lb('اتركه فارغاً للإبقاء على المفتاح الحالي||Leave empty to keep the current key'):''}">
+  <label>${lb('النموذج (اختياري)||Model (optional)')}</label>
+  <input id="ai_m" value="${esc(j.model||'')}" spellcheck="false">
+  <p class="muted" id="ai_hint"></p>
+  <div class="ma">${j.hasKey?`<button class="btn ghost" onclick="myAiDel()">${lb('حذف المفتاح||Remove key')}</button>`:''}
+  <button class="btn ghost" onclick="closeModal()">${lb('إلغاء||Cancel')}</button>
+  <button class="btn" id="ai_save" onclick="myAiSave()">${lb('فحص وحفظ||Test & save')}</button></div>`);
+  myAiProv();
+}
+function myAiProv(){
+  const p=(window._aiProv||[]).find(x=>x.id===($('ai_p')&&$('ai_p').value))||{};
+  const where={anthropic:'console.anthropic.com',openai:'platform.openai.com',gemini:'aistudio.google.com'}[p.id]||'';
+  if($('ai_m'))$('ai_m').placeholder=p.model||'';
+  if($('ai_hint'))$('ai_hint').textContent=lb('اترك النموذج فارغاً لاستخدام ||Leave the model empty to use ')+(p.model||'')+lb(' · احصل على المفتاح من || · Get a key at ')+where;
+}
+async function myAiSave(){
+  const b=$('ai_save');if(b){b.disabled=true;b.textContent=lb('جارٍ الفحص…||Testing…');}
+  const body={provider:$('ai_p').value,key:($('ai_k').value||'').trim(),model:($('ai_m').value||'').trim()};
+  const r=await api('/me/ai',{method:'PUT',body:JSON.stringify(body)}).catch(()=>null);
+  const j=r&&await r.json().catch(()=>null);
+  if(b){b.disabled=false;b.textContent=lb('فحص وحفظ||Test & save');}
+  if(!r||!r.ok||!j||!j.ok)return toast(lb(AI_ERR_MSG[j&&j.error]||'تعذّر حفظ المفتاح||Could not save the key'),'err');
+  closeModal();toast(lb('تم حفظ المفتاح — ستُقرأ إيصالاتك به من الآن||Key saved — your receipts will be read with it from now on'),'ok');
+}
+async function myAiDel(){
+  const r=await api('/me/ai',{method:'DELETE'}).catch(()=>null);
+  if(!r||!r.ok)return toast(lb('تعذّر حذف المفتاح||Could not remove the key'),'err');
+  closeModal();toast(lb('تم حذف المفتاح||Key removed'),'ok');
+}
 async function myPwSave(){
   const cur=($('mp_0')&&$('mp_0').value)||'';
   const p1=($('mp_1')&&$('mp_1').value)||'';
@@ -3733,6 +3783,7 @@ function shell(){
         </div>
         <div class="sideacts">
           <button class="btn ghost sm" title="${lb('تغيير كلمة المرور||Change password')}" onclick="myPwForm()">${ic('shield',14)}</button>
+          <button class="btn ghost sm" title="${lb('مفتاح الذكاء الاصطناعي لقراءة الإيصالات||AI key for reading receipts')}" onclick="myAiForm()">AI</button>
           ${isAdmin()?`<button class="btn ghost sm" title="${lb('نسخة احتياطية الآن||Backup now')}" onclick="bkNow()">${lb('نسخة||Backup')}</button>`:''}
           <button class="btn ghost sm" title="${lb('الوضع الليلي||Night mode')}" onclick="toggleTheme()">${ic(document.documentElement.classList.contains('dark')?'sun':'moon',14)}</button>
           <button class="btn ghost sm" title="${lb('اللغة||Language')}" onclick="toggleLang()">${db.lang==='ar'?'EN':'ع'}</button>
@@ -8659,7 +8710,7 @@ async function rcptProcess(files){
         const segs=await rcptReadFile(it,send(it),job);
         results.push(...segs);it.status='ok';
         it.msg=segs[0].warn?segs[0].warn+lb(' — أكمل يدوياً|| — fill in manually'):
-          (segs.length>1?segs.length+lb(' إيصالات · || receipts · '):'')+(segs.some(s=>s.qr)?'QR':segs.some(s=>s.ocr)?lb('قراءة ضوئية||OCR'):lb('نص||text'));      }catch(e){
+          (segs.length>1?segs.length+lb(' إيصالات · || receipts · '):'')+(segs.some(s=>s.qr)?'QR':segs.some(s=>s.ai)?lb('قراءة ذكية||AI read'):segs.some(s=>s.ocr)?lb('قراءة ضوئية||OCR'):lb('نص||text'));      }catch(e){
         console.error('[rcpt]',it.name,e);it.status='err';it.msg=(e&&e.userMsg)||lb('تعذّرت القراءة||Could not read');
         failed.push({name:it.name,msg:it.msg});
       }
@@ -8693,12 +8744,15 @@ async function rcptReadFile(it,upP,job){
   const pdfTxt=Array.isArray(j.pages)?j.pages:[];
   const needOcr=Array.isArray(j.needOcr)?j.needOcr:[];
   let segs=Array.isArray(j.receipts)?j.receipts:[];
+  const vision=j.source==='vision'&&segs.length>0;   /* قرأه الذكاء الاصطناعي (بمفتاح المستخدم) من صور الصفحات — لا حاجة لقراءة ضوئية */
+  if(j.aiError&&j.aiError!=='EMPTY'&&!job.aiWarned){job.aiWarned=true;
+    toast(lb(AI_ERR_MSG['AI_'+j.aiError]||AI_ERR_MSG.AI_FAILED)+lb(' — قُرئت بالقراءة الضوئية بدلاً منه|| — used OCR instead'),'err');}
   const ocrTxt=[],qrPages=[],thumbs=[];let N=0,ocrd=0,renderFail=false,ocrFail='';
   it.status='read';it.msg=lb('تجهيز الصفحات…||Preparing pages…');rcptProgPaint();
   try{
     await rcptEachPage(it.f,j.mime,async(c,i,total,info)=>{
       N=total;
-      const doOcr=!pdfTxt[i]||needOcr[i]||info.scan;
+      const doOcr=!vision&&(!pdfTxt[i]||needOcr[i]||info.scan);
       if(doOcr&&!job.cancel&&!ocrFail){
         it.status='ocr';it.msg=lb('قراءة ضوئية: صفحة ||OCR: page ')+(i+1)+' / '+total;rcptProgPaint();
         try{
@@ -8728,7 +8782,8 @@ async function rcptReadFile(it,upP,job){
   if(!segs.length)segs=[{text:j.text||'',fields:j.fields||{},pageFrom:N>1?1:null,pageTo:N>1?N:null}];
   return segs.map(s=>{const p=Math.max(1,s.pageFrom||1);
     return Object.assign({},file,{text:s.text||'',fields:s.fields||{},pageFrom:s.pageFrom||null,pageTo:s.pageTo||null,
-      qr:!!s.qr,ocr:!!s.ocr,thumb:thumbs[p-1]||'',noRender:renderFail,warn:ocrFail||(renderFail&&file.scanned?it.msg:'')});});
+      qr:!!s.qr,ocr:!!s.ocr,ai:vision&&!s.qr,thumb:thumbs[p-1]||'',noRender:renderFail,
+      warn:ocrFail||(renderFail&&file.scanned&&!vision?it.msg:'')||(s.warn?lb(s.warn):'')});});
 }
 
 /* ---------- صفحات الملف: PDF عبر pdf.js أو صورة — صفحة بصفحة ثم تحرير الذاكرة ---------- */
