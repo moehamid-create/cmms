@@ -231,6 +231,26 @@ async function upload(s) {
     const rs2 = await api(admin, 'POST', '/api/state', { baseVer: rv2.ver, data: rv2Data });
     ok('same plaintext password re-saved 200', rs2.status === 200, rs2);
     ok('same password re-save keeps the session', (await api(k3, 'GET', '/api/tech/wos')).status === 200);
+
+    /* ---- كلمة مرور عيّنها المدير من صفحة المستخدمين (تُشفَّر في المتصفح) يجب أن تعمل عند الدخول ---- */
+    const wc = require('crypto').webcrypto;
+    const browserHash = async (pw, saltAsText) => {   /* نسخة من hashLocalPw: القديمة (بايتات خام) والجديدة (نص base64) */
+      const saltBytes = wc.getRandomValues(new Uint8Array(16));
+      const salt = Buffer.from(saltBytes).toString('base64');
+      const mat = await wc.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+      const bits = await wc.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: saltAsText ? new TextEncoder().encode(salt) : saltBytes, iterations: 100000 }, mat, 256);
+      return 'pbkdf2$100000$' + salt + '$' + Buffer.from(bits).toString('base64');
+    };
+    for (const [label, asText] of [['old browser hash', false], ['new browser hash', true]]) {
+      const pwB = 'Ui#set-' + (asText ? 'new' : 'old') + '-9';
+      const sB = await getState(admin);
+      const dB = JSON.parse(JSON.stringify(sB.data));
+      dB.users.find(x => x.u === 'khalid').p = await browserHash(pwB, asText);
+      const svB = await api(admin, 'POST', '/api/state', { baseVer: sB.ver, data: dB });
+      ok(label + ': admin save 200', svB.status === 200, svB);
+      ok(label + ': user can log in', (await tryLogin('khalid', pwB)).status === 200);
+      ok(label + ': wrong password still refused', (await tryLogin('khalid', pwB + 'x')).status === 401);
+    }
   } catch (e) {
     fail++; console.log('FAIL exception', e.message);
   } finally {

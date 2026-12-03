@@ -614,9 +614,14 @@ function verifyPassword(pw, stored){
   if(!isHash(stored)) return String(stored) === String(pw);   /* حساب قديم بنص واضح */
   try{
     const parts = String(stored).split('$');
-    const k2 = crypto.pbkdf2Sync(String(pw), parts[2], Number(parts[1]), 32, 'sha256');
+    const iters = Number(parts[1]);
     const k1 = Buffer.from(parts[3], 'base64');
-    return k2.length === k1.length && crypto.timingSafeEqual(k2, k1);
+    const same = k2 => k2.length === k1.length && crypto.timingSafeEqual(k2, k1);
+    /* صيغة الخادم: الملح هو نص base64 نفسه */
+    if (same(crypto.pbkdf2Sync(String(pw), parts[2], iters, 32, 'sha256'))) return true;
+    /* تجزئات أنشأها المتصفح سابقاً (صفحة المستخدمين): الملح بايتات خام مخزّنة بترميز base64.
+       بدون هذا لا تعمل أي كلمة مرور عُيّنت من صفحة المستخدمين */
+    return same(crypto.pbkdf2Sync(String(pw), Buffer.from(parts[2], 'base64'), iters, 32, 'sha256'));
   }catch(e){ return false; }
 }
 function sanitizePasswords(data){
