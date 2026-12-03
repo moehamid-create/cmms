@@ -1,0 +1,16 @@
+{
+  "name": "أملاكي — الفني",
+  "short_name": "أملاكي فني",
+  "description": "تطبيق الفني لأوامر العمل — أملاكي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/tech",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#2f55f5",
+  "background_color": "#2f55f5",
+  "icons": [
+    { "src": "/tech-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
