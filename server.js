@@ -1227,6 +1227,13 @@ function applyStatePatch(curData, patch) {
 }
 
 /* ---- حفظ الحالة (مع كشف تعارض التعديل المتزامن + RBAC على المستخدمين) ---- */
+function stateShapeOk(data) {
+  const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  if (!obj(data)) return false;
+  if (data.users != null && !(Array.isArray(data.users) && data.users.every(obj))) return false;
+  if (data.compounds != null && !Array.isArray(data.compounds)) return false;
+  return true;
+}
 app.post('/api/state', async (req,res)=>{
   let cur;
   try { cur = await getState(); }
@@ -1253,6 +1260,9 @@ app.post('/api/state', async (req,res)=>{
       console.error('patch apply failed:', e.message); return res.status(500).json({error:'PATCH'});
     }
   }
+  /* شكل الحالة (كاملة أو بعد تطبيق الفروق): كائن، وusers/compounds مصفوفات وكل مستخدم كائن —
+     غير ذلك كان يُسقط الخادم بخطأ غير ملتقط */
+  if(!stateShapeOk(data)) return res.status(400).json({error:'BAD_DATA'});
   /* إدارة المستخدمين للمدير فقط — تُقارن بعد تطبيع الحقول حتى لا يُرفض الحفظ بسبب فروق تنسيقية */
   if (cur.data && actor.session.role !== 'admin') {
     const nextU = canonUsers(normalizeUserList(JSON.parse(JSON.stringify(data.users || [])), data.compounds || []));
@@ -1272,13 +1282,18 @@ app.post('/api/state', async (req,res)=>{
       if (data.audit.length > 2000) data.audit.length = 2000;
     }
   }
-  /* الحفاظ على كلمات المرور المشفّرة السابقة وتشفير الجديدة */
+  /* الحفاظ على كلمات المرور المشفّرة السابقة وتشفير الجديدة.
+     غير المدير لا يغيّر كلمة مرور عبر حفظ الحالة إطلاقاً (كلمته هو عبر /api/password):
+     فحص المستخدمين أعلاه يتجاهل الحقل p، فأي p يرسله يُستبدل بالتجزئة المخزّنة. */
   if (cur.data && Array.isArray(cur.data.users) && Array.isArray(data.users)) {
-    const existingMap = new Map(cur.data.users.map(u => [u.id, u]));
+    const existingMap = new Map(cur.data.users.filter(u => u && typeof u === 'object').map(u => [u.id, u]));
+    const canSetPw = actor.session.role === 'admin';
     data.users.forEach(u => {
       if (!u) return;
       const existing = existingMap.get(u.id);
-      if (!u.p && existing && existing.p) {
+      if (!canSetPw) {
+        if (existing && existing.p) u.p = existing.p; else delete u.p;
+      } else if (!u.p && existing && existing.p) {
         u.p = existing.p;
       } else if (u.p && !isHash(u.p)) {
         u.p = hashPassword(u.p);
