@@ -85,4 +85,8 @@ Sessions are written through to a `sessions` table, so they survive a server res
 
 When an admin save through `POST /api/state` changes a user's role or password, or removes the user, every open session of that user is deleted (memory and table), so the phone gets `401` and shows the login screen. The admin's own current session is kept. Re-sending the same password unchanged does not count as a change.
 
-The tech app files (`/tech`, `tech.js`, `tech.webmanifest`, `request.html`) are served `Cache-Control: no-cache`, so phones pick up a new version on the next open instead of after the usual 1 h cache.
+The tech app files (`/tech`, `tech.js`, `tech.webmanifest`, `tech-sw.js`, `request.html`) are served `Cache-Control: no-cache`, so phones pick up a new version on the next open instead of after the usual 1 h cache.
+
+## Home-screen install
+
+`tech.webmanifest` lists PNG icons (192, 512, and 512 maskable) plus the SVG, and `tech-sw.js` is a service worker scoped to `/tech` only. It is network-first: the stored copy of the app's screens is used only when the network fails, and it never stores `/api/*` responses (orders, photos, session). With no network at startup the app shows "can't reach the server" with a retry button, which also runs automatically when the phone comes back online, instead of the login form.

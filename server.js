@@ -176,7 +176,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, fp) => {
     if (String(fp).endsWith('index.html')) res.setHeader('Cache-Control', 'no-store');
     /* تطبيق الفني وبوابة المستأجر: تحقّق كل مرة (ETag) حتى لا يبقى الجوال على نسخة قديمة بعد التحديث */
-    else if (/[\\/](tech\.(html|js|webmanifest)|request\.html)$/.test(String(fp))) res.setHeader('Cache-Control', 'no-cache');
+    else if (/[\\/](tech\.(html|js|webmanifest)|tech-sw\.js|request\.html)$/.test(String(fp))) res.setHeader('Cache-Control', 'no-cache');
   },
 }));
 

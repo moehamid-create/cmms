@@ -203,6 +203,7 @@
 
   /* ---------- boot ---------- */
   function boot() {
+    S.noConn = false;
     applyLang(); netUpdate();
     skeletonList();
     api('GET', '/api/tech/wos').then(function (d) {
@@ -213,10 +214,19 @@
     }, function (e) {
       if (authFail(e)) return;
       if (e instanceof ApiError && e.status === 403) { showLogin(errMsg(e)); return; }
+      /* لا شبكة عند الفتح (مثلاً من أيقونة الشاشة الرئيسية بلا تغطية): الجلسة قد تكون سليمة —
+         شاشة "لا اتصال" مع إعادة المحاولة بدل شاشة الدخول التي توحي بأنه خرج */
+      if (e instanceof ApiError && e.status === 0) { showNoConn(errMsg(e)); return; }
       showLogin(null);
-      if (e instanceof ApiError && e.status === 0) toast(errMsg(e), 'err');
     });
   }
+  function showNoConn(msg) {
+    setBar(false); S.noConn = true;
+    $app.innerHTML = '<div class="auth">' + brandHead(t('appSub')) +
+      '<div class="panel"><div class="empty"><div class="ic">' + ic('refresh') + '</div><h3>' + esc(msg) + '</h3>' +
+      '<button class="btn pri" data-act="boot" type="button">' + esc(t('tryAgain')) + '</button></div></div></div>';
+  }
+  window.addEventListener('online', function () { if (S.noConn) boot(); });
   function acceptList(d) {
     S.me = d.me || S.me; S.compounds = d.compounds || []; S.wos = d.wos || [];
   }
@@ -657,6 +667,7 @@
       case 'logout': doLogout(); break;
       case 'refresh': loadList(); break;
       case 'reload': render(); break;
+      case 'boot': boot(); break;
       case 'tab': S.tab = el.getAttribute('data-v'); viewList(); break;
       case 'start': doStart(el); break;
       case 'addnote': doNote(el); break;
@@ -683,4 +694,11 @@
   });
 
   boot();
+
+  /* التثبيت على الشاشة الرئيسية + فتح الواجهة دون اتصال (tech-sw.js، نطاق /tech فقط) */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/tech-sw.js', { scope: '/tech' }).catch(function () {});
+    });
+  }
 })();
