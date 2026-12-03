@@ -78,6 +78,14 @@ if (USE_PG) {
     data        BLOB,
     created     BIGINT
   )`);
+  /* الجلسات تُحفظ (بمفتاح مُجزّأ لا الرمز الخام) لتبقى بعد إعادة تشغيل الخادم */
+  sqlite.exec(`CREATE TABLE IF NOT EXISTS sessions(
+    key         TEXT PRIMARY KEY,
+    user_id     TEXT,
+    role        TEXT,
+    at          BIGINT,
+    must_change INTEGER NOT NULL DEFAULT 0
+  )`);
   DB_LABEL = 'sqlite:' + DB_PATH;
 }
 
@@ -101,6 +109,13 @@ async function pgInit() {
     size        INTEGER,
     data        BYTEA,
     created     BIGINT
+  )`);
+  await pgPool.query(`CREATE TABLE IF NOT EXISTS sessions(
+    key         TEXT PRIMARY KEY,
+    user_id     TEXT,
+    role        TEXT,
+    at          BIGINT,
+    must_change INTEGER NOT NULL DEFAULT 0
   )`);
 }
 
@@ -158,7 +173,11 @@ app.use('/api', (req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '1h',
   /* الصور والملفات تُحفَظ مؤقتاً، لكن صفحة HTML دائماً طازجة (عشان التحديثات تظهر فوراً) */
-  setHeaders: (res, fp) => { if (String(fp).endsWith('index.html')) res.setHeader('Cache-Control', 'no-store'); },
+  setHeaders: (res, fp) => {
+    if (String(fp).endsWith('index.html')) res.setHeader('Cache-Control', 'no-store');
+    /* تطبيق الفني وبوابة المستأجر: تحقّق كل مرة (ETag) حتى لا يبقى الجوال على نسخة قديمة بعد التحديث */
+    else if (/[\\/](tech\.(html|js|webmanifest)|tech-sw\.js|request\.html)$/.test(String(fp))) res.setHeader('Cache-Control', 'no-cache');
+  },
 }));
 
 /* ---- مكتبات OCR داخل المتصفح (Tesseract.js + pdf.js) تُخدَم من نفس الأصل — بدون CDN ---- */
@@ -256,11 +275,63 @@ function serialized(fn) {
 }
 function normPhone(s) { return String(s || '').replace(/\D/g, ''); }
 
-const sessions = new Map();                           /* رموز الجلسات */
+const sessions = new Map();                           /* الجلسات — المفتاح = sha256(الرمز) لا الرمز الخام */
 const SESSION_TTL = 1000 * 60 * 60 * 12;              /* 12 ساعة */
+const SESSION_DB_REFRESH = 10 * 60 * 1000;            /* تحديث at في القاعدة مرة كل 10 دقائق كحد أقصى */
+function skey(token) { return crypto.createHash('sha256').update(String(token || '')).digest('hex'); }
+/* ---- حفظ الجلسات في القاعدة (كتابة مباشرة؛ الفشل يُسجَّل ولا يكسر الطلب) ---- */
+async function sessSave(key, s) {
+  try {
+    s.dbAt = Date.now();
+    const args = [key, s.userId, s.role, s.at, s.mustChange ? 1 : 0];
+    if (USE_PG) {
+      await pgPool.query(`INSERT INTO sessions(key,user_id,role,at,must_change) VALUES($1,$2,$3,$4,$5)
+        ON CONFLICT(key) DO UPDATE SET user_id=EXCLUDED.user_id, role=EXCLUDED.role, at=EXCLUDED.at, must_change=EXCLUDED.must_change`, args);
+    } else {
+      sqlite.prepare(`INSERT INTO sessions(key,user_id,role,at,must_change) VALUES(?,?,?,?,?)
+        ON CONFLICT(key) DO UPDATE SET user_id=excluded.user_id, role=excluded.role, at=excluded.at, must_change=excluded.must_change`).run(...args);
+    }
+  } catch (e) { console.error('session save failed:', e.message); }
+}
+async function sessDelete(key) {
+  try {
+    if (USE_PG) await pgPool.query('DELETE FROM sessions WHERE key=$1', [key]);
+    else sqlite.prepare('DELETE FROM sessions WHERE key=?').run(key);
+  } catch (e) { console.error('session delete failed:', e.message); }
+}
+/* يحذف المنتهية من القاعدة (هامش 20 دقيقة لأن at في القاعدة قد يتأخر حتى 10 دقائق) */
+async function sessPurge() {
+  const cut = Date.now() - SESSION_TTL - 20 * 60 * 1000;
+  try {
+    if (USE_PG) await pgPool.query('DELETE FROM sessions WHERE at < $1', [cut]);
+    else sqlite.prepare('DELETE FROM sessions WHERE at < ?').run(cut);
+  } catch (e) { console.error('session purge failed:', e.message); }
+}
+function sessLoadRows(rows) {
+  const now = Date.now();
+  let n = 0;
+  for (const r of rows || []) {
+    const at = Number(r.at) || 0;
+    if (now - at > SESSION_TTL) continue;                       /* المنتهية لا تُحمَّل */
+    sessions.set(r.key, { userId: r.user_id, role: r.role || 'viewer', at, mustChange: !!Number(r.must_change), dbAt: at });
+    n++;
+  }
+  return n;
+}
+async function sessLoad() {
+  try {
+    const rows = USE_PG ? (await pgPool.query('SELECT key,user_id,role,at,must_change FROM sessions')).rows
+      : sqlite.prepare('SELECT key,user_id,role,at,must_change FROM sessions').all();
+    const n = sessLoadRows(rows);
+    if (n) console.log('   Sessions restored: ' + n);
+    await sessPurge();
+  } catch (e) { console.error('session load failed:', e.message); }
+}
+if (!USE_PG) sessLoad();   /* SQLite متزامن — Postgres يُحمَّل بعد pgInit عند الإقلاع */
 setInterval(() => {
   const now = Date.now();
-  for (const [k, v] of sessions) if (now - v.at > SESSION_TTL) sessions.delete(k);
+  for (const [k, v] of sessions) if (now - v.at > SESSION_TTL) { sessions.delete(k); sessDelete(k); }
+  sessPurge();
 }, 15 * 60 * 1000).unref();
 
 /* التهيئة الافتراضية لهيكل وفِرق الصيانة (Teams & Organizational Hierarchy) */
@@ -590,8 +661,10 @@ function originAllowed(req) {
 }
 function auth(req,res, options = {}) {
   const token = getCookie(req, sessionCookie);
-  const s = sessions.get(token);
+  const sk = skey(token);
+  const s = token ? sessions.get(sk) : null;
   if(!s || Date.now() - s.at > SESSION_TTL){
+    if (s) { sessions.delete(sk); sessDelete(sk); }
     if (!options.silent) res.status(401).json({error:'AUTH'});
     return null;
   }
@@ -607,6 +680,7 @@ function auth(req,res, options = {}) {
     if (!open) { if (!options.silent) res.status(403).json({error:'PW_CHANGE'}); return null; }
   }
   s.at = Date.now();
+  if (s.at - (s.dbAt || 0) > SESSION_DB_REFRESH) sessSave(sk, s);   /* بلا انتظار */
   return { token, session: s };
 }
 
@@ -746,7 +820,9 @@ app.post('/api/login', loginRateLimit, async (req,res)=>{
   const csrf = csrfToken(token);
   const expired = PW_MAX_AGE_DAYS > 0 && pwAgeDays(user) > PW_MAX_AGE_DAYS;
   const mustChange = (!!user.defaultPw) || expired;
-  sessions.set(token,{userId:user.id, role:user.role || 'viewer', at:Date.now(), mustChange});
+  const sess = {userId:user.id, role:user.role || 'viewer', at:Date.now(), mustChange};
+  sessions.set(skey(token), sess);
+  await sessSave(skey(token), sess);   /* كتابة مباشرة: تبقى الجلسة بعد إعادة التشغيل */
   res.cookie(sessionCookie, token, { httpOnly:true, secure:isProduction, sameSite:'lax', maxAge:SESSION_TTL, path:'/' });
   res.json({userId:user.id, user:{id:user.id,name:user.name,role:user.role}, csrf, ver:st.ver, mustChange});
 });
@@ -771,7 +847,7 @@ app.post('/api/password', async (req,res)=>{
     u.pwChangedAt = Date.now();
     const ver = await setState(st.data, st.ver);
     if (ver == null) return res.status(409).json({error:'CONFLICT'});
-    sessions.forEach(x => { if (x.userId === u.id) x.mustChange = false; });   /* فكّ القيد عن كل جلسات هذا المستخدم */
+    for (const [k, x] of sessions) if (x.userId === u.id) { x.mustChange = false; await sessSave(k, x); }   /* فكّ القيد عن كل جلسات هذا المستخدم (ويُحفظ) */
     res.json({ ok:true, ver });
   } catch (e) { console.error('DB error on POST /api/password:', e.message); return res.status(500).json({error:'DB'}); }
 });
@@ -1064,9 +1140,10 @@ app.get('/api/csrf',(req,res)=>{
   res.set('Cache-Control','no-store');
   res.json({ csrf: csrfToken(a.token) });
 });
-app.post('/api/logout',(req,res)=>{
+app.post('/api/logout',async (req,res)=>{
   const a = auth(req,res); if(!a) return;
-  sessions.delete(a.token);
+  sessions.delete(skey(a.token));
+  await sessDelete(skey(a.token));
   res.clearCookie(sessionCookie, { httpOnly:true, secure:isProduction, sameSite:'lax', path:'/' });
   res.json({ok:true});
 });
@@ -1296,7 +1373,8 @@ app.post('/api/state', async (req,res)=>{
       } else if (!u.p && existing && existing.p) {
         u.p = existing.p;
       } else if (u.p && !isHash(u.p)) {
-        u.p = hashPassword(u.p);
+        /* نفس كلمة المرور النصية أُعيد إرسالها (حفظ كامل): نُبقي التجزئة المخزّنة — ملح جديد كان سيُعدّ "تغييراً" ويُخرج المستخدم */
+        u.p = (existing && existing.p && isHash(existing.p) && verifyPassword(u.p, existing.p)) ? existing.p : hashPassword(u.p);
       }
     });
   }
@@ -1307,9 +1385,36 @@ app.post('/api/state', async (req,res)=>{
        read→write race that two simultaneous editors could otherwise slip through */
     const ver = await setState(data, cur.data ? cur.ver : null);
     if (ver == null) return res.status(409).json({error:'CONFLICT', ver:cur.ver});
+    if (cur.data) revokeChangedUserSessions(cur.data.users, data.users, skey(actor.token));
     res.json(RBAC_GUARD === 'enforce' && dropped.length ? {ok:true, ver, dropped} : {ok:true, ver});
   } catch (e) { console.error('DB error on save:', e.message); return res.status(500).json({error:'DB'}); }
 });
+
+/* المدير غيّر دور مستخدم أو كلمة مروره أو حذفه: تُلغى جلساته المفتوحة (الجلسة تحمل الدور من وقت الدخول،
+   وتبقى بعد إعادة التشغيل). جلسة من قام بالحفظ نفسها تبقى حتى لا يُخرج نفسه. */
+function revokeChangedUserSessions(prevUsers, nextUsers, keepKey) {
+  if (!Array.isArray(prevUsers)) return 0;
+  const next = new Map((Array.isArray(nextUsers) ? nextUsers : []).filter(u => u && typeof u === 'object').map(u => [u.id, u]));
+  const ids = new Set();
+  prevUsers.forEach(u => {
+    if (!u || typeof u !== 'object' || u.id == null) return;
+    const n = next.get(u.id);
+    if (!n || (n.role || 'viewer') !== (u.role || 'viewer') || (n.p || '') !== (u.p || '')) ids.add(u.id);
+  });
+  if (!ids.size) return 0;
+  let n = 0;
+  for (const [k, s] of sessions) {
+    if (k !== keepKey && ids.has(s.userId)) { sessions.delete(k); sessDelete(k); n++; }
+  }
+  return n;
+}
+
+/* فرق المستخدم (قائد أو عضو) — مشترك بين البحث وواجهة الفني */
+function teamIdsOf(d, userId) {
+  return (d.teams || [])
+    .filter(t => t.leaderId === userId || (t.memberIds || []).includes(userId))
+    .map(t => t.id);
+}
 
 /* ---- محرك البحث الموحّد (Unified Multi-Entity Search API) ---- */
 app.get('/api/search', async (req, res) => {
@@ -1348,9 +1453,7 @@ app.get('/api/search', async (req, res) => {
     let list = d.wos || [];
     if (compoundId) list = list.filter(w => w.compoundId === compoundId);
     if (actor && actor.session.role === 'tech') {
-      const myTeamIds = (d.teams || [])
-        .filter(t => t.leaderId === actor.session.userId || (t.memberIds || []).includes(actor.session.userId))
-        .map(t => t.id);
+      const myTeamIds = teamIdsOf(d, actor.session.userId);
       list = list.filter(w => w.assigneeId === actor.session.userId || (w.teamId && myTeamIds.includes(w.teamId)));
     }
     const hits = list.filter(w => matchTokens([
@@ -1606,6 +1709,7 @@ app.post('/api/public/requests', pubLimit, async (req, res) => {
         cost: 0, closeNotes: '', parts: [], photos: [], sig: '',
       };
       st.data.wos.unshift(wo);
+      pushNotif(st.data, 'بلاغ جديد من البوابة — ' + wo.title + ' (' + wo.no + ')', compoundId);
       const ver = await setState(st.data, st.ver);
       if (ver == null) return { err: 409 };
       return { no: wo.no, token: wo.trackToken, ver };
@@ -2356,6 +2460,236 @@ app.post('/api/pm/run', async (req,res)=>{
   catch(e){ console.error('DB error on POST /api/pm/run:',e.message); return res.status(500).json({error:'DB'}); }
 });
 
+/* ============================================================
+   واجهة الفني للجوال (/api/tech/*) و /api/pulse — العقد في docs/mobile/tech-api.md
+   ============================================================ */
+const TECH_FULL_ROLES = ['supervisor', 'sitemgr', 'planner', 'engineer'];   /* يرون كل أوامر مجمّعاتهم */
+const PHOTO_URL_RE = /^\/api\/files\/F[0-9a-f]+$/;
+const PHOTO_TAGS = ['before', 'during', 'after'];
+const PRIO_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
+
+/* إشعار بنفس صيغة المجدول على الخادم */
+function pushNotif(d, text, compoundId, key) {
+  if (!Array.isArray(d.notifs)) d.notifs = [];
+  d.notifs.unshift({ id: 'N' + crypto.randomBytes(4).toString('hex'), icon: '', text, tab: 'wos', key: key || '',
+    at: Date.now(), read: false, resolved: false, compoundId: compoundId || '' });
+}
+function techAudit(d, u, action, w, details) {
+  if (!Array.isArray(d.audit)) d.audit = [];
+  d.audit.unshift({ id: 'L' + crypto.randomBytes(4).toString('hex'), at: Date.now(), by: u.name || '', byId: u.id, role: u.role || '',
+    action, entity: 'wo', ref: w.no, details: String(details || '').slice(0, 200), compoundId: w.compoundId || '' });
+  if (d.audit.length > 2000) d.audit.length = 2000;
+}
+/* سياق المستخدم من الحالة الحالية (الدور والمجمّعات والفرق) — null إن حُذف المستخدم */
+function techCtx(d, a) {
+  const u = (d.users || []).find(x => x.id === a.session.userId);
+  if (!u) return null;
+  const cmpIds = Array.isArray(u.cmpIds) ? u.cmpIds : ((d.compounds || [])[0] ? [d.compounds[0].id] : []);
+  return { u, role: u.role || 'viewer', cmpIds, teamIds: teamIdsOf(d, u.id) };
+}
+function techVisible(w, c) {
+  if (c.role === 'admin') return true;
+  if (c.role === 'tech') return w.assigneeId === c.u.id || !!(w.teamId && c.teamIds.includes(w.teamId));
+  return c.cmpIds.includes(w.compoundId);
+}
+function techCompounds(d, c) {
+  const all = d.compounds || [];
+  if (c.role === 'admin') return all;
+  const ids = new Set(c.cmpIds);
+  (d.wos || []).forEach(w => { if (techVisible(w, c)) ids.add(w.compoundId); });
+  return all.filter(x => ids.has(x.id));
+}
+function techFullClose(w) {
+  if (w.pmId) return 'pm';
+  if (Array.isArray(w.checklist) && w.checklist.length) return 'checklist';
+  if (w.gaugeId) return 'gauge';
+  return null;
+}
+function techSlim(w, cmpName) {
+  return { id: w.id, no: w.no, title: w.title || '', status: w.status || 'open', priority: w.priority || 'normal',
+    dueDate: w.dueDate || '', compoundId: w.compoundId || '', compoundName: cmpName.get(w.compoundId) || '',
+    bname: w.bname || '', assetName: w.assetLabel || w.assetName || '', unitCode: w.unitCode || '', tenantName: w.tenantName || '',
+    source: w.source || '', startedAt: w.startedAt || null, closedAt: w.closedAt || null, review: w.review || '',
+    photoCount: (w.photos || []).length, updatedAt: w.updatedAt || w.createdAt || 0 };
+}
+function techDetail(w, d) {
+  const cmpName = new Map((d.compounds || []).map(x => [x.id, x.name]));
+  const reason = techFullClose(w);
+  return Object.assign(techSlim(w, cmpName), {
+    desc: w.desc || '',
+    requester: w.requester && typeof w.requester === 'object' ? { name: w.requester.name || '', phone: w.requester.phone || '' } : null,
+    techNotes: (w.techNotes || []).map(n => ({ text: n.text, by: n.by, at: n.at })),
+    photos: (w.photos || []).map(p => ({ id: p.id || '', tag: PHOTO_TAGS.includes(p.tag) ? p.tag : '',
+      url: typeof p.d === 'string' && (PHOTO_URL_RE.test(p.d) || /^data:image\//.test(p.d)) ? p.d : '', at: p.at || 0, by: p.by || '' })),
+    closeNotes: w.closeNotes || '',
+    canFinish: w.status !== 'closed' && !reason,
+    fullCloseReason: reason });
+}
+/* :id = المعرّف الداخلي أو رقم أمر العمل — خارج النطاق يُعامَل كغير موجود */
+function techFind(d, c, param) {
+  const p = String(param || '');
+  if (!p || p.length > 60) return null;
+  const w = (d.wos || []).find(x => x.id === p || x.no === p);
+  return w && techVisible(w, c) ? w : null;
+}
+/* مشغّل مشترك: auth → حالة → سياق/دور → المعالج → كتابة CAS داخل serialized للكتابات.
+   المعالج يُعيد {status?, body, dirty?} */
+async function techRun(req, res, write, fn) {
+  const a = auth(req, res); if (!a) return;
+  const exec = async () => {
+    const st = await getState();
+    const c = techCtx(st.data, a);
+    if (!c) return { status: 401, body: { error: 'AUTH' } };
+    if (MARKET_ROLES.includes(c.role)) return { status: 403, body: { error: 'FORBIDDEN' } };
+    if (!(c.role === 'admin' || c.role === 'tech' || c.role === 'viewer' || TECH_FULL_ROLES.includes(c.role)))
+      return { status: 403, body: { error: 'FORBIDDEN' } };
+    if (write && c.role === 'viewer') return { status: 403, body: { error: 'READONLY' } };
+    const r = await fn(st, c);
+    if (r.dirty) {
+      const ver = await setState(st.data, st.ver);
+      if (ver == null) return { status: 409, body: { error: 'CONFLICT' } };
+    }
+    return r;
+  };
+  try {
+    const r = write ? await serialized(exec) : await exec();
+    res.set('Cache-Control', 'no-store');
+    res.status(r.status || 200).json(r.body);
+  } catch (e) { console.error('DB error on ' + req.method + ' ' + req.path + ':', e.message); res.status(500).json({ error: 'DB' }); }
+}
+const techBad = field => ({ status: 400, body: { error: 'BAD_INPUT', field } });
+const techNotFound = () => ({ status: 404, body: { error: 'NOT_FOUND' } });
+async function techFileExists(url) {
+  try { return !!(await getFileById(url.slice('/api/files/'.length))); } catch (e) { return false; }
+}
+
+app.get('/api/tech/wos', (req, res) => techRun(req, res, false, async (st, c) => {
+  const d = st.data;
+  const cmpName = new Map((d.compounds || []).map(x => [x.id, x.name]));
+  const weekAgo = Date.now() - 7 * 864e5;
+  const list = (d.wos || []).filter(w => techVisible(w, c) && (
+    ['open', 'inprog', 'wait', 'planned'].includes(w.status) || (w.status === 'closed' && (w.closedAt || 0) >= weekAgo)));
+  list.sort((x, y) => {
+    const px = PRIO_RANK[x.priority] ?? 2, py = PRIO_RANK[y.priority] ?? 2;
+    if (px !== py) return px - py;
+    const dx = x.dueDate || '9999-99-99', dy = y.dueDate || '9999-99-99';
+    return dx < dy ? -1 : dx > dy ? 1 : 0;
+  });
+  return { body: { me: { id: c.u.id, name: c.u.name || '', role: c.role },
+    compounds: techCompounds(d, c).map(x => ({ id: x.id, name: x.name })),
+    wos: list.map(w => techSlim(w, cmpName)) } };
+}));
+
+app.get('/api/tech/wos/:id', (req, res) => techRun(req, res, false, async (st, c) => {
+  const w = techFind(st.data, c, req.params.id);
+  return w ? { body: { wo: techDetail(w, st.data) } } : techNotFound();
+}));
+
+app.post('/api/tech/wos/:id/start', (req, res) => techRun(req, res, true, async (st, c) => {
+  const w = techFind(st.data, c, req.params.id);
+  if (!w) return techNotFound();
+  if (w.status === 'closed') return { status: 409, body: { error: 'ALREADY_CLOSED' } };
+  if (w.status === 'inprog') return { body: { ok: true, wo: techDetail(w, st.data) } };   /* سبق بدؤه: لا تغيير */
+  w.status = 'inprog';
+  if (!w.startedAt) w.startedAt = Date.now();
+  w.updatedAt = Date.now();
+  techAudit(st.data, c.u, 'start', w, 'started from mobile');
+  return { dirty: true, body: { ok: true, wo: techDetail(w, st.data) } };
+}));
+
+app.post('/api/tech/wos/:id/note', (req, res) => techRun(req, res, true, async (st, c) => {
+  const w = techFind(st.data, c, req.params.id);
+  if (!w) return techNotFound();
+  const text = (req.body || {}).text;
+  if (typeof text !== 'string' || !text.trim() || text.length > 1000) return techBad('text');
+  if (!Array.isArray(w.techNotes)) w.techNotes = [];
+  w.techNotes.push({ text: text.trim(), by: c.u.name || '', at: Date.now() });
+  w.updatedAt = Date.now();
+  techAudit(st.data, c.u, 'note', w, 'tech note added');
+  return { dirty: true, body: { ok: true, wo: techDetail(w, st.data) } };
+}));
+
+app.post('/api/tech/wos/:id/photo', (req, res) => techRun(req, res, true, async (st, c) => {
+  const w = techFind(st.data, c, req.params.id);
+  if (!w) return techNotFound();
+  const { url, tag } = req.body || {};
+  if (typeof url !== 'string' || !PHOTO_URL_RE.test(url) || !(await techFileExists(url))) return techBad('url');
+  if (!PHOTO_TAGS.includes(tag)) return techBad('tag');
+  if (!Array.isArray(w.photos)) w.photos = [];
+  if (w.photos.length >= 30) return techBad('photos');
+  w.photos.push({ id: 'PH' + crypto.randomBytes(5).toString('hex'), tag, d: url, n: '', at: Date.now(), by: c.u.name || '' });
+  w.updatedAt = Date.now();
+  techAudit(st.data, c.u, 'photo', w, 'photo added (' + tag + ')');
+  return { dirty: true, body: { ok: true, wo: techDetail(w, st.data) } };
+}));
+
+app.post('/api/tech/wos/:id/finish', (req, res) => techRun(req, res, true, async (st, c) => {
+  const w = techFind(st.data, c, req.params.id);
+  if (!w) return techNotFound();
+  const raw = (req.body || {}).notes;
+  if (raw != null && typeof raw !== 'string') return techBad('notes');
+  const notes = String(raw || '').trim();
+  if (notes.length > 2000) return techBad('notes');
+  if (w.status === 'closed') return { status: 409, body: { error: 'ALREADY_CLOSED' } };
+  const reason = techFullClose(w);
+  if (reason) return { status: 409, body: { error: 'FULL_CLOSE', reason } };
+  const now = Date.now();
+  w.status = 'closed'; w.closedAt = now; if (!w.startedAt) w.startedAt = now;
+  w.closeNotes = notes; w.review = 'pending'; w.closedBy = c.u.name || '';
+  w.updatedAt = now;
+  techAudit(st.data, c.u, 'finish', w, 'closed from mobile');
+  return { dirty: true, body: { ok: true, wo: techDetail(w, st.data) } };
+}));
+
+app.post('/api/tech/requests', (req, res) => techRun(req, res, true, async (st, c) => {
+  const b = req.body || {};
+  const d = st.data;
+  const compoundId = typeof b.compoundId === 'string' ? b.compoundId : '';
+  if (!techCompounds(d, c).some(x => x.id === compoundId)) return techBad('compoundId');
+  const strField = (v, max) => (v == null ? '' : typeof v === 'string' && v.trim().length <= max ? v.trim() : null);
+  const tenantName = strField(b.tenantName, 80); if (tenantName === null) return techBad('tenantName');
+  const unit = strField(b.unit, 30); if (unit === null) return techBad('unit');
+  const details = strField(b.details, 2000); if (details === null || !details) return techBad('details');
+  if (b.phone != null && (typeof b.phone !== 'string' || b.phone.length > 40)) return techBad('phone');
+  const phone = normPhone(b.phone).slice(0, 20);
+  const urls = b.photos == null ? [] : b.photos;
+  if (!Array.isArray(urls) || urls.length > 10 || urls.some(u => typeof u !== 'string' || !PHOTO_URL_RE.test(u))) return techBad('photos');
+  for (const u of urls) if (!(await techFileExists(u))) return techBad('photos');
+  if (!boundedHit(pubHits, 'techreq:' + c.u.id, 60 * 60 * 1000, 60)) return { status: 429, body: { error: 'TOO_MANY' } };
+  d.seq = (d.seq || 0) + 1;
+  const now = Date.now();
+  const wo = {
+    id: 'W' + crypto.randomBytes(6).toString('hex'),
+    no: 'WO-' + new Date().getFullYear() + '-' + String(d.seq).padStart(4, '0'),
+    type: 'fault', compoundId, status: 'open',
+    title: details.split(/\r?\n/)[0].slice(0, 140), desc: details,
+    assetId: '', assetName: '', bname: '', priority: 'normal',
+    assigneeId: c.u.id, assigneeName: c.u.name || '', teamId: '', teamName: '',
+    dueDate: new Date(now + 7 * 864e5).toISOString().slice(0, 10),
+    projectId: '', unitId: '', unitCode: unit, tenantName,
+    source: 'tech', requester: { name: tenantName, phone }, reportedBy: c.u.name || '',
+    createdAt: now, updatedAt: now, startedAt: null, closedAt: null,
+    cost: 0, closeNotes: '', parts: [], sig: '', techNotes: [],
+    photos: urls.map(u => ({ id: 'PH' + crypto.randomBytes(5).toString('hex'), tag: 'before', d: u, n: '', at: now, by: c.u.name || '' })),
+  };
+  d.wos.unshift(wo);
+  pushNotif(d, 'بلاغ جديد من الفني ' + (c.u.name || '') + ' — ' + wo.title + ' (' + wo.no + ')', compoundId);
+  techAudit(d, c.u, 'create', wo, 'request from mobile');
+  return { dirty: true, body: { ok: true, id: wo.id, no: wo.no } };
+}));
+
+/* نبض البلاغات الجديدة (بوابة/فني) ضمن نطاق المستخدم */
+app.get('/api/pulse', (req, res) => techRun(req, res, false, async (st, c) => {
+  const sinceRaw = req.query.since;
+  const since = sinceRaw == null || sinceRaw === '' ? 0 : Number(sinceRaw);
+  if (!Number.isFinite(since) || since < 0) return techBad('since');
+  const items = (st.data.wos || [])
+    .filter(w => (w.source === 'portal' || w.source === 'tech') && (w.createdAt || 0) > since && techVisible(w, c))
+    .sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)).slice(0, 20)
+    .map(w => ({ id: w.id, no: w.no, title: w.title || '', source: w.source, compoundId: w.compoundId || '', at: w.createdAt || 0 }));
+  return { body: { ver: st.ver, now: Date.now(), items } };
+}));
+
 /* ---- 404 لأي مسار API غير معروف (JSON) ---- */
 app.use('/api', (req, res) => res.status(404).json({ error: 'NOT_FOUND' }));
 
@@ -2368,6 +2702,11 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
+/* ---- تطبيق الفني للجوال: رابط واتساب /tech#WO-… ---- */
+app.get(['/tech', '/tech/'], (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'public', 'tech.html'));
+});
 /* ---- SPA fallback: أي مسار غير /api يرجع الواجهة ---- */
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
@@ -2376,7 +2715,7 @@ app.get('*', (req, res, next) => {
 
 const server = app.listen(PORT, HOST, async ()=>{
   if (USE_PG) {
-    try { await pgInit(); console.log('✅ Postgres connected'); }
+    try { await pgInit(); console.log('✅ Postgres connected'); await sessLoad(); }
     catch (e) { console.error('⚠️ Postgres init failed (will retry per request):', e.message); }
   }
   console.log('✅ CMMS server running:');

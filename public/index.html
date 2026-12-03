@@ -1978,10 +1978,10 @@ ${w.desc ? 'تفاصيل: ' + w.desc : ''}
     </div>
   </div>
 
-  <textarea id="claim_letter_copy_txt" style="display:none">${letterText}</textarea>
+  <textarea id="claim_letter_copy_txt" style="display:none">${esc(letterText)}</textarea>
 
   <div class="ma" style="margin-top:14px">
-    <button class="btn" style="background:linear-gradient(135deg,#059669,#10b981);color:#fff" onclick="warrantyClaimWhatsApp('${encodeURIComponent(letterText)}')">💬 ${lb('إرسال عبر واتساب للمورّد||Send via WhatsApp')}</button>
+    <button class="btn" style="background:linear-gradient(135deg,#059669,#10b981);color:#fff" onclick="warrantyClaimWhatsApp()">💬 ${lb('إرسال عبر واتساب للمورّد||Send via WhatsApp')}</button>
     <button class="btn ghost" onclick="warrantyClaimPrint()">🖨️ ${lb('طباعة الإشعار||Print Notice')}</button>
     <button class="btn ghost" onclick="warrantyClaimCopy()">📋 ${lb('نسخ نص الإشعار||Copy Text')}</button>
     <button class="btn ghost" onclick="closeModal()">${lb('إغلاق||Close')}</button>
@@ -2003,8 +2003,11 @@ function warrantyClaimPrint(){
   setTimeout(()=>{ w.print(); }, 400);
 }
 
-function warrantyClaimWhatsApp(encodedTxt){
-  window.open('https://api.whatsapp.com/send?text=' + encodedTxt, '_blank');
+function warrantyClaimWhatsApp(){
+  /* النص يُقرأ من الحقل المخفي (مُهرَّب) بدل تمريره داخل onclick — عنوان البلاغ قد يحوي ' أو وسوم */
+  const ta = $('claim_letter_copy_txt');
+  if(!ta) return;
+  window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(ta.value), '_blank');
 }
 
 function warrantyClaimCopy(){
@@ -2077,7 +2080,9 @@ function woMsg(w){
    +(L?'العطل: ':'Issue: ')+w.title+'\n'
    +(L?'الأولوية: ':'Priority: ')+(PRIO[w.priority]||w.priority)+'\n'
    +(L?'موعد الاستحقاق: ':'Due: ')+fmtD(w.dueDate)+'\n'
-   +(L?'الرجاء التوجه لتنفيذ البلاغ في أقرب وقت. شكراً.':'Please attend to this report at your earliest convenience. Thank you.');
+   +(L?'الرجاء التوجه لتنفيذ البلاغ في أقرب وقت. شكراً.':'Please attend to this report at your earliest convenience. Thank you.')
+   /* رابط تطبيق الفني: يحدّد البلاغ فقط — الدخول مطلوب، فلا صلاحية في الرابط نفسه */
+   +'\n\n'+(L?'افتح البلاغ ووثّقه بالصور: ':'Open and document with photos: ')+location.origin+'/tech#'+encodeURIComponent(w.no);
 }
 function openWhatsApp(w){
   const u=db.users.find(x=>x.id===w.assigneeId);
@@ -2941,6 +2946,48 @@ async function boot(){
     } else {db=freshDb();db=migrate(db);}
   }catch(e){db=freshDb();db=migrate(db);}
 }
+
+/* ===== نبض الخادم: بلاغات جديدة (بوابة المستأجرين / تطبيق الفني) + تحديث هادئ للبيانات =====
+   كل 45 ثانية نسأل /api/pulse: ننبّه بكل بلاغ جديد، ونعيد تحميل الحالة فقط إن لم يكن المستخدم في منتصف تعديل
+   (لا حفظ معلّق، لا نافذة مفتوحة، لا حقل نشط) — وإلا ننتظر النبضة التالية. */
+const PULSE={since:Date.now(),timer:null,busy:false,pending:false};
+function pulseSafeToReload(){
+  if(!me||AUTH.pwChange||SAVE.dirt||SAVE.inflight||(SAVE.timer&&SAVE.retry))return false;
+  const mb=document.querySelector('.modal-bg');if(mb&&getComputedStyle(mb).display!=='none')return false;
+  const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return false;
+  return true;
+}
+async function pulseReload(){
+  const r=await api('/state');if(!r.ok)return false;
+  const j=await r.json();
+  if(!j||!j.data||typeof j.ver!=='number'||j.marketplace||j.pwChange)return false;
+  if(!pulseSafeToReload())return false;   /* بدأ المستخدم تعديلاً أثناء التحميل */
+  const act=activeCmp(),meId=me.id,y=window.scrollY;
+  db=j.data;AUTH.ver=j.ver;setSaveBase(j.data,j.ver);   /* اللقطة قبل migrate (يعدّل في مكانه) */
+  AUTH.usersRaw=JSON.parse(JSON.stringify(j.data.users||[]));
+  db=migrate(db);
+  me=db.users.find(x=>x.id===meId)||me;
+  if(act&&myCmps().some(c=>c.id===act))me.activeCmp=act;
+  saveLocalCopy();render();window.scrollTo(0,y);
+  return true;
+}
+async function pulseTick(){
+  if(PULSE.busy||!me||AUTH.pwChange||document.hidden)return;
+  PULSE.busy=true;
+  try{
+    const r=await api('/pulse?since='+PULSE.since);if(!r.ok)return;
+    const j=await r.json();if(!j)return;
+    if(typeof j.now==='number')PULSE.since=j.now;
+    const items=Array.isArray(j.items)?j.items:[];
+    /* عنصر تنبيه واحد في الصفحة: رسالة واحدة تجمع البلاغات الجديدة */
+    if(items.length===1){const it=items[0];
+      toast((it.source==='tech'?lb(' بلاغ سجّله فني: || Request logged by a technician: '):lb(' بلاغ جديد من مستأجر: || New tenant report: '))+(it.no||'')+' — '+(it.title||''),'ok');}
+    else if(items.length>1)toast(lb(' بلاغات جديدة: || New reports: ')+items.length+' — '+items.slice(0,3).map(it=>it.no).join('، '),'ok');
+    if(items.length||(typeof j.ver==='number'&&j.ver!==AUTH.ver))PULSE.pending=true;
+    if(PULSE.pending&&pulseSafeToReload()&&await pulseReload())PULSE.pending=false;
+  }catch(e){}finally{PULSE.busy=false;}
+}
+PULSE.timer=setInterval(pulseTick,45000);
 
 function freshDb(){
   const d={lang:'ar',ver:8,seq:0,prSeq:0,poSeq:0,rnSeq:0,prjSeq:0,ctSeq:0,rfqSeq:0,seeded:false,
@@ -7426,6 +7473,7 @@ function vWOs(){
 
   const ix=w=>db.wos.indexOf(w);
   const portalBadge=` <span class="badge b-open" title="${lb('من بوابة المستأجرين||From tenant portal')}">بوابة</span>`;
+  const techBadge=` <span class="badge b-ok" title="${lb('سجّله فني من الجوال||Logged by a technician on mobile')}">${lb('فني||Tech')}</span>`;
 
   // Preset Counts for Saved Views
   const cMine = rawList.filter(w => (w.assigneeId === me.id || (w.teamId && myTIds.includes(w.teamId))) && w.status !== 'closed').length;
@@ -7531,7 +7579,7 @@ function vWOs(){
       ? ` <span class="warranty-badge active" style="font-size:10px;padding:2px 6px;cursor:pointer" onclick="event.stopPropagation();warrantyClaimLetterModal(${ix(w)})" title="${lb('مطالبة ضمان — اضغط لإصدار الإشعار||Warranty Claim — click for notice')}">🛡️ ${lb('ضمان||Warranty')}</span>`
       : '';
 
-    return `<tr class="${od?'overdue':''}"><td><span class="idno">${highlightSearchText(w.no, FILT.wos)}</span>${wClaimBadge}${w.type==='pm'?' <span class="badge b-maint">PM</span>':''}${w.status==='planned'?` <span class="badge b-open">${lb('مخطّط||Planned')}</span>`:''}${w.auto?` <span class="badge b-wait" title="${lb('أُنشئ تلقائياً||Auto-generated')}">${lb('تلقائي||Auto')}</span>`:''}${w.partsReady===false?` <span class="badge b-urgent" title="${lb('قطع غير متوفرة||Parts not ready')}">${lb('نقص قطع||Parts')}</span>`:''}${(w.status==='wait'&&w.deferReason)?` <span class="badge b-maint" title="${esc(w.deferReason)}">${lb('مؤجّل||Deferred')}</span>`:''}${(w.status==='closed'&&w.review==='pending')?` <span class="badge b-wait">${lb('بانتظار المراجعة||Review')}</span>`:''}${w.source==='portal'?portalBadge:''}${w.source==='corrective'?` <span class="badge b-down">${lb('تصحيحي||Corrective')}</span>`:''}${w.projectId?' <span class="badge b-open">مشروع</span>':''}${w.unitCode?' <span class="badge b-ok">وحدة</span>':''}</td>
+    return `<tr class="${od?'overdue':''}"><td><span class="idno">${highlightSearchText(w.no, FILT.wos)}</span>${wClaimBadge}${w.type==='pm'?' <span class="badge b-maint">PM</span>':''}${w.status==='planned'?` <span class="badge b-open">${lb('مخطّط||Planned')}</span>`:''}${w.auto?` <span class="badge b-wait" title="${lb('أُنشئ تلقائياً||Auto-generated')}">${lb('تلقائي||Auto')}</span>`:''}${w.partsReady===false?` <span class="badge b-urgent" title="${lb('قطع غير متوفرة||Parts not ready')}">${lb('نقص قطع||Parts')}</span>`:''}${(w.status==='wait'&&w.deferReason)?` <span class="badge b-maint" title="${esc(w.deferReason)}">${lb('مؤجّل||Deferred')}</span>`:''}${(w.status==='closed'&&w.review==='pending')?` <span class="badge b-wait">${lb('بانتظار المراجعة||Review')}</span>`:''}${w.source==='portal'?portalBadge:''}${w.source==='tech'?techBadge:''}${w.source==='corrective'?` <span class="badge b-down">${lb('تصحيحي||Corrective')}</span>`:''}${w.projectId?' <span class="badge b-open">مشروع</span>':''}${w.unitCode?' <span class="badge b-ok">وحدة</span>':''}</td>
     <td><b>${highlightSearchText(w.title, FILT.wos)}</b><br><span class="muted">${highlightSearchText((w.desc||'').slice(0,55), FILT.wos)}</span></td>
     <td>${highlightSearchText(w.assetLabel||w.assetName||'—', FILT.wos)}<br><span class="muted">${esc([(w.assetLabel?'':w.bname),w.unitCode,w.tenantName].filter(Boolean).join(' · ')||'')}</span></td>
     <td><span class="badge b-${w.priority}">${PRIO[w.priority]}</span></td>
@@ -7899,6 +7947,7 @@ function woView(i){
     const rng=(c.type==='number'&&Checklist.rangeText(c))?` <span class="muted">(${esc(Checklist.rangeText(c))})</span>`:'';
     const ph=c.photo?` <img class="pthumb" style="width:30px;height:30px;vertical-align:middle" src="${esc(safeMediaUrl(c.photo))}" onclick="lbShow('${phReg(safeMediaUrl(c.photo))}')">`:'';
     return `<li>${st?ckBadge(st):'<span class="muted">–</span>'} ${esc(c.t)}${rng}${c.crit?` <span class="badge b-urgent">${lb('حرج||Critical')}</span>`:''}${c.v!==''&&c.v!=null?' — <b>'+esc(String(c.v))+(c.unit?' '+esc(c.unit):'')+'</b>':''}${ph}</li>`;}).join('')}</ul>`:''}
+  ${(w.techNotes&&w.techNotes.length)?`<label>${lb('ملاحظات الفني||Technician Notes')}</label><ul class="tl">${w.techNotes.map(n=>`<li>${esc(n&&n.text||'')} <span class="muted">— ${esc(n&&n.by||'')} · ${fmtDT(n&&n.at)}</span></li>`).join('')}</ul>`:''}
   ${w.closeNotes?`<label>${lb('ملاحظات الإغلاق||Closing Notes')}</label><p>${esc(w.closeNotes)}</p>`:''}
   ${w.status==='planned'?`<p class="muted">${lb('بانتظار الاعتماد — أُنشئ تلقائياً بواسطة المجدول||Awaiting approval — auto-generated by the scheduler')}${w.partsReady===false?` · ${lb('بعض القطع غير متوفرة||some parts are not available')}`:''}</p>`:''}
   <div class="ma">
