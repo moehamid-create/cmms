@@ -2399,12 +2399,18 @@ async function queueSave(){
       const r=await api('/state',{method:'POST',body:JSON.stringify(body)});
       if(r.status===200){
         let j=null;try{j=await r.json();}catch(e){}
-        if(j&&typeof j.ver==='number'){AUTH.ver=j.ver;SAVE.base={ver:j.ver,keys:snap};}   /* لا نثق بـ ver غير رقمي */
+        const dropped=(j&&Array.isArray(j.dropped))?j.dropped.filter(k=>typeof k==='string'):[];
+        if(j&&typeof j.ver==='number'){
+          /* المجموعات المستبعدة أبقى الخادم نسخته منها: لا نعدّها محفوظة في اللقطة،
+             وإلا لن تُرسل ثانية وتبقى الشاشة تعرض ما لم يُحفظ (إن تأجّلت المزامنة لأن المستخدم ما زال يكتب) */
+          dropped.forEach(k=>{delete snap[k];});
+          AUTH.ver=j.ver;SAVE.base={ver:j.ver,keys:snap};
+        }   /* لا نثق بـ ver غير رقمي */
         else SAVE.base=null;
         AUTH.usersRaw=JSON.parse(JSON.stringify(payload.users||[]));
         SAVE.usersIntent=false;
         SAVE.retry=0;setSaveState('saved');
-        if(j&&Array.isArray(j.dropped)&&j.dropped.length)await rbacResync(j.dropped);
+        if(dropped.length)await rbacResync(dropped,j.ver);
       }else if(r.status===401){
         setSaveState('error');sessionExpired();
       }else if(r.status===403){
@@ -2443,14 +2449,18 @@ function scheduleSaveRetry(status){
 }
 /* الخادم استبعد تغييرات في مجموعات خارج صلاحيات الدور: نعيد تلك المجموعات (وسجل التدقيق) من نسخة الخادم
    حتى لا تبقى نسخة محلية مخالفة تُرسل في كل حفظ. التنبيه مرة واحدة في الجلسة لكل مجموعة. */
-async function rbacResync(keys){
+async function rbacResync(keys,savedVer){
   try{
     const r=await api('/state');if(!r.ok)return;
     const s=await r.json();if(!s||!s.data||typeof s.ver!=='number')return;
-    if(SAVE.dirt||SAVE.timer&&SAVE.retry)return;   /* تعديل جديد في الطريق — سيتولاه الحفظ التالي */
-    setSaveBase(s.data,s.ver);
+    if(SAVE.dirt||SAVE.timer&&SAVE.retry)return;   /* تعديل جديد في الطريق — سيتولاه الحفظ التالي (المستبعد خارج اللقطة فيُعاد إرساله) */
+    /* حفظ مستخدم آخر بين حفظنا وهذا التحميل: لا نقفز لنسخته دون دمج — كان الحفظ التالي سيحذف سجلاته.
+       نبقى على نسختنا فيتلقى الحفظ التالي 409 ويدمج عبر resolveConflict */
+    const same=s.ver===savedVer&&AUTH.ver===savedVer;
+    if(same)setSaveBase(s.data,s.ver);
     keys.concat(['audit']).forEach(k=>{if(k in s.data)db[k]=s.data[k];});
-    AUTH.ver=s.ver;saveLocalCopy();
+    if(same)AUTH.ver=s.ver;
+    saveLocalCopy();
     let seen={};try{seen=JSON.parse(sessionStorage.getItem('rbacDropSeen')||'{}');}catch(e){}
     const fresh=keys.filter(k=>!seen[k]);
     if(fresh.length){
