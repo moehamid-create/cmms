@@ -138,28 +138,13 @@
 .dark td{border-color:rgba(255,255,255,.07)}
 .dark tr:hover td{background:rgba(255,255,255,.05)}
 .dark .sidediv{background:rgba(255,255,255,.12);box-shadow:none}
-.dark .auth-wrapper{background:#0b1620}
-.dark .auth-form-side{background:radial-gradient(circle at 10% 20%,rgba(var(--brand-rgb),.08) 0%,transparent 60%),#0e1a26}
-.dark .auth-card{background:#14242f;box-shadow:0 22px 50px -12px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.09)}
-.dark .auth-title{color:#f1f5f9}
-.dark .auth-sub{color:#9db4c2}
-.dark .btn-google{background:#1c2f40;border-color:rgba(255,255,255,.14);color:#e9f1f6}
-.dark .btn-google:hover{background:#24394d;border-color:rgba(255,255,255,.22)}
-.dark .auth-divider{color:#7d93a3}
-.dark .auth-divider::before,.dark .auth-divider::after{background:rgba(255,255,255,.14)}
-.dark .form-group label{color:#c7d6e0}
-.dark .input-icon-wrap input{background:#1c2f40;border-color:rgba(255,255,255,.14);color:#e9f1f6}
-.dark .input-icon-wrap input:focus{background:#24394d;color:#f1f7fa}
-.dark .input-icon-wrap .input-icon{color:#7d93a3}
-.dark .forgot-link,.dark .signup-link{color:var(--brand)}
-.dark .btn-lang{background:#1c2f40!important;color:#e9f1f6!important;border-color:rgba(255,255,255,.14)!important}
-.dark .btn-toggle-pw{background:#24394d!important;color:#c7d6e0!important}
 .dark .cmpchip{background:rgba(255,255,255,.07)}
 .dark .cmpsel{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:var(--ink)}
 .dark .sigbox{background:rgba(255,255,255,.92)}
 .dark footer{color:#7d93a3}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{
   font-family:var(--font-greta);
   color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased;
@@ -167,7 +152,7 @@ body{
   font-variant-numeric:tabular-nums;background:var(--liquid-bg-base);min-height:100vh;
   position:relative;overflow-x:hidden;
 }
-p, .sub, .auth-sub, .quote-text, .feature-text p, .form-desc, .hint, label, input, select, textarea, .card p, .modal-sub, .tbl-cell, .stat .lbl{
+p, .sub, .auth-sub, .form-desc, .hint, label, input, select, textarea, .card p, .modal-sub, .tbl-cell, .stat .lbl{
   font-family:var(--font-greta);
 }
 h1,h2,h3,.brand-t,.topbar .ttl,.stat .num{font-family:var(--font-display)}
@@ -235,15 +220,12 @@ button.btn.sm svg{width:13px;height:13px}
 .nbtn.active{background:linear-gradient(135deg,var(--brand-solid),var(--brand-solid-2));color:#fff;border-color:transparent;
   box-shadow:0 10px 22px -8px rgba(var(--brand-rgb),.55)}
 .nbtn.active .ic{filter:none}
-.sidefoot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:8px}
 .ucard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:13px;
   background:rgba(255,255,255,.55);border:1px solid var(--line)}
 .ucard .av{width:34px;height:34px;border-radius:99px;display:grid;place-items:center;font-weight:800;color:#fff;
   background:linear-gradient(135deg,var(--brand-solid-hover),var(--brand-solid));flex:0 0 auto}
 .ucard .nm{font-weight:800;font-size:12.5px;line-height:1.3}
 .ucard .rl{color:var(--muted);font-size:11px;font-weight:600}
-.sideacts{display:flex;gap:6px}
-.sideacts button{flex:1}
 .content{flex:1;min-width:0;display:flex;flex-direction:column;padding:14px 18px 26px}
 .topbar{
   position:sticky;top:0;z-index:6;margin-bottom:14px;padding:10px 16px;border-radius:16px;
@@ -366,10 +348,6 @@ label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin:9px
 .dg-6{grid-column:span 6}.dg-5{grid-column:span 5}.dg-4{grid-column:span 4}
 @media(max-width:1080px){.dg-8,.dg-7,.dg-6,.dg-5,.dg-4{grid-column:span 12}}
 /* ===== AMLAKI MODULE HUB — محفظة العقارات · الصيانة والمقاولون · المتتبع المالي ===== */
-.hub-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px}
-.hub-head b{font-family:var(--font-display);font-size:15px;font-weight:800}
-.hub-badge{font-size:10.5px;font-weight:800;color:var(--brand);background:rgba(var(--brand-rgb),.1);
-  border:1px solid rgba(var(--brand-rgb),.22);padding:3px 10px;border-radius:99px}
 .hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:16px}
 .pillar{border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:11px;
   background:linear-gradient(160deg,var(--glass-hi),var(--glass-lo));
@@ -419,7 +397,6 @@ label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin:9px
 .netline.neg{border-color:rgba(220,38,38,.35)}.netline.neg .nv{color:var(--red)}
 .dark .pillar .pkpi,.dark .pillar .netline,.dark .pillar .hbar .hb{background:rgba(255,255,255,.07)}
 .dark .donut .hole{background:#16242f}
-.dark .hub-badge{background:rgba(var(--brand-rgb),.14);border-color:rgba(var(--brand-rgb),.28)}
 .topbar .pname{background:linear-gradient(135deg,var(--brand-solid),var(--brand-solid-2));color:#fff;padding:3px 10px;border-radius:9px;
   font-size:12.5px;font-weight:800;box-shadow:0 6px 14px -6px rgba(var(--brand-rgb),.6)}
 /* ===== مبدّل الأصل (هيدر) + بطاقات نوع الأصل + التهيئة الأولى ===== */
@@ -464,9 +441,6 @@ label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin:9px
 .onb-step:hover{background:#fff;border-color:rgba(var(--brand-rgb),.4)}
 .onb-step .n{width:22px;height:22px;border-radius:99px;background:linear-gradient(135deg,var(--brand-solid),var(--brand-solid-2));color:#fff;
   font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.cmpcard{position:relative}
-.cmpdom{position:absolute;top:10px;inset-inline-end:10px;width:26px;height:26px;border-radius:9px;
-  display:flex;align-items:center;justify-content:center;color:#fff}
 .dark .topbar .asw,.dark .swrow,.dark .onb-card,.dark .onb-step{background:rgba(255,255,255,.07)}
 .dark .topbar .asw:hover,.dark .swrow:hover,.dark .onb-card:hover,.dark .onb-step:hover{background:rgba(255,255,255,.12)}
 @media(max-width:1080px){.hub{grid-template-columns:1fr}}
@@ -517,168 +491,7 @@ label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin:9px
   background:rgba(255,255,255,.85);touch-action:none;cursor:crosshair;display:block}
 .sigimg{max-width:280px;background:#fff;border:1px solid var(--line);border-radius:11px;
   box-shadow:0 4px 12px -4px rgba(2,44,66,.2)}
-/* ===== MODERN SPLIT-SCREEN AUTH STYLES ===== */
-.auth-wrapper{min-height:100vh;display:flex;background:#f1f5f9;position:relative;overflow-x:hidden}
-.auth-form-side{
-  flex:1 1 48%;display:flex;align-items:center;justify-content:center;
-  padding:36px 24px;
-  background:radial-gradient(circle at 10% 20%,rgba(var(--brand-rgb),.07) 0%,transparent 60%),
-             radial-gradient(circle at 90% 80%,rgba(8,145,178,.06) 0%,transparent 60%),
-             #f8fafc;
-  position:relative;z-index:2;
-}
-.auth-card{
-  width:100%;max-width:440px;background:#ffffff;border-radius:26px;
-  padding:38px 32px 30px;
-  box-shadow:0 22px 50px -12px rgba(15,23,42,.1),0 1px 3px 0 rgba(0,0,0,.04),0 0 0 1px rgba(226,232,240,.8);
-  animation:authPop .35s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;
-}
-@keyframes authPop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-.auth-header{text-align:center;margin-bottom:20px}
-.auth-title{font-family:var(--font-display);font-size:25px;font-weight:800;color:#0f172a;margin-bottom:6px;letter-spacing:-.3px}
-.auth-sub{font-size:13px;color:#64748b;font-weight:400;line-height:1.5}
-.btn-google{
-  width:100%;display:flex;align-items:center;justify-content:center;gap:12px;
-  padding:10px 16px;background:#ffffff;border:1.5px solid #e2e8f0;border-radius:13px;
-  color:#1e293b;font-size:13.5px;font-weight:600;font-family:var(--font-greta);
-  cursor:pointer;transition:all .18s ease;box-shadow:0 1px 3px rgba(0,0,0,.03);
-}
-.btn-google:hover{background:#f8fafc;border-color:#cbd5e1;transform:translateY(-1px);box-shadow:0 4px 12px -2px rgba(15,23,42,.08)}
-.btn-google:active{transform:translateY(0)}
-.auth-divider{display:flex;align-items:center;margin:18px 0;color:#94a3b8;font-size:12px;font-weight:600}
-.auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:#e2e8f0}
-.auth-divider span{padding:0 14px;font-family:var(--font-greta)}
-.auth-form{display:flex;flex-direction:column;gap:14px}
-.form-group{display:flex;flex-direction:column;gap:6px}
-.label-row{display:flex;justify-content:space-between;align-items:center}
-.form-group label{font-size:12px;font-weight:600;color:#334155;margin:0}
-.forgot-link{font-size:11.5px;color:var(--brand);text-decoration:none;font-weight:600;transition:color .15s}
-.forgot-link:hover{color:var(--brand);text-decoration:underline}
-.input-icon-wrap{position:relative;display:flex;align-items:center}
-.input-icon-wrap input{
-  width:100%;padding:10px 38px 10px 14px;background:#ffffff;
-  border:1.5px solid #cbd5e1;border-radius:12px;font-size:13.5px;color:#0f172a;
-  transition:all .18s ease;font-family:var(--font-greta);font-weight:500;
-}
-html[dir="ltr"] .input-icon-wrap input{padding:10px 14px 10px 38px}
-.input-icon-wrap input:focus{border-color:var(--brand);box-shadow:0 0 0 3.5px rgba(var(--brand-rgb),.15);background:#fff}
-.input-icon-wrap .input-icon{
-  position:absolute;inset-inline-end:12px;display:flex;align-items:center;
-  color:#94a3b8;pointer-events:none;
-}
-.password-wrap input{padding-inline-start:54px}
-.btn-toggle-pw{
-  position:absolute;inset-inline-start:8px;background:none;border:none;
-  color:var(--brand);font-size:11.5px;font-weight:700;font-family:var(--font-greta);
-  cursor:pointer;padding:4px 6px;border-radius:6px;transition:background .15s;
-}
-.btn-toggle-pw:hover{background:rgba(var(--brand-rgb),.08)}
-.btn-login{
-  width:100%;margin-top:6px;padding:11px 18px;border:none;border-radius:13px;
-  background:linear-gradient(135deg,var(--brand-solid) 0%,var(--brand-solid-2) 100%);
-  color:#ffffff;font-size:14px;font-weight:700;font-family:var(--font-greta);
-  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
-  box-shadow:0 10px 22px -6px rgba(var(--brand-rgb),.45);transition:all .18s ease;
-}
-.btn-login:hover{transform:translateY(-1px);box-shadow:0 14px 28px -6px rgba(var(--brand-rgb),.55);filter:brightness(1.05)}
-.btn-login:active{transform:translateY(0)}
-.btn-login svg{transform:scaleX(-1);transition:transform .2s ease}
-html[dir="ltr"] .btn-login svg{transform:scaleX(1)}
-.demo-accounts{margin-top:16px;padding:10px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:13px}
-.demo-title{font-size:11px;font-weight:700;color:#475569;margin-bottom:6px;text-align:center;font-family:var(--font-greta)}
-.demo-chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
-.demo-chip{
-  padding:4px 8px;border-radius:7px;border:1px solid #e2e8f0;background:#ffffff;
-  color:#334155;font-size:11px;font-weight:600;font-family:var(--font-greta);
-  cursor:pointer;transition:all .15s ease;
-}
-.demo-chip:hover{background:var(--brand-solid);color:#ffffff;border-color:var(--brand);transform:translateY(-1px)}
-.auth-card-footer{text-align:center;margin-top:14px;font-size:12.5px;color:#64748b;font-family:var(--font-greta)}
-.signup-link{color:var(--brand);font-weight:700;text-decoration:none;margin-inline-start:4px}
-.signup-link:hover{text-decoration:underline}
-.lang-switch-wrap{text-align:center;margin-top:10px}
-.btn-lang{
-  background:none;border:none;font-size:11.5px;color:#64748b;font-weight:600;
-  font-family:var(--font-greta);cursor:pointer;padding:3px 8px;border-radius:6px;transition:all .15s ease;
-}
-.btn-lang:hover{background:#e2e8f0;color:#0f172a}
 
-/* Right Side - Hero & Branding */
-.auth-hero-side{
-  flex:1 1 52%;background:linear-gradient(145deg,#075985 0%,var(--brand-solid) 50%,var(--brand-solid-hover) 100%);
-  position:relative;display:flex;align-items:center;justify-content:center;
-  padding:44px 38px;color:#ffffff;overflow:hidden;
-}
-.auth-hero-side::before{
-  content:"";position:absolute;inset:-20%;
-  background:
-    radial-gradient(circle at 80% 20%,rgba(56,189,248,.25) 0%,transparent 50%),
-    radial-gradient(circle at 20% 80%,rgba(var(--brand-rgb),.35) 0%,transparent 60%),
-    radial-gradient(circle at 50% 50%,rgba(255,255,255,.05) 0%,transparent 70%);
-  pointer-events:none;
-}
-.auth-hero-side::after{
-  content:"";position:absolute;inset:0;
-  background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);
-  background-size:28px 28px;opacity:.35;pointer-events:none;
-}
-.hero-content{position:relative;z-index:2;max-width:500px;display:flex;flex-direction:column;gap:20px}
-.hero-brand{display:flex;align-items:center;gap:14px}
-.hero-logo-box{
-  width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.18);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;
-  font-size:26px;font-weight:800;color:#ffffff;font-family:var(--font-display);
-  box-shadow:0 10px 25px -5px rgba(0,0,0,.2);
-  overflow:hidden;
-}
-.hero-logo-box img{width:100%;height:100%;display:block}
-.hero-brand-text{display:flex;flex-direction:column;gap:2px}
-.hero-app-name{font-family:var(--font-display);font-size:21px;font-weight:800;color:#ffffff;letter-spacing:-.3px;line-height:1.2}
-.hero-app-sub{font-family:var(--font-greta);font-size:12px;font-weight:400;color:rgba(255,255,255,.82)}
-.hero-headline{
-  font-family:var(--font-display);font-size:30px;font-weight:800;line-height:1.35;
-  color:#ffffff;letter-spacing:-.5px;margin:0;text-shadow:0 2px 10px rgba(0,0,0,.15);
-}
-.hero-quote-card{
-  position:relative;background:rgba(255,255,255,.12);backdrop-filter:blur(16px);
-  -webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.22);
-  border-radius:16px;padding:16px 20px;box-shadow:0 12px 30px -10px rgba(0,0,0,.15);
-}
-.quote-mark{
-  position:absolute;top:-6px;inset-inline-start:12px;font-size:30px;font-family:Georgia,serif;
-  color:rgba(255,255,255,.35);line-height:1;pointer-events:none;
-}
-.quote-text{font-family:var(--font-greta);font-size:13.5px;font-weight:500;line-height:1.75;color:rgba(255,255,255,.95);margin:0}
-.hero-features{display:flex;flex-direction:column;gap:12px}
-.feature-item{
-  display:flex;align-items:flex-start;gap:12px;background:rgba(255,255,255,.08);
-  border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 14px;
-  transition:all .2s ease;
-}
-.feature-item:hover{background:rgba(255,255,255,.14);transform:translateX(-3px)}
-html[dir="ltr"] .feature-item:hover{transform:translateX(3px)}
-.feature-icon{
-  width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.18);
-  border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;
-  color:#ffffff;flex-shrink:0;margin-top:2px;
-}
-.feature-text{display:flex;flex-direction:column;gap:2px}
-.feature-text h4{font-family:var(--font-greta);font-size:13.5px;font-weight:700;color:#ffffff;margin:0}
-.feature-text p{font-family:var(--font-greta);font-size:11.5px;font-weight:400;color:rgba(255,255,255,.8);line-height:1.45;margin:0}
-.hero-trust-footer{margin-top:4px}
-.trust-badge{
-  display:inline-flex;align-items:center;gap:8px;padding:6px 14px;
-  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
-  border-radius:99px;font-size:11.5px;font-weight:600;font-family:var(--font-greta);
-  color:rgba(255,255,255,.9);
-}
-@media (max-width:960px){
-  .auth-wrapper{flex-direction:column-reverse}
-  .auth-form-side{padding:24px 16px 40px}
-  .auth-hero-side{padding:32px 18px}
-  .hero-headline{font-size:23px}
-}
 .login-wrap{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px 70px}
 .login-card{width:100%;max-width:880px;border-radius:20px;padding:26px 24px;
   background:linear-gradient(160deg,var(--glass-hi),var(--glass-lo));
@@ -686,20 +499,8 @@ html[dir="ltr"] .feature-item:hover{transform:translateX(3px)}
   border:1px solid var(--line);box-shadow:var(--shadow)}
 .login-card h1{font-size:22px}
 .login-card .sub{color:var(--muted);font-size:13px;margin:6px 0 0}
-.cmpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
-@media(max-width:600px){.cmpgrid{grid-template-columns:1fr}}
-.cmpcard{border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;transition:.18s;
-  background:rgba(255,255,255,.6);text-align:start}
-.cmpcard:hover{transform:translateY(-2px);background:#fff;box-shadow:0 12px 26px -10px rgba(var(--brand-rgb),.4);border-color:rgba(var(--brand-rgb),.4)}
-.cmpcard .cc-t{font-weight:800;font-size:14px;margin-bottom:2px}
-.cmpcard .cc-s{display:flex;gap:12px;margin:8px 0;font-size:12px;font-weight:700;color:var(--muted)}
-.cmpcard .cc-go{font-size:12px;font-weight:800;color:var(--brand)}
 .property-picker{width:100%!important;max-width:880px}
-.property-actions{display:flex;gap:10px;margin:18px 0 14px}
-.property-actions .btn{min-height:46px}
-.property-actions .property-action{flex:1 1 0;min-width:0}
-.property-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px;font-size:14px;font-weight:800}
-@media(max-width:600px){.property-actions{flex-direction:column}.property-actions .property-action{width:100%}}
+
 .vfade{animation:vfade .22s ease}
 @keyframes vfade{from{opacity:0;transform:translateY(6px)}}
 :focus-visible{outline:2.5px solid var(--brand-solid-2);outline-offset:2px;border-radius:6px}
@@ -712,8 +513,6 @@ html[dir="ltr"] .feature-item:hover{transform:translateX(3px)}
   .brand-t,.sidediv,.slabel,.nbtn .nt,.ucard .uinfo,.side .cmpchip,.side .cmpsel{display:none}
   .nbtn{justify-content:center;padding:10px}
   .ucard{justify-content:center;padding:6px}
-  .sideacts{flex-direction:column}
-  .sideacts button{font-size:10px;padding:6px 2px;white-space:normal;line-height:1.3}
 }
 /* ===== MOBILE (phones): bottom icon nav + full-width sheets + roomy touch targets ===== */
 @media(max-width:760px){
@@ -726,9 +525,7 @@ html[dir="ltr"] .feature-item:hover{transform:translateX(3px)}
   .side .nbtn{flex:0 0 auto;width:auto;flex-direction:column;gap:1px;padding:7px 11px}
   .side .nbtn .ic{font-size:19px;width:auto}
   .side .nbtn .nt{display:inline;font-size:9px;white-space:nowrap}
-  .side .sidefoot{margin:0;flex-direction:row;flex:0 0 auto;align-items:center;gap:4px}
   .side .ucard{background:none;border:0;padding:3px}
-  .side .sideacts{flex-direction:row;flex:0 0 auto}
   .content{padding:10px 10px 104px}
   .topbar{top:8px;padding:8px 12px}
   .topbar .ttl{font-size:14px}
@@ -746,7 +543,7 @@ html[dir="ltr"] .feature-item:hover{transform:translateX(3px)}
 }
 @media print{
   html.dark body{--ink:#132430;--muted:#5f7484}
-  body::before,.side,.topbar,.btn,.toolbar,.searchbar,.chips,.qa,footer,.sideacts{display:none!important}
+  body::before,.side,.topbar,.btn,.toolbar,.searchbar,.chips,.qa,footer{display:none!important}
   body{background:#fff}
   .card,.stat{background:#fff!important;backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ddd;break-inside:avoid}
   .printhead{display:block!important;text-align:center;font-weight:800;font-size:15px;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #333}
@@ -1088,11 +885,11 @@ body::after{
   -webkit-mask-image:linear-gradient(180deg,#000,transparent 62%);mask-image:linear-gradient(180deg,#000,transparent 62%);
 }
 .dark body{background:var(--bg)}
-h1,h2,h3,h4,.brand-t,.topbar .ttl,.stat .num,.auth-title,.hero-headline,.hero-app-name{letter-spacing:0}
-h1,h2,h3,.brand-t,.topbar .ttl,.stat .num,.auth-title,.hero-headline,.hero-app-name,.modal h3,
-.hub-head b,.pillar-head .pt,.mkt-kpi .num,.mkt-rfq .ttl,.mkt-provider .nm,.mkt-role-card b,.cmpcard .cc-t,
+h1,h2,h3,h4,.brand-t,.topbar .ttl,.stat .num,.auth-title{letter-spacing:0}
+h1,h2,h3,.brand-t,.topbar .ttl,.stat .num,.auth-title,.modal h3,
+.pillar-head .pt,.mkt-kpi .num,.mkt-rfq .ttl,.mkt-provider .nm,.mkt-role-card b,.cmpcard .cc-t,
 .pkpi .v,.donut .hole b,.netline .nv{font-family:var(--font-display)}
-th,label,.slabel,.stat .lbl,.badge,.chip,.mkt-tag,.hub-badge,.psub,.gs-sec-title,.trend{letter-spacing:normal;text-transform:none}
+th,label,.slabel,.stat .lbl,.badge,.chip,.mkt-tag,.psub,.gs-sec-title,.trend{letter-spacing:normal;text-transform:none}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
 ::selection{background:rgba(var(--brand-rgb),.22)}
 .muted{color:var(--muted)}
@@ -1102,7 +899,7 @@ a{color:var(--brand)}
 
 /* ── 2. الأسطح: البطاقات والجداول والمؤشرات ───────────────────────── */
 .card,.stat,.pillar,.mkt-provider,.mkt-rfq,.mkt-kpi,.login-card,.tbl-wrap,.tree-node,.team-card,
-.liquid-glass,.liquid-glass-elevated,.gs-modal,.auth-card{
+.liquid-glass,.liquid-glass-elevated,.gs-modal{
   background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-glass);
   backdrop-filter:none;-webkit-backdrop-filter:none;
 }
@@ -1187,12 +984,12 @@ body[dir="ltr"] .stat .num{letter-spacing:-.02em}
 /* لوحة الأقسام والرسوم */
 .pillar{padding:18px;gap:12px}
 .pillar-ic,.ic-bldg,.ic-tool,.ic-fin,.ic-fleet,.ic-ind,.ic-gen,.mkt-role-ic{box-shadow:none}
-.pillar-head .pt,.hub-head b{font-weight:600}
+.pillar-head .pt{font-weight:600}
 .pillar-head .ps{font-size:11px;font-weight:500}
 .psub{font-size:11.5px;font-weight:600}
-.hub-badge,.mkt-tag,.mkt-role-pts{background:var(--brand-soft);border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);
+.mkt-tag,.mkt-role-pts{background:var(--brand-soft);border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);
   color:var(--brand);backdrop-filter:none;-webkit-backdrop-filter:none;font-weight:600;font-size:11px;border-radius:7px}
-.dark .hub-badge,.dark .mkt-tag{background:var(--brand-soft);border-color:color-mix(in srgb,var(--brand) 26%,transparent)}
+.dark .mkt-tag{background:var(--brand-soft);border-color:color-mix(in srgb,var(--brand) 26%,transparent)}
 .donut{box-shadow:none}
 .donut .hole,.dark .donut .hole{background:var(--surface)}
 .donut .hole b{font-weight:600}
@@ -1253,12 +1050,6 @@ body[dir="ltr"] .side .nbtn:hover,body[dir="ltr"] .dark .side .nbtn:hover{transf
 .side .ucard .av{background:linear-gradient(135deg,#2f55f5,#12c8ee);box-shadow:none;font-size:13px;font-weight:600}
 .side .ucard .nm{font-weight:600;color:#fff}
 .side .ucard .rl{color:var(--muted);font-weight:400}
-.sideacts{flex-wrap:wrap}
-.sideacts button{flex:1 1 auto}
-.side .sideacts button.btn.ghost,.dark .side .sideacts button.btn.ghost{
-  background:var(--surface-2);color:var(--ink-2)!important;border:1px solid var(--line-soft);box-shadow:none;border-radius:8px;font-weight:500}
-.side .sideacts button.btn.ghost:hover,.dark .side .sideacts button.btn.ghost:hover{
-  background:var(--s3);color:#fff!important;border-color:var(--line-strong)}
 .side .cmpchip,.dark .side .cmpchip{background:var(--surface-2);border:1px solid var(--line-soft);color:var(--ink);
   box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .side select,.dark .side select{background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);backdrop-filter:none}
@@ -1406,8 +1197,7 @@ label{font-size:12px;font-weight:600;color:var(--ink-2);margin:10px 0 5px;letter
 
 /* مرشحات أوامر العمل */
 .wo-filter-container{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
-.wo-presets-bar{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.wo-presets-bar::-webkit-scrollbar{display:none}
+.wo-presets-bar{display:flex;gap:6px;flex-wrap:wrap}
 .wo-facets-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .wo-facets-row .searchbar{margin-bottom:0;flex:1 1 200px;max-width:none}
 .wo-facet-select,.dark .wo-facet-select{
@@ -1498,157 +1288,182 @@ mark.gs-hl{background:#fdf0b5;color:#6b3e0b;font-weight:600;padding:0 2px;border
 .phdel{box-shadow:0 0 0 2px var(--surface)}
 .rc-drop{border-width:1.5px}
 
-/* ── 9. شاشة الدخول ───────────────────────────────────────────────── */
-.auth-wrapper,.dark .auth-wrapper{background:var(--bg);min-height:100vh;min-height:100dvh}
-.auth-form-side,.dark .auth-form-side{
-  flex:1 1 46%;flex-direction:column;gap:18px;padding:84px 24px 36px;position:relative;isolation:isolate;
-  background:radial-gradient(640px 380px at 50% 0%,rgba(var(--brand-rgb),.09),transparent 70%),var(--bg)}
-.auth-form-side::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background-image:radial-gradient(rgba(var(--ink-rgb),.08) 1px,transparent 1.4px);background-size:24px 24px;
-  -webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 10%,transparent 75%);
-  mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 10%,transparent 75%)}
-/* أدوات اللغة والمظهر أعلى جهة النموذج */
-.auth-tools{position:absolute;top:22px;inset-inline-start:24px;display:flex;gap:8px;z-index:2}
-.auth-tool{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;min-width:36px;padding:0 12px;
-  border-radius:99px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 85%,transparent);color:var(--ink-2);
-  font-family:var(--font-display);font-size:12.5px;font-weight:500;cursor:pointer;
-  transition:border-color .15s ease,color .15s ease,background .15s ease}
-.auth-tool:hover{color:var(--brand);border-color:color-mix(in srgb,var(--brand) 45%,var(--line));background:var(--surface)}
-.auth-tool.icon{padding:0}
-.auth-tool svg{flex:0 0 auto}
-.auth-card,.dark .auth-card{
-  background:var(--surface);position:relative;max-width:432px;border-radius:24px;padding:36px 34px 28px;
-  box-shadow:0 1px 2px rgba(11,16,32,.04),0 28px 64px -28px rgba(var(--brand-rgb),.35);
-  animation:authPop .4s cubic-bezier(.16,1,.3,1)}
-.dark .auth-card{box-shadow:0 1px 2px rgba(0,0,0,.4),0 32px 72px -24px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04)}
-/* خط طاقة أعلى البطاقة */
-.auth-card::before{content:"";position:absolute;top:-1px;inset-inline:32px;height:2px;border-radius:2px;pointer-events:none;
-  background:linear-gradient(90deg,transparent,var(--brand-solid) 30%,var(--spark) 70%,transparent)}
-.auth-mark{display:none;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}
-.auth-mark img{width:40px;height:40px;border-radius:11px;display:block;box-shadow:0 8px 20px -8px rgba(47,85,245,.7)}
-.auth-mark b{font-family:var(--font-display);font-size:19px;font-weight:700;color:var(--ink)}
-.auth-header{text-align:start;margin-bottom:22px}
-.auth-title,.dark .auth-title{font-size:26px;font-weight:700;line-height:1.35;color:var(--ink);margin-bottom:4px}
-body[dir="ltr"] .auth-title{letter-spacing:-.025em;line-height:1.15;font-size:28px}
-.auth-sub,.dark .auth-sub{color:var(--muted);font-size:14px;font-weight:400;line-height:1.6}
-.auth-form{gap:16px}
-.form-group label,.dark .form-group label{font-size:12.5px;font-weight:600;color:var(--ink-2)}
-.input-icon-wrap input,.dark .input-icon-wrap input,body[dir="ltr"] .input-icon-wrap input,html[dir="ltr"] .input-icon-wrap input{
-  background:var(--surface-2);border:1px solid var(--line-strong);border-radius:12px;min-height:46px;color:var(--ink);
-  font-family:var(--font-ui);font-size:14.5px;font-weight:500;padding-block:10px;padding-inline:44px 14px}
-.password-wrap input,.dark .password-wrap input,body[dir="ltr"] .password-wrap input,html[dir="ltr"] .password-wrap input{padding-inline:44px 72px}
-.input-icon-wrap input:focus,.dark .input-icon-wrap input:focus{border-color:var(--brand);box-shadow:var(--ring);background:var(--surface)}
-.dark .input-icon-wrap input:focus{background:var(--surface-2)}
-.input-icon-wrap .input-icon,.dark .input-icon-wrap .input-icon{inset-inline:14px auto;color:var(--muted);transition:color .15s ease}
-.input-icon-wrap:focus-within .input-icon{color:var(--brand)}
-.btn-toggle-pw,.dark .btn-toggle-pw{inset-inline:auto 8px;background:none!important;color:var(--brand)!important;
-  font-family:var(--font-ui);font-size:12px;font-weight:600;padding:5px 8px;border-radius:8px}
-.btn-toggle-pw:hover,.dark .btn-toggle-pw:hover{background:var(--brand-soft)!important}
-.forgot-link,.signup-link,.dark .forgot-link,.dark .signup-link{color:var(--brand);font-weight:600}
-.forgot-link{font-size:12px}
-.btn-login,.dark .btn-login{
-  border-radius:12px;min-height:48px;margin-top:4px;font-family:var(--font-ui);font-size:15px;font-weight:600;
-  background:linear-gradient(180deg,var(--brand-solid-2),var(--brand-solid));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px -10px rgba(var(--brand-rgb),.75);
-  transition:box-shadow .18s ease,filter .18s ease,transform .18s ease}
-.btn-login:hover{transform:translateY(-1px);filter:brightness(1.07);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 32px -10px rgba(var(--brand-rgb),.85)}
-.btn-login:active{transform:none;filter:brightness(.97)}
-.btn-login:disabled{opacity:.65;cursor:progress;transform:none}
-body[dir="ltr"] .btn-login svg{transform:none}
-.btn-login:hover svg{translate:-3px 0}
-body[dir="ltr"] .btn-login:hover svg{translate:3px 0}
-.btn-login svg{transition:translate .18s ease}
-.btn-google,.dark .btn-google{border:1px solid var(--line-strong);border-radius:12px;min-height:46px;background:var(--surface);color:var(--ink);
-  font-family:var(--font-ui);font-size:14px;font-weight:500;box-shadow:none}
-.dark .btn-google{background:var(--surface-2)}
-.btn-google:hover,.dark .btn-google:hover{background:var(--s2);border-color:color-mix(in srgb,var(--ink) 28%,var(--line-strong));transform:none;box-shadow:none}
-.auth-divider,.dark .auth-divider{color:var(--muted);font-size:12px;font-weight:500;margin:18px 0}
-.auth-divider::before,.auth-divider::after,.dark .auth-divider::before,.dark .auth-divider::after{background:var(--line)}
-.auth-card-footer,.dark .auth-card-footer{color:var(--muted);font-size:13px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line-soft)}
-.auth-legal{max-width:432px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.7}
-.auth-legal a{color:inherit;text-decoration:underline;text-underline-offset:3px}
-.auth-legal a:hover{color:var(--brand)}
-.demo-accounts,.dark .demo-accounts{background:var(--surface-2);border:1px dashed var(--line-strong);border-radius:12px;backdrop-filter:none}
-.demo-chip{border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2)}
-.demo-chip:hover{background:var(--brand-solid);border-color:var(--brand-solid);color:#fff;transform:none}
-
-/* لوحة التعريف: فضاء داكن بشبكة ومدارات مضيئة — داكنة في الوضعين */
-.auth-hero-side,.dark .auth-hero-side{
-  flex:1 1 54%;isolation:isolate;padding:56px 52px;color:#fff;
-  background:#060913;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
-.auth-hero-side::before{inset:0;z-index:-2;
-  background:radial-gradient(640px 440px at 80% 6%,rgba(47,85,245,.6),transparent 66%),
-             radial-gradient(520px 400px at 8% 96%,rgba(18,200,238,.26),transparent 64%),
-             radial-gradient(900px 620px at 50% 50%,rgba(24,32,78,.65),transparent 72%)}
-.auth-hero-side::after{inset:0;z-index:-1;opacity:1;
-  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
-  background-size:46px 46px;
-  -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 42%,#000 18%,transparent 78%);
-  mask-image:radial-gradient(ellipse 85% 75% at 50% 42%,#000 18%,transparent 78%)}
-.hero-orbit{position:absolute;top:-210px;inset-inline-end:-210px;width:600px;height:600px;z-index:-1;pointer-events:none;
-  animation:orbitSpin 70s linear infinite}
-.hero-orbit i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.07)}
-.hero-orbit i:nth-child(2){inset:80px;border-color:rgba(130,155,255,.2)}
-.hero-orbit i:nth-child(3){inset:170px;border-color:rgba(63,217,247,.22)}
-.hero-orbit i::before{content:"";position:absolute;top:50%;inset-inline-start:-4px;width:7px;height:7px;border-radius:50%;
-  background:#fff;box-shadow:0 0 14px 3px rgba(63,217,247,.9)}
-.hero-orbit i:nth-child(2)::before{top:14%;inset-inline-start:14%;background:#8ea2ff;box-shadow:0 0 14px 3px rgba(104,132,255,.9)}
-.hero-orbit i:nth-child(3)::before{top:auto;bottom:8%;inset-inline-start:22%;width:5px;height:5px}
-@keyframes orbitSpin{to{transform:rotate(360deg)}}
-.hero-content{max-width:540px;gap:26px;width:100%}
-.hero-brand{gap:12px}
-.hero-logo-box{width:46px;height:46px;border-radius:13px;border:0;background:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 10px 28px -8px rgba(47,85,245,.9)}
-.hero-app-name{font-size:21px;font-weight:700;line-height:1.3}
-.hero-app-sub{font-family:var(--font-ui);font-size:12px;font-weight:400;color:rgba(255,255,255,.6)}
-.hero-eyebrow{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;padding:6px 14px 6px 12px;border-radius:99px;
-  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
-  font-size:12.5px;font-weight:500;color:rgba(255,255,255,.86)}
-.hero-eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:#3fd9f7;box-shadow:0 0 0 0 rgba(63,217,247,.7);
-  animation:heroPulse 2.4s ease-out infinite;flex:0 0 auto}
-@keyframes heroPulse{0%{box-shadow:0 0 0 0 rgba(63,217,247,.65)}70%,100%{box-shadow:0 0 0 9px rgba(63,217,247,0)}}
-.hero-eyebrow .alt{padding-inline-start:10px;border-inline-start:1px solid rgba(255,255,255,.16);
-  font-family:var(--font-display);font-size:11px;font-weight:500;color:rgba(255,255,255,.55)}
-body[dir="rtl"] .hero-eyebrow .alt{letter-spacing:.14em}
-.hero-headline{font-size:clamp(30px,3.3vw,46px);line-height:1.45;font-weight:700;text-shadow:none;color:#fff}
-body[dir="ltr"] .hero-headline{line-height:1.08;letter-spacing:-.035em;font-weight:600;font-size:clamp(32px,3.6vw,52px)}
-.hero-grad{background:linear-gradient(90deg,#9db0ff,#3fd9f7);-webkit-background-clip:text;background-clip:text;
-  -webkit-text-fill-color:transparent;color:transparent;padding-block:.12em;
-  -webkit-box-decoration-break:clone;box-decoration-break:clone}
-.hero-lede{font-family:var(--font-ui);font-size:14.5px;font-weight:400;line-height:1.9;color:rgba(255,255,255,.7);margin:0;max-width:500px}
-body[dir="ltr"] .hero-lede{line-height:1.7}
-.hero-features{gap:10px}
-.feature-item,body[dir="ltr"] .feature-item{align-items:center;gap:14px;padding:13px 16px;
-  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);
-  border-radius:14px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;
-  transition:background .18s ease,border-color .18s ease}
-.feature-item:hover,html[dir="ltr"] .feature-item:hover,body[dir="ltr"] .feature-item:hover{
-  background:rgba(255,255,255,.07);border-color:rgba(130,155,255,.4);transform:none}
-.feature-icon{width:38px;height:38px;border-radius:11px;margin:0;color:#b9c6ff;
-  background:linear-gradient(135deg,rgba(47,85,245,.4),rgba(18,200,238,.16));border:1px solid rgba(140,160,255,.3)}
-.feature-text{flex:1;min-width:0;gap:3px}
-.feature-text h4{font-family:var(--font-ui);font-size:14px;font-weight:600;color:#fff}
-.feature-text p{font-family:var(--font-ui);font-size:12.5px;font-weight:400;line-height:1.6;color:rgba(255,255,255,.6)}
-.feature-no{font-family:var(--font-display);font-size:12px;font-weight:500;color:rgba(255,255,255,.3);flex:0 0 auto;direction:ltr}
-.trust-badge{background:none;border:0;padding:0;gap:8px;font-family:var(--font-ui);font-size:12px;font-weight:400;color:rgba(255,255,255,.55)}
-.trust-badge svg{color:#3fd9f7}
-@media(prefers-reduced-motion:reduce){.hero-orbit,.hero-eyebrow .pulse{animation:none!important}}
-@media(max-width:960px){
-  /* على الهاتف: نموذج الدخول أولاً ثم لوحة التعريف (كانت اللوحة تسبقه فيضطر المستخدم للتمرير) */
-  .auth-wrapper{flex-direction:column}
-  .auth-form-side,.dark .auth-form-side{flex:0 0 auto;padding:76px 16px 32px}
-  .auth-hero-side,.dark .auth-hero-side{flex:1 0 auto}
-  .auth-tools{top:18px;inset-inline-start:16px}
-  .auth-card,.dark .auth-card{padding:28px 22px 24px;border-radius:20px}
-  .auth-mark{display:flex}
-  .auth-header{text-align:center}
-  .auth-hero-side,.dark .auth-hero-side{padding:40px 20px 44px}
-  .hero-orbit{display:none}
-  .hero-headline,body[dir="ltr"] .hero-headline{font-size:28px}
-  .hero-content{gap:20px}
+/* Sign-in and first-use password change */
+.auth-wrapper{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:46% 54%;
+  min-height:100vh;min-height:100svh;background:#f4f8ff;color:#101c39;
+  --ink:#101c39;--ink-2:#273650;--muted:#465774;--brand:#204aca;
+  --sky:radial-gradient(ellipse 44% 58% at 58% 0%,#9fc9ff 0%,transparent 95%),
+    radial-gradient(ellipse 52% 52% at 58% 100%,#b4c6ff 0%,transparent 95%),
+    radial-gradient(ellipse 40% 56% at 98% 95%,#e5d6ff 0%,transparent 92%),
+    linear-gradient(135deg,#7ba8ff 22%,#e0f7ff 65%,#f5f8ff 95%);
 }
-@media(max-width:480px){.hero-eyebrow .alt{display:none}}
+.dark .auth-wrapper{
+  background:#081125;color:#f7faff;--ink:#f7faff;--ink-2:#e2eafa;--muted:#bbcce9;--brand:#a4caff;
+  --sky:radial-gradient(ellipse 52% 80% at 55% 10%,#183e84,transparent 90%),
+    radial-gradient(ellipse 46% 60% at 73% 110%,#322864,transparent 96%),
+    radial-gradient(ellipse 37% 65% at 100% 50%,#0b2c41,transparent 92%);
+}
+/* One continuous scene. Mirror only the artwork when the form changes sides. */
+.auth-wrapper::before,.auth-wrapper::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+}
+.auth-wrapper::before{background:var(--sky)}
+.auth-wrapper::after{
+  inset-inline-start:auto;width:75%;background:
+    linear-gradient(to bottom,transparent 47%,#04153322 59%,#051738eb 78%,#061534 92%),
+    url('/facilities.webp') 28% 30% / cover no-repeat;
+  mask-image:linear-gradient(to right,#000 44%,#000f 52%,#000c 60%,#0005 73%,#0001 84%,transparent);
+}
+body[dir=ltr] .auth-wrapper::before,body[dir=ltr] .auth-wrapper::after{transform:scaleX(-1)}
+.auth-form-side{
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:clamp(26px,4.5vh,64px) clamp(24px,4.5vw,96px) clamp(24px,4vh,58px);gap:30px;
+}
+.auth-wrapper .auth-top{max-width:560px}
+.auth-wrapper .auth-tools button{background:rgba(255,255,255,.58);border-color:rgba(77,107,157,.19)}
+.auth-wrapper .auth-tools button:hover{background:white;color:var(--brand)}
+.dark .auth-wrapper .auth-tools button{background:#ffffff0c;border-color:#ffffff35}
+.dark .auth-wrapper .auth-tools button:hover{background:#ffffff21}
+.auth-top,.auth-mark,.auth-tools,.auth-tools button,.auth-legal,.auth-password-label,.btn-login,.feature-controls,.feature-controls button{
+  display:flex;align-items:center;
+}
+.auth-wrapper svg,.auth-top svg{stroke-width:1.8;flex:none}
+.auth-top,.auth-password-label{justify-content:space-between;width:100%}
+.auth-mark{font:700 25px var(--font-display);gap:11px;color:var(--ink)}
+.auth-tools{gap:10px}
+.auth-tools button,#btnPwToggle{
+  background:transparent;color:var(--ink-2);justify-content:center;gap:8px;
+  height:42px;min-width:42px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-weight:550;
+}
+.auth-tools button:first-child{padding-inline:14px}
+.auth-tools button:hover,#btnPwToggle:hover{color:var(--brand);background:var(--surface-2)}
+.auth-panel{width:min(100%,430px)}
+@media(min-width:841px){
+  /* Blur only the last traces of the drawing where they meet the fields. */
+  .auth-wrapper{overflow:clip}
+  .auth-panel{position:relative;isolation:isolate}
+  .auth-wrapper .auth-top,.auth-wrapper .auth-legal{position:relative;z-index:1}
+  .auth-panel::before{
+    content:"";position:absolute;inset:-80px -88px;z-index:-1;pointer-events:none;
+    background:#f3f9ff63;backdrop-filter:blur(10px);
+    mask-image:radial-gradient(ellipse 50% 50%,black 65%,transparent);
+  }
+  .dark .auth-panel::before{background:#09162d55}
+}
+.auth-title{font-size:clamp(30px,2.6vw,40px);line-height:1.45;font-weight:700;color:var(--ink)}
+body[dir=ltr] .auth-title{letter-spacing:-.04em}
+.auth-sub{font-size:16px;color:var(--muted);margin:7px 0 32px;line-height:1.6}
+.auth-form{display:grid;gap:22px}
+.auth-form label{font-size:15px;font-weight:600;color:var(--ink);margin:0}
+.auth-field{display:flex;align-items:center;position:relative;margin-top:9px;color:var(--muted)}
+.auth-field>svg{position:absolute;inset-inline-start:16px;z-index:1;pointer-events:none}
+.auth-field:focus-within{color:var(--brand)}
+.auth-field input,.auth-panel.change-pw input{
+  width:100%;font-size:16px;min-height:54px;border-radius:12px;box-shadow:0 2px 3px #13224405;
+  background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);font-weight:400;
+}
+.auth-field input{padding-inline:48px 16px}
+.auth-field #lp{padding-inline-end:52px}
+.auth-field input:focus,.auth-panel.change-pw input:focus{outline:none;border-color:var(--brand);box-shadow:var(--ring)}
+.auth-field input::placeholder{color:var(--muted);font-size:15px;opacity:.85}
+#btnPwToggle{position:absolute;inset-inline-end:6px;display:grid;place-items:center;border:0;color:var(--muted)}
+.forgot-link,.signup-link{color:var(--brand);background:none;border:0;cursor:pointer;font-size:14px;font-weight:600}
+.signup-link{font-size:inherit;margin-inline-start:4px}
+.forgot-link:hover,.signup-link:hover{text-decoration:underline;text-underline-offset:4px}
+#pwHelp,#loginError{font-size:14px;line-height:1.65;padding:10px 14px;border-radius:10px}
+#pwHelp{background:var(--surface-2);margin-top:8px}
+#loginError{background:var(--redbg);color:var(--red)}
+#loginError:empty{display:none}
+.btn-login{
+  justify-content:center;gap:12px;border:0;border-radius:12px;color:#fff;
+  background:linear-gradient(112deg,#0465d8,#3544ea 58%,#5d38db);
+  min-height:54px;cursor:pointer;font-weight:650;font-size:17px;margin-top:6px;
+  box-shadow:0 7px 19px -8px #242eb896;transition:filter .16s;
+}
+.btn-login:hover{filter:brightness(1.08)}
+.btn-login:disabled{opacity:.7;cursor:progress}
+body[dir=rtl] .btn-login svg,body[dir=rtl] .cc-go svg{transform:scaleX(-1)}
+.auth-join{text-align:center;font-size:15px;margin-top:26px;color:var(--muted)}
+.auth-legal{gap:7px;font-size:13px;color:var(--muted);line-height:1.6;justify-content:center}
+.auth-legal a{color:inherit;text-underline-offset:3px;margin-inline-start:4px;white-space:nowrap}
+.auth-legal a:hover{color:var(--brand)}
+.auth-hero{
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
+  padding-block:40px clamp(34px,6vh,86px);padding-inline:clamp(54px,7vw,154px) 5vw;
+  color:white;text-shadow:0 2px 12px #00122f70;
+}
+.feature-copy h2{font-size:clamp(26px,2.35vw,42px);color:white;line-height:1.45;font-weight:650;text-wrap:balance}
+.feature-copy p{font-size:clamp(15px,1.16vw,20px);color:#e1ebff;line-height:1.7;margin-top:8px;text-wrap:pretty}
+.feature-controls{flex-wrap:wrap;gap:10px;margin-top:24px}
+.feature-controls button{
+  border:1px solid #ffffff59;border-radius:50px;padding:0 18px;min-height:44px;gap:9px;
+  background:#ffffff10;color:#fff;font-weight:550;font-size:15px;cursor:pointer;transition:background .2s;
+}
+.feature-controls button:hover{background:#ffffff30}
+.feature-controls button[aria-pressed=true]{background:#fff;color:#162748}
+.feature-controls button[aria-pressed=true] svg{color:#2f55f5}
+.feature-controls button:focus-visible{outline-color:#fff}
+.auth-panel.change-pw .auth-title{font-size:28px}
+.change-pw input{margin:4px 0 12px}
+.change-pw .ma{justify-content:space-between}
+.auth-wrapper .auth-field input,.auth-wrapper .change-pw input{
+  background:rgba(255,255,255,.86);border-color:#6881a84a;box-shadow:0 3px 12px #172c5807;
+}
+.dark .auth-wrapper .auth-field input,.dark .auth-wrapper .change-pw input{background:#091a34b8;border-color:#aecbff57}
+.auth-wrapper .auth-field input:focus,.auth-wrapper .change-pw input:focus{border-color:var(--brand);box-shadow:var(--ring)}
+@media(max-width:1160px){
+  .auth-wrapper::after{background-position:38% 30%;width:71%}
+  .auth-form-side{padding-inline:28px}
+  .auth-hero{padding-inline:7vw 3vw}
+  .feature-controls{gap:6px}
+  .feature-controls button{font-size:13px;padding-inline:11px;gap:6px}
+}
+@media(max-width:840px){
+  .auth-wrapper{
+    display:block;--scene-height:clamp(260px,42svh,450px);
+    --sky:radial-gradient(ellipse 95% 55% at 0 48%,#cbefff,transparent),
+      radial-gradient(ellipse 95% 70% at 100% 68%,#e8dfff,transparent);
+  }
+  .auth-wrapper::after{
+    width:100%;height:var(--scene-height);background:
+      linear-gradient(#001540cc,transparent 34%),url('/facilities.webp') center 20% / cover;
+    mask-image:linear-gradient(to bottom,#000 0% 42%,#000b 60%,#0002 86%,transparent);
+  }
+  .auth-form-side{min-height:100vh;min-height:100svh;padding:20px clamp(20px,6vw,52px);gap:24px}
+  .auth-wrapper .auth-top{padding-bottom:calc(var(--scene-height)*.79 - 84px)}
+  .auth-top{max-width:520px}
+  .auth-mark{font-size:21px;gap:8px}
+  .auth-mark img{width:38px;height:38px}
+  .auth-tools{gap:6px}
+  .auth-tools button:first-child{padding-inline:10px}
+  .auth-wrapper .auth-mark{color:white}
+  .auth-wrapper .auth-tools button,.dark .auth-wrapper .auth-tools button{color:white;border-color:#ffffff59;background:#05193e9c}
+  .auth-wrapper .auth-tools button:hover,.dark .auth-wrapper .auth-tools button:hover{background:#172f5f;color:white}
+  .auth-hero{display:none}
+  .auth-legal{font-size:12px}
+  .auth-sub{margin-bottom:23px;font-size:15px}
+  .auth-form{gap:17px}
+  .auth-join{margin-top:19px}
+}
+@media(max-width:840px) and (max-height:740px){
+  .auth-wrapper{--scene-height:clamp(182px,32svh,232px)}
+  .auth-wrapper::after{background-position:50% 0;mask-image:linear-gradient(to bottom,black 35%,#0009 55%,transparent 78%)}
+  .auth-form-side{padding-block:14px;gap:16px}
+  .auth-form{gap:14px}
+  .auth-sub{margin-bottom:16px}
+  .auth-join{margin-top:14px}
+  .auth-field input,.btn-login{min-height:48px}
+  .auth-wrapper .auth-top{padding-bottom:calc(var(--scene-height)*.79 - 74px)}
+}
+@media(max-width:360px){
+  .auth-join{font-size:14px}
+  .auth-legal{font-size:11px}
+  .auth-wrapper .auth-sub{margin-top:3px}
+  .auth-wrapper .auth-title{font-size:26px}
+  .auth-wrapper .auth-field input::placeholder{font-size:13px}
+  .auth-wrapper .auth-form-side{gap:12px}
+}
 
 /* شاشة اختيار الأصل وبوابة إنشاء الحساب */
 .login-wrap{padding:56px 16px 70px}
@@ -1657,9 +1472,33 @@ body[dir="ltr"] .hero-lede{line-height:1.7}
 .login-card h1{font-size:24px;font-weight:700}
 .onb-hero h1{font-size:22px;font-weight:700}
 .onb-logo img{box-shadow:0 10px 26px -10px rgba(47,85,245,.8)}
-.cmpcard .cc-t{font-weight:600}
-.cmpcard .cc-s{font-weight:500}
-.property-section-title{font-family:var(--font-display);font-weight:600}
+.asset-picker{width:min(800px,92vw);margin:auto;padding:clamp(24px,5vh,72px) 0}
+.picker-heading,.picker-user{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.picker-heading{margin:clamp(40px,9vh,110px) 0 24px}
+.picker-heading h1{font-size:28px;margin-bottom:6px}
+.picker-heading p,.picker-user{color:var(--muted);font-size:15px}
+.picker-user{margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+.asset-picker .btn{display:inline-flex;gap:8px;align-items:center;min-height:42px;font-size:14px}
+.asset-picker .auth-field input{background:var(--surface)}
+.cmpgrid{display:grid;gap:12px;margin-top:16px}
+.cmpcard{
+  display:flex;align-items:center;gap:16px;text-align:start;padding:22px;
+  border-radius:18px;color:var(--ink);cursor:pointer;transition:.18s;
+}
+.cmpdom{width:46px;height:46px;flex:none;display:grid;place-items:center;color:white;border-radius:14px}
+.cc-info{display:grid;flex:1;gap:4px;overflow-wrap:anywhere}
+.cc-info .cc-t{font-size:17px}
+.cc-info .muted,.cc-s{font-size:14px;color:var(--muted)}
+.cc-go{color:var(--brand);display:flex;align-items:center;gap:10px;font-size:14px}
+.asset-picker [hidden]{display:none}
+@media(max-width:600px){
+  .asset-picker .auth-top{max-width:none}
+  .picker-heading{margin:32px 0 18px}
+  .cmpcard{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:16px}
+  .cmpdom{align-self:start;width:38px;height:38px}
+  .cc-go{grid-column:2}
+}
+
 @media(max-width:600px){.login-wrap{padding:24px 12px 60px}.login-card{padding:22px 16px;border-radius:20px}}
 
 /* شبكة مؤشرات صفحة الفرق: كانت بلا display:grid فتتكدّس البطاقات عمودياً */
@@ -1712,6 +1551,194 @@ body[dir="ltr"] .hero-lede{line-height:1.7}
   .modal{border-radius:20px 20px 0 0;padding:18px 16px}
   .toast{bottom:96px;left:12px;right:12px;transform:translateY(8px);max-width:none;white-space:normal;text-align:center}
   .toast.show{transform:translateY(0)}
+}
+
+/* Dashboard hierarchy and actions */
+.dash-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 16px}
+.dash-heading h1{font-size:23px;font-weight:600}
+.dash-heading .qa{margin:0;align-items:stretch}
+.dash-heading .btn,.dash-actions summary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;white-space:nowrap;font-size:14px}
+.dash-actions{position:relative}
+.dash-actions summary{
+  cursor:pointer;background:var(--surface);border:1px solid var(--line-strong);border-radius:11px;
+  padding:8px 14px;list-style:none;font-weight:600;
+}
+.dash-actions summary::-webkit-details-marker{display:none}
+.dash-actions[open] summary svg{transform:rotate(180deg)}
+.dash-actions>div{
+  position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:5;background:var(--surface);
+  padding:6px;border:1px solid var(--line);box-shadow:0 15px 40px #0a163526;border-radius:14px;width:max-content;
+}
+.dash-actions button.btn.ghost,.dark .dash-actions button.btn.ghost{
+  border:0;background:transparent;width:100%;justify-content:flex-start;gap:12px;font-weight:500;
+}
+.dash-actions button.btn.ghost:hover{background:var(--s2)}
+.kpis .stat{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 8px;border-radius:15px;padding:16px 18px}
+.kpis .stat .khead{position:static;grid-area:1 / 2;margin:0;min-height:0}
+.kpis .stat .num{grid-area:1 / 1;padding:0}
+.kpis .stat .lbl{grid-column:1/-1;margin:0;font-size:13px;color:var(--ink-2)}
+.kpis .read-only .kico{display:grid;place-items:center;color:var(--muted)}
+.kpis .kico{box-shadow:none;opacity:1}
+.kpis [data-group="pm"]:not(.warn) .kico{background:var(--greenbg);color:var(--green)}
+.kpis [data-group="assets"]:not(.warn) .kico{background:#9769f721;color:#9362eb}
+.kpis [data-group="inv"]:not(.warn) .kico{background:#df91231c;color:#cd8013}
+.hub{grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:16px}
+.hub .pillar{min-width:0;border-radius:16px;gap:14px}
+.hub .pillar-head{padding-bottom:14px;border-bottom:1px solid var(--line-soft)}
+.hub .pillar-head .ps{font-size:12px;margin-top:4px}
+.hub .pillar-head .pt{font-size:15px}
+.hub .pillar{container-type:inline-size}
+.hub .pillar .pkpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hub .pillar .pkpis:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@container (max-width:420px){
+  .hub .pillar .donut-wrap .pkpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hub .pillar .pkpi{padding:8px}
+}
+@container (max-width:310px){
+  .hub .pillar .pkpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.hub .pillar:only-child{grid-column:1/-1}
+.hub .pillar .finance-empty{margin:auto 0;display:grid;justify-items:center;gap:10px;padding:22px 12px;
+  color:var(--muted);text-align:center;line-height:1.7}
+.finance-empty b{color:var(--ink);font-size:16px}
+.finance-empty svg{color:var(--green)}
+.finance-breakdown summary{cursor:pointer;color:var(--brand);padding:8px 0;font-weight:600}
+.hub .donut-wrap .pkpi .v{font-size:16px}
+.hub .pkpi{overflow-wrap:anywhere}
+.hub .pkpi .k{font-size:12px}
+.hub .pkpi .v{white-space:normal}
+.hub .hbar{grid-template-columns:minmax(90px,35%) 1fr auto;gap:12px;margin:0}
+.hub .hbar>span:first-child{white-space:normal;overflow-wrap:anywhere}
+.hub .hb{height:10px;border-radius:10px}
+.hub .pillar-foot .btn{min-height:34px}
+.hub .empty{padding:12px}
+@media(min-width:761px) and (max-width:1099px){
+  .stats.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpis .stat{padding:12px}
+  .topbar .meta>span:not([id]){display:none}
+  .topbar-search{flex-basis:165px}
+}
+@media(max-width:760px){
+  .dash-heading{margin:0 0 12px}
+  .dash-heading h1{display:none}
+  .dash-heading .qa{width:100%;flex-wrap:nowrap}
+  .dash-heading .btn,.dash-actions summary{font-size:13px;gap:6px;padding-inline:10px}
+  .kpis .stat{padding:12px;gap:5px}
+  .kpis .stat .lbl{font-size:12px}
+  .hub .pillar{padding:14px}
+  .hub .pillar .btn{min-height:44px}
+  .hub .donut-wrap{gap:10px}
+  .hub .donut{width:96px;height:96px}
+  .hub .donut .hole{inset:11px}
+}
+@media(max-width:420px){
+  .hub .pillar .pkpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Keep work order details and actions together on narrow screens. */
+.wo-tools .btn,.wo-results .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.wo-tools .btn{min-height:40px}
+.wo-tools .btn:last-child{margin-inline-start:auto}
+.wo-more-filters{display:none}
+.wo-filter-container{gap:12px;background:var(--surface);border:1px solid var(--line);padding:16px;border-radius:16px}
+.wo-filter-container .chips{border-top:1px solid var(--line-soft);padding-top:12px}
+.wo-filter-container .wo-facet-select{max-width:100%}
+.wo-results button.btn{margin:2px;min-width:34px;min-height:34px}
+.wo-results .wo-empty{padding:32px 12px}
+.wo-results .wo-empty button{margin:12px auto 0;display:flex}
+@media screen and (max-width:760px){
+  .wo-tools button.btn{flex:1 1 auto;min-height:44px}
+  .wo-tools button.btn.ghost{flex:0 0 44px;padding:0}
+  .wo-tools button.btn.ghost svg{width:18px;height:18px}
+  .wo-tools .ghost span,.wo-filter-container .wo-reset-btn span{display:none}
+  .wo-filter-container{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;padding:12px;gap:8px}
+  .wo-filter-container .wo-presets-bar,.wo-filter-container .chips{grid-column:1/-1}
+  .wo-filter-container .wo-presets-bar{grid-row:1}
+  .wo-filter-container .wo-facets-row{display:contents}
+  .wo-filter-container .searchbar{grid-area:2/1;width:100%;min-width:0;font-size:16px;min-height:44px}
+  .wo-filter-container .wo-reset-btn{grid-area:2/3;height:44px;width:44px;font-size:16px;justify-content:center}
+  .wo-filter-container .wo-facet-select{grid-column:1/-1;min-height:44px;width:100%}
+  .wo-filter-container .searchbar::placeholder{font-size:14px}
+  .wo-more-filters{
+    grid-area:2/2;min-height:44px;padding-inline:10px;display:flex;align-items:center;justify-content:center;
+    gap:6px;cursor:pointer;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2);font-weight:600;border-radius:10px;
+  }
+  .wo-more-filters[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+  .wo-more-filters[aria-expanded=false]~.chips,.wo-more-filters[aria-expanded=false]~.wo-facets-row select{display:none}
+  .wo-filter-container .chip,.wo-filter-container .wo-preset-chip{min-height:38px;font-size:12px;white-space:normal}
+  .wo-results .tbl-wrap,.wo-results table,.wo-results tbody{display:block;border:none;box-shadow:none;background:none;overflow:visible}
+  .wo-results tr:first-child{display:none}
+  .wo-results tr:not(:first-child){
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center;
+    padding:16px 0;border-bottom:1px solid var(--line);
+  }
+  .wo-results tr:last-child{border-bottom:none}
+  .wo-results tr.overdue{border-inline-start:3px solid var(--red);padding-inline-start:10px}
+  .wo-results td{
+    display:block;grid-column:1/-1;border:none;padding:0;font-size:14px;overflow-wrap:anywhere;
+    background:transparent!important;white-space:normal;
+  }
+  .wo-results td.no-close-date{display:none}
+  .wo-results td:first-child{grid-area:1 / 1}
+  .wo-results td:nth-child(4){grid-area:1 / 2}
+  .wo-results td:nth-child(2) b{font-size:16px}
+  .wo-results td:nth-child(6){grid-column:1}
+  .wo-results td:nth-child(7){grid-column:2}
+  .wo-results td[data-label]::before{content:attr(data-label);margin-inline-end:8px;font-size:13px;color:var(--muted)}
+  .wo-results td:last-child{display:flex;flex-wrap:wrap;gap:6px}
+  .wo-results button.btn{margin:0;min-width:44px;min-height:44px}
+  .wo-results button.btn.sm svg{width:16px;height:16px}
+  .wo-results td:last-child button.btn.sm{padding-inline:8px}
+  .wo-results h2{flex-wrap:wrap;gap:6px}
+}
+
+/* Keep the account switch and primary navigation in reach at every width. */
+.sections{flex:1;min-height:0;width:100%;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:4px}
+.sections>*{flex-shrink:0}
+.side .ucard{width:100%;text-align:start;cursor:pointer;color:var(--ink-2);margin-top:6px}
+.side .ucard:hover{border-color:var(--line-strong);background:var(--s2)}
+.side .ucard .uinfo{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .more-nav,.menu-sections{display:none}
+#view:focus{outline:none}
+#workspaceMenu{
+  margin:auto;width:min(440px,95vw);max-height:90dvh;border:1px solid var(--line);border-radius:20px;
+  padding:0 20px 22px;background:var(--surface);color:var(--ink);overscroll-behavior:contain;
+}
+#workspaceMenu::backdrop{background:rgba(6,9,19,.5);backdrop-filter:blur(5px)}
+#workspaceMenu header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;
+  position:sticky;top:0;z-index:1;background:var(--surface)}
+#workspaceMenu h2{font-size:18px;overflow-wrap:anywhere}
+#workspaceMenu h3{font-size:14px;color:var(--muted);margin:6px 0 12px}
+#workspaceMenu button{
+  display:flex;align-items:center;text-align:start;gap:10px;border:1px solid var(--line);border-radius:11px;
+  background:var(--surface-2);color:var(--ink-2);font-size:14px;font-weight:550;min-height:46px;padding:8px 12px;cursor:pointer;
+}
+#workspaceMenu button svg{flex:none;vertical-align:middle}
+#workspaceMenu button:hover,#workspaceMenu .active{color:var(--brand);background:var(--brand-soft);box-shadow:none}
+#workspaceMenu header button{font-size:24px;min-width:44px;justify-content:center;line-height:1}
+#workspaceMenu .nt{display:inline;white-space:normal;overflow-wrap:anywhere}
+.menu-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.menu-options button:last-child{color:var(--red)!important;grid-column:1/-1;justify-content:center}
+@media(min-width:761px) and (max-width:1180px){
+  .side .ucard>svg{display:none}
+  .side .ucard{padding:6px}
+  .side,.dark .side{padding-inline:8px}
+  .sections{scrollbar-width:none}
+}
+@media(max-width:760px){
+  .side .ucard,.sections .nbtn:not(.primary-nav):not(.more-nav){display:none}
+  .sections{flex-direction:row;align-items:stretch;overflow:visible}
+  .side .sections .nbtn{display:flex;flex:1 1 0;min-width:0;padding:6px 2px;gap:4px;min-height:50px}
+  .side .sections .nt{max-width:100%;font-size:11px}
+  .side .sections .ic{line-height:1.15}
+  .menu-sections{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:20px}
+  #workspaceMenu{width:100%;max-width:100%;margin:auto auto 0;padding-inline:14px;padding-bottom:calc(18px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+  #workspaceMenu button{justify-content:flex-start;font-size:13px;gap:7px;padding-inline:9px}
+  .topbar .topbar-search{flex:0 0 42px;min-height:42px;justify-content:center}
+  .topbar-search .tbs-text,.topbar-search .tbs-kbd{display:none}
+  .topbar .ttl{flex:1;min-width:0}
+  .topbar .asw,.topbar .bell{min-height:42px}
+  .topbar .bell{min-width:42px}
 }
 @media print{
   body::before,body::after{display:none!important}
@@ -2023,6 +2050,15 @@ function warrantyClaimCopy(){
 
 /* ===== Vector icons (inline SVG — no emoji) ===== */
 const ICONS={
+exit:'<path d="M10 3H4v18h6M9 12h12m-5-5 5 5-5 5"/>',
+globe:'<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>',
+mail:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>',
+lock:'<rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/>',
+eye:'<path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+eyeOff:'<path d="M3 3l18 18M9 5Q16 2 22 12l-3 4M15 19Q8 22 2 12l3-4M10 10a3 3 0 0 0 4 4"/>',
+forward:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
+menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+plus:'<path d="M5 12h14M12 5v14"/>',
 home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
 tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
 cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -2327,7 +2363,10 @@ function snapState(d){
   return keys;
 }
 /* تُستدعى بعد كل تحميل من الخادم وقبل migrate() (لأنه يعدّل البيانات في مكانها) */
-function setSaveBase(data,ver){SAVE.base=(data&&typeof ver==='number')?{ver,keys:snapState(data)}:null;}
+function setSaveBase(data,ver){
+  // A browser's language preference should not change the shared workspace default.
+  SAVE.serverLang=data&&data.lang;
+  SAVE.base=(data&&typeof ver==='number')?{ver,keys:snapState(data)}:null;}
 function buildPatch(payload,base){
   const set={},unset=[],coll={},snap={};
   let n=0;
@@ -2387,6 +2426,7 @@ async function queueSave(){
       /* للأدوار غير المدير: نُرسل نسخة الخادم من «users» كما هي — أي فرق يُرفض بـ USERS_FORBIDDEN (تعديل المستخدمين للمدير فقط).
          لا تُرسل تعديلات المستخدمين إلا إذا كانت مقصودة من الواجهة (SAVE.usersIntent). */
       const payload=Object.assign({},db);
+      if(SAVE.serverLang)payload.lang=SAVE.serverLang;
       if(!isAdmin()&&!SAVE.usersIntent&&AUTH.usersRaw)payload.users=AUTH.usersRaw;
       /* لا نُرسل كلمات مرور بنص واضح أبداً: نشفّرها محلياً بنفس صيغة الخادم حتى تطابق النسخة المخزّنة */
       for(const u of (payload.users||[])){
@@ -2927,6 +2967,14 @@ function initFeDefaultTeams(d){
 }
 
 /* ===== BOOT (SERVER) ===== */
+// The password-change response contains only the current user and compound names.
+// Wait for the full state before migrating, saving, or opening the dashboard.
+function beginPasswordChange(userId){
+  AUTH.mustChange=true;
+  me=db.users.find(x=>x.id===userId)||null;
+  TAB='dash';
+  PICK=false;
+}
 async function boot(){
   try{
     const r=await api('/state');
@@ -2936,6 +2984,7 @@ async function boot(){
       db=j.data;AUTH.ver=j.ver;if(j.csrf)AUTH.csrf=j.csrf;AUTH.pwChange=!!j.pwChange;if(j.pwChange)AUTH.mustChange=true;
       setSaveBase(j.data,j.ver);
       AUTH.usersRaw=JSON.parse(JSON.stringify(j.data.users||[]));
+      if(j.pwChange){ beginPasswordChange(j.userId); return; }
       if(j.marketplace){ me = { id:j.userId, role:j.role, name:(j.data.users[0]||{}).name||'' }; await marketBootstrap(); return; }
       db=migrate(db);
       me=db.users.find(x=>x.id===j.userId)||null;
@@ -2953,6 +3002,7 @@ async function boot(){
 const PULSE={since:Date.now(),timer:null,busy:false,pending:false};
 function pulseSafeToReload(){
   if(!me||AUTH.pwChange||SAVE.dirt||SAVE.inflight||(SAVE.timer&&SAVE.retry))return false;
+  if($('workspaceMenu')?.open)return false;
   const mb=document.querySelector('.modal-bg');if(mb&&getComputedStyle(mb).display!=='none')return false;
   const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return false;
   return true;
@@ -2965,7 +3015,7 @@ async function pulseReload(){
   const act=activeCmp(),meId=me.id,y=window.scrollY;
   db=j.data;AUTH.ver=j.ver;setSaveBase(j.data,j.ver);   /* اللقطة قبل migrate (يعدّل في مكانه) */
   AUTH.usersRaw=JSON.parse(JSON.stringify(j.data.users||[]));
-  db=migrate(db);
+  db=migrate(db);applyLanguage();
   me=db.users.find(x=>x.id===meId)||me;
   if(act&&myCmps().some(c=>c.id===act))me.activeCmp=act;
   saveLocalCopy();render();window.scrollTo(0,y);
@@ -3214,154 +3264,79 @@ function resetWOFilters(){FILT.wos='';FILT.woStatus='all';FILT.woPrio='all';FILT
 function dashStatus(st){resetWOFilters();FILT.woStatus=st;goTab('wos');}
 function sbFocus(){const sb=document.querySelector('#view .searchbar');if(sb){sb.focus();try{sb.setSelectionRange(sb.value.length,sb.value.length)}catch(e){}}}
 function togglePwVisibility(){
-  const inp=$('lp'), btn=$('btnPwToggle');
-  if(!inp)return;
-  if(inp.type==='password'){
-    inp.type='text';
-    if(btn) btn.textContent = db.lang==='ar'?'إخفاء':'Hide';
-  }else{
-    inp.type='password';
-    if(btn) btn.textContent = db.lang==='ar'?'إظهار':'Show';
-  }
+  const input=$('lp'),btn=$('btnPwToggle');
+  const show=input.type==='password';
+  input.type=show?'text':'password';
+  btn.setAttribute('aria-label',show?lb('إخفاء كلمة المرور||Hide password'):lb('إظهار كلمة المرور||Show password'));
+  btn.innerHTML=ic(show?'eyeOff':'eye',20);
+}
+function authHeader(){
+  const dark=document.documentElement.classList.contains('dark');
+  return `<header class="auth-top">
+    <div class="auth-mark"><img src="/logo-mark.svg" alt="" width="44" height="44">${lb('أملاكي||Amlaki')}</div>
+    <div class="auth-tools">
+      <button type="button" onclick="toggleLang()" lang="${lb('en||ar')}">${ic('globe',18)}${lb('English||العربية')}</button>
+      <button type="button" onclick="toggleTheme()" aria-label="${dark?lb('الوضع النهاري||Light mode'):lb('الوضع الليلي||Dark mode')}">${ic(dark?'sun':'moon',19)}</button>
+    </div>
+  </header>`;
+}
+function authHero(){
+  const features=[
+    ['tool','الصيانة||Maintenance','صيانة مرافقك في مكان واحد||Facility maintenance in one place','تابع أعمال التكييف والكهرباء والسباكة من البلاغ حتى الإصلاح.||Track cooling, electrical and plumbing work from request to repair.'],
+    ['bldg','العقارات||Properties','كل أملاكك في مكان واحد||All your properties in one place','تابع الوحدات والمستأجرين وعقود الإيجار من لوحة واحدة.||Track units, tenants and leases from a single dashboard.'],
+    ['file','الفواتير||Billing','صورة أوضح لمصروفاتك||See where your money goes','راجع الفواتير ومواعيد الاستحقاق وقارن إيرادات كل عقار بمصروفاته.||Check due dates and compare income and expenses for each property.']
+  ];
+  return `<aside class="auth-hero" aria-label="${lb('مزايا أملاكي||Amlaki features')}">
+    <div aria-live="polite" aria-atomic="true">${features.map((f,i)=>`
+      <div class="feature-copy" ${i?'hidden':''}><h2>${lb(f[2])}</h2><p>${lb(f[3])}</p></div>`).join('')}</div>
+    <div class="feature-controls">${features.map((f,i)=>`<button type="button" aria-pressed="${i===0}"
+      onclick="selectFeature(${i})">${ic(f[0],18)}${lb(f[1])}</button>`).join('')}</div>
+  </aside>`;
+}
+function selectFeature(index){
+  document.querySelectorAll('.feature-copy').forEach((el,i)=>el.hidden=i!==index);
+  document.querySelectorAll('.feature-controls button').forEach((btn,i)=>btn.setAttribute('aria-pressed',i===index));
 }
 function loginHtml(){
-  const ar=!db||db.lang==='ar';
-  const dark=document.documentElement.classList.contains('dark');
-  const feat=(no,svg,title,sub)=>`<div class="feature-item">
-            <div class="feature-icon">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg>
-            </div>
-            <div class="feature-text">
-              <h4>${lb(title)}</h4>
-              <p>${lb(sub)}</p>
-            </div>
-            <span class="feature-no" aria-hidden="true">${no}</span>
-          </div>`;
-  return `<div class="auth-wrapper">
-    <!-- Form side -->
+  return `<main class="auth-wrapper">
     <div class="auth-form-side">
-      <div class="auth-tools">
-        <button type="button" class="auth-tool" onclick="toggleLang()" title="${lb('اللغة||Language')}">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          <span>${ar?'English':'العربية'}</span>
-        </button>
-        <button type="button" class="auth-tool icon" onclick="toggleTheme()" title="${dark?lb('الوضع النهاري||Light mode'):lb('الوضع الليلي||Night mode')}" aria-label="${dark?lb('الوضع النهاري||Light mode'):lb('الوضع الليلي||Night mode')}">
-          ${dark
-            ?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>'
-            :'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'}
-        </button>
-      </div>
-
-      <div class="auth-card">
-        <div class="auth-mark"><img src="/logo-mark.svg" alt=""><b>${lb('أملاكي||Amlaki')}</b></div>
-        <div class="auth-header">
-          <h1 class="auth-title">${lb('مرحباً بعودتك||Welcome back')}</h1>
-          <p class="auth-sub">${lb('سجل الدخول إلى حسابك للمتابعة||Sign in to your account to continue')}</p>
-        </div>
-
-        <!-- Google Sign-In (not enabled) -->
-        <button type="button" class="btn-google" onclick="toast('${lb('الدخول بحساب جوجل غير مفعّل — استخدم بيانات حسابك||Google sign-in is not enabled — use your account credentials')}', 'ok')">
-          <svg class="google-icon" width="18" height="18" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
-            <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
-            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-          </svg>
-          <span>${lb('المتابعة بحساب جوجل||Continue with Google')}</span>
-        </button>
-
-        <div class="auth-divider">
-          <span>${lb('أو||or')}</span>
-        </div>
-
-        <form onsubmit="doLogin(event)" class="auth-form">
-          <div class="form-group">
+      ${authHeader()}
+      <div class="auth-panel">
+        <h1 class="auth-title">${lb('مرحباً بعودتك||Welcome back')}</h1>
+        <p class="auth-sub">${lb('سجّل الدخول إلى حسابك في أملاكي للمتابعة.||Sign in to your Amlaki account to continue.')}</p>
+        <form onsubmit="doLogin(event)" class="auth-form" oninput="$('loginError').textContent=''">
+          <div>
             <label for="lu">${lb('البريد الإلكتروني أو اسم المستخدم||Email or username')}</label>
-            <div class="input-icon-wrap">
-              <input id="lu" type="text" placeholder="you@example.com" autocomplete="username" required value="">
-              <span class="input-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-              </span>
+            <div class="auth-field">
+              ${ic('mail',20)}
+              <input id="lu" name="username" placeholder="${lb('أدخل بريدك الإلكتروني أو اسم المستخدم||Enter your email or username')}" autocapitalize="none" spellcheck="false" autocomplete="username" required>
             </div>
           </div>
-
-          <div class="form-group">
-            <div class="label-row">
+          <div>
+            <div class="auth-password-label">
               <label for="lp">${lb('كلمة المرور||Password')}</label>
-              <a href="javascript:void(0)" onclick="toast('${lb('تواصل مع مدير النظام لإعادة تعيين كلمة المرور||Contact your administrator to reset your password')}', 'ok')" class="forgot-link">${lb('نسيت كلمة المرور؟||Forgot password?')}</a>
+              <button type="button" class="forgot-link" aria-expanded="false" aria-controls="pwHelp"
+                onclick="this.setAttribute('aria-expanded',String($('pwHelp').hidden));$('pwHelp').hidden=!$('pwHelp').hidden">${lb('نسيت كلمة المرور؟||Forgot password?')}</button>
             </div>
-            <div class="input-icon-wrap password-wrap">
-              <input id="lp" type="password" placeholder="••••••••" autocomplete="current-password" required value="">
-              <span class="input-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              </span>
-              <button type="button" class="btn-toggle-pw" onclick="togglePwVisibility()" id="btnPwToggle">${lb('إظهار||Show')}</button>
+            <div class="auth-field">
+              ${ic('lock',20)}
+              <input id="lp" name="password" type="password" placeholder="${lb('أدخل كلمة المرور||Enter your password')}" autocomplete="current-password" required>
+              <button type="button" onclick="togglePwVisibility()" id="btnPwToggle" aria-label="${lb('إظهار كلمة المرور||Show password')}">${ic('eye',20)}</button>
             </div>
+            <p id="pwHelp" hidden>${lb('تواصل مع مدير النظام لإعادة تعيين كلمة المرور.||Contact your administrator to reset your password.')}</p>
           </div>
-
-          <button type="submit" class="btn-login" id="btnLogin">
-            <span>${lb('تسجيل الدخول||Sign in')}</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          </button>
+          <p id="loginError" role="alert"></p>
+          <button type="submit" class="btn-login" id="btnLogin">${lb('تسجيل الدخول||Sign in')} ${ic('forward',20)}</button>
         </form>
-
-        <div class="auth-card-footer">
-          <span>${lb('ليس لديك حساب؟||Don\'t have an account?')}</span>
-          <a href="javascript:void(0)" onclick="signup()" class="signup-link">${lb('أنشئ حساباً||Create account')}</a>
+        <div class="auth-join">
+          ${lb('ليس لديك حساب؟||Don’t have an account?')}
+          <button type="button" class="signup-link" onclick="signup()">${lb('أنشئ حساباً جديداً||Create an account')}</button>
         </div>
       </div>
-      <p class="auth-legal">${lb('يستخدم الموقع ملف ارتباط أساسياً لتسجيل الدخول فقط||This site uses an essential sign-in cookie only')} · <a href="/privacy.html">${lb('الخصوصية||Privacy')}</a></p>
+      <p class="auth-legal">${ic('shield',15)} <span>${lb('نستخدم ملف ارتباط أساسياً لتسجيل الدخول فقط.||We use one essential cookie for sign-in.')} <a href="/privacy.html">${lb('سياسة الخصوصية||Privacy policy')}</a></span></p>
     </div>
-
-    <!-- Brand side -->
-    <div class="auth-hero-side">
-      <div class="hero-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="hero-content">
-        <div class="hero-brand">
-          <div class="hero-logo-box"><img src="/logo-mark.svg" alt="أملاكي"></div>
-          <div class="hero-brand-text">
-            <span class="hero-app-name">${lb('أملاكي||Amlaki')}</span>
-            <span class="hero-app-sub">${lb('منصة إدارة الأملاك والصيانة والفواتير||Property, Maintenance & Billing Platform')}</span>
-          </div>
-        </div>
-
-        <!-- الوسم يعرض اللغتين معاً: لغة الواجهة ثم اللغة الأخرى -->
-        <div class="hero-eyebrow">
-          <i class="pulse" aria-hidden="true"></i>
-          <span>${lb('أملاك · صيانة · فواتير||Property · Maintenance · Billing')}</span>
-          <span class="alt" dir="${ar?'ltr':'rtl'}" lang="${ar?'en':'ar'}">${ar?'PROPERTY · MAINTENANCE · BILLING':'أملاك · صيانة · فواتير'}</span>
-        </div>
-
-        <h2 class="hero-headline">
-          ${lb('منصتك المتكاملة لإدارة أملاكك||Your integrated platform to manage your properties')}
-          <span class="hero-grad">${lb('بكفاءة||efficiently')}</span>
-        </h2>
-
-        <p class="hero-lede">
-          ${lb('أملاكي تجمع إدارة العقارات والوحدات، التواصل مع الفنيين ومتعهدي الصيانة، متابعة الفواتير، ورقابة المصروفات والمداخيل في مساحة واحدة واضحة تدعم قراراتك اليومية.||Amlaki brings property and unit management, technician and maintenance contractor communication, bill monitoring, and income and expense control into one clear workspace for daily decisions.')}
-        </p>
-
-        <div class="hero-features">
-          ${feat('01','<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
-            'تواصل مباشر مع الفنيين والمتعهدين||Technicians & Contractors',
-            'إسناد البلاغات ومتابعة التنفيذ مع الصور والتوقيع الرقمي||Assign reports and track execution with photo proof and digital sign-off')}
-          ${feat('02','<rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/>',
-            'مراقبة الفواتير والاستحقاقات||Bills & Due Dates',
-            'تابع العقود والفواتير والمواعيد المالية قبل أن تتحول إلى عبء||Track contracts, bills, and financial due dates before they become a burden')}
-          ${feat('03','<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
-            'مصروفات ومداخيل في لوحة واحدة||Income & Expense Control',
-            'راقب تكلفة كل عقار ومشروع مع تقارير تساعدك على ضبط التدفق النقدي||Monitor every property and project cost with reports that help control cash flow')}
-        </div>
-
-        <div class="hero-trust-footer">
-          <div class="trust-badge">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-            <span>${lb('بياناتك محمية · تسجيل دخول آمن ومشفّر 100%||Data Protected · 100% Secure & Encrypted Login')}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>`;
+    ${authHero()}
+  </main>`;
 }
 
 /* ===== NOTIFICATIONS ===== */
@@ -3442,36 +3417,47 @@ async function hashLocalPw(pw){
 }
 /* شاشة إلزامية لتغيير كلمة المرور الافتراضية — تمنع استخدام أي تبويب قبل التغيير */
 function forcePwHtml(){
-  return `<div class="auth-wrapper">
+  return `<main class="auth-wrapper">
     <div class="auth-form-side">
-      <div class="auth-card">
-        <div class="auth-header">
-          <h1 class="auth-title">${lb('تغيير كلمة المرور مطلوب||Password change required')}</h1>
-          <p class="auth-sub">${lb('حسابك يستخدم كلمة المرور الافتراضية — اختر كلمة مرور جديدة للمتابعة.||Your account uses the default password — choose a new one to continue.')}</p>
-        </div>
-        <label>${lb('كلمة المرور الحالية||Current password')}</label>
-        <input id="fpw_0" type="password" autocomplete="current-password">
-        <label>${lb('كلمة المرور الجديدة||New password')}</label>
-        <input id="fpw_1" type="password" autocomplete="new-password">
-        <label>${lb('تأكيد كلمة المرور||Confirm password')}</label>
-        <input id="fpw_2" type="password" autocomplete="new-password">
-        <p class="muted">${lb('6 أحرف على الأقل.||At least 6 characters.')}</p>
-        <div class="ma"><button class="btn ghost" onclick="logout()">${lb('تسجيل الخروج||Sign out')}</button>
-        <button class="btn" onclick="forcePwSave()">${lb('حفظ ومتابعة||Save & continue')}</button></div>
-      </div>
+      ${authHeader()}
+      <form class="auth-panel change-pw" onsubmit="event.preventDefault();forcePwSave()">
+        <h1 class="auth-title">${lb('تغيير كلمة المرور مطلوب||Change your password')}</h1>
+        <p class="auth-sub">${lb('اختر كلمة مرور جديدة بدلاً من كلمة المرور الافتراضية للمتابعة.||Replace your default password to continue.')}</p>
+        <label for="fpw_0">${lb('كلمة المرور الحالية||Current password')}</label>
+        <input id="fpw_0" type="password" autocomplete="current-password" required>
+        <label for="fpw_1">${lb('كلمة المرور الجديدة||New password')}</label>
+        <input id="fpw_1" type="password" autocomplete="new-password" minlength="6" required aria-describedby="pwLength">
+        <p class="muted" id="pwLength">${lb('6 أحرف على الأقل.||At least 6 characters.')}</p>
+        <label for="fpw_2">${lb('تأكيد كلمة المرور||Confirm password')}</label>
+        <input id="fpw_2" type="password" autocomplete="new-password" required>
+        <div class="ma"><button type="button" class="btn ghost" onclick="logout()">${lb('تسجيل الخروج||Sign out')}</button>
+        <button type="submit" class="btn">${lb('حفظ ومتابعة||Save & continue')}</button></div>
+      </form>
+      <div></div>
     </div>
-  </div>`;
+    ${authHero()}
+  </main>`;
 }
 /* تغيير كلمة مرور الحساب الحالي عبر الخادم (يعمل لكل الأدوار) */
 async function changeMyPassword(cur,next){
   const r=await api('/password',{method:'POST',body:JSON.stringify({current:cur,next:next})});
   let j=null;try{j=await r.json();}catch(e){}
   if(!r.ok)return { ok:false, error:(j&&j.error)||('HTTP_'+r.status) };
+  if(AUTH.pwChange){
+    // Load the normal role-specific state, including marketplace accounts.
+    me=null;
+    AUTH.mustChange=false;
+    await boot();
+    applyLanguage();
+    PICK=!!me&&!isMarketRole()&&!mustChangeNow();
+    render();
+    return {ok:true};
+  }
   AUTH.mustChange=false;
   const u=db.users.find(x=>x.id===(me&&me.id));if(u)u.defaultPw=false;
   try{
     const s=await(await api('/state')).json();
-    if(s&&s.data&&!s.pwChange){AUTH.pwChange=false;AUTH.ver=s.ver;setSaveBase(s.data,s.ver);db=migrate(s.data);AUTH.usersRaw=JSON.parse(JSON.stringify(s.data.users||[]));me=db.users.find(x=>x.id===(me&&me.id))||me;}
+    if(s&&s.data&&!s.pwChange){AUTH.pwChange=false;AUTH.ver=s.ver;setSaveBase(s.data,s.ver);db=migrate(s.data);applyLanguage();AUTH.usersRaw=JSON.parse(JSON.stringify(s.data.users||[]));me=db.users.find(x=>x.id===(me&&me.id))||me;}
   }catch(e){}
   saveLocalCopy();render();
   return { ok:true };
@@ -3484,7 +3470,13 @@ async function forcePwSave(){
   if(p1.length<6)return toast(lb('كلمة المرور 6 أحرف على الأقل||Password must be at least 6 characters'),'err');
   if(p1!==p2)return toast(lb('كلمتا المرور غير متطابقتين||Passwords do not match'),'err');
   if(p1==='1234')return toast(lb('اختر كلمة مرور أقوى من الافتراضية||Choose a password stronger than the default'),'err');
-  const res=await changeMyPassword(cur,p1);
+  const submit=document.querySelector('.change-pw button[type=submit]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  let res;
+  try{res=await changeMyPassword(cur,p1);}
+  catch(e){return toast(lb('تحقّق من الاتصال وحاول مجدداً.||Check your connection and try again.'),'err');}
+  finally{submit.disabled=false;}
   if(!res.ok){
     if(res.error==='BAD_CURRENT')return toast(lb('كلمة المرور الحالية غير صحيحة||Current password is incorrect'),'err');
     if(res.error==='TOO_MANY')return toast(lb('محاولات كثيرة — انتظر قليلاً||Too many attempts — wait a moment'),'err');
@@ -3575,10 +3567,26 @@ async function myPwSave(){
 }
 async function doLogin(e){
   e.preventDefault();
+  const button=$('btnLogin');
+  if(button.disabled)return;
+  const label=button.innerHTML;
+  const controls=document.querySelectorAll('.auth-form-side button,.auth-form input');
+  $('loginError').textContent='';
+  controls.forEach(el=>el.disabled=true);
+  button.textContent=lb('جارٍ تسجيل الدخول…||Signing in…');
+  try{await signIn();}
+  finally{
+    button.innerHTML=label;
+    controls.forEach(el=>el.disabled=false);
+  }
+}
+function loginError(message){
+  $('loginError').textContent=message.trim();
+}
+async function signIn(){
   const rawU = ($('lu').value||'').trim();
   const u = rawU.includes('@') ? rawU.split('@')[0].toLowerCase() : rawU.toLowerCase();
   const p = $('lp').value;
-  let serverOk = false;
 
   try{
     const r = await fetch(API_BASE + '/login', {
@@ -3589,29 +3597,33 @@ async function doLogin(e){
     if(r.ok){
       const j = await r.json();
       AUTH.csrf = j.csrf || ''; AUTH.ver = j.ver; AUTH.mustChange = !!j.mustChange;
-      const s = await(await api('/state')).json();
+      const state=await api('/state');
+      if(!state.ok)return loginError(lb('تعذّر تحميل الحساب. حاول مجدداً.||Could not load your account. Please try again.'));
+      const s=await state.json();
       db = s.data; AUTH.ver = s.ver; AUTH.pwChange = !!s.pwChange; setSaveBase(s.data, s.ver);
       AUTH.usersRaw = JSON.parse(JSON.stringify((s.data&&s.data.users)||[]));
+      applyLanguage();
+      if(s.pwChange){ beginPasswordChange(j.userId); render(); return; }
       if(s.marketplace){ me = { id:j.userId, role:j.role, name:(s.data.users[0]||{}).name||'' }; await marketBootstrap(); render(); return; }
       db = migrate(db);
       me = db.users.find(x => x.id === j.userId) || null;
-      serverOk = true;
+
       setTimeout(aiStatusLoad,0);
     } else if(r.status === 401){
-      return toast(lb(' اسم المستخدم أو كلمة المرور غير صحيحة|| Wrong username or password'), 'err');
+      return loginError(lb(' اسم المستخدم أو كلمة المرور غير صحيحة|| Wrong username or password'));
     } else if(r.status === 429){
-      return toast(lb(' محاولات كثيرة جداً — انتظر قليلاً ثم أعد المحاولة|| Too many attempts — wait a moment and try again'), 'err');
+      return loginError(lb(' محاولات كثيرة جداً — انتظر قليلاً ثم أعد المحاولة|| Too many attempts — wait a moment and try again'));
     } else if(r.status === 403){
-      return toast(lb(' الدخول مرفوض لهذا الحساب|| Sign-in is not allowed for this account'), 'err');
+      return loginError(lb(' الدخول مرفوض لهذا الحساب|| Sign-in is not allowed for this account'));
     } else if(r.status >= 500){
-      return toast(lb(' الخادم غير متاح حالياً — أعد المحاولة بعد قليل|| Server unavailable — try again shortly'), 'err');
+      return loginError(lb(' الخادم غير متاح حالياً — أعد المحاولة بعد قليل|| Server unavailable — try again shortly'));
     } else {
-      return toast(lb(' تعذّر تسجيل الدخول — رمز الخطأ || Sign-in failed — error code ') + r.status, 'err');
+      return loginError(lb(' تعذّر تسجيل الدخول — رمز الخطأ || Sign-in failed — error code ') + r.status);
     }
   }catch(netErr){
     /* الدخول المحلي مقصور على نسخة file:// أو وضع عدم الاتصال الصريح — لا رجوع صامت */
     if(!offlineAllowed()){
-      return toast(lb(' تعذّر الوصول للخادم — تحقّق من الاتصال وأعد المحاولة|| Cannot reach the server — check your connection and try again'), 'err');
+      return loginError(lb(' تعذّر الوصول للخادم — تحقّق من الاتصال وأعد المحاولة|| Cannot reach the server — check your connection and try again'));
     }
     if(!db){ db = loadLocalDb(); db = migrate(db); }
     const rl = rawU.toLowerCase();
@@ -3622,14 +3634,14 @@ async function doLogin(e){
       if(await verifyLocalPw(p, x.p)){ localUser = x; break; }
     }
     if(!localUser){
-      return toast(lb(' اسم المستخدم أو كلمة المرور غير صحيحة|| Wrong username or password'), 'err');
+      return loginError(lb(' اسم المستخدم أو كلمة المرور غير صحيحة|| Wrong username or password'));
     }
     me = localUser;
     AUTH.csrf = '';
     if(isMarketRole()){ await marketBootstrap(); render(); return; }
   }
 
-  if(!me){ AUTH.csrf = ''; return toast(lb(' حساب غير موجود|| Account not found'), 'err'); }
+  if(!me){ AUTH.csrf = ''; return loginError(lb(' حساب غير موجود|| Account not found')); }
   if(isMarketRole()){ await marketBootstrap(); render(); return; }
   TAB = 'dash'; FILT = { assets: '', wos: '', inv: '', woStatus: 'all', procTab: 'pr', units: '', rcpt: '' };
   const L = myCmps();
@@ -3705,10 +3717,12 @@ function markAllRead(){notifsQ().forEach(n=>n.read=true);persist();closeModal();
 
 /* ===== RENDER ROOT ===== */
 function render(){
-  document.body.dir=db.lang==='ar'?'rtl':'ltr';
+  document.documentElement.dir=document.body.dir=db.lang==='ar'?'rtl':'ltr';
+  document.documentElement.lang=db.lang;
+  document.title=lb('أملاكي — إدارة الأملاك والصيانة والفواتير||Amlaki — Property, Maintenance & Billing');
   document.body.lang=db.lang==='ar'?'ar':'en';
   /* فرض تغيير كلمة المرور قبل أي استخدام (جميع الأدوار — الخادم يدعم تغيير كلمة مرور المستخدم لنفسه) */
-  if(me&&mustChangeNow()){ $('app').innerHTML=forcePwHtml(); renderSaveState(); return; }
+  if(me&&mustChangeNow()){ $('app').innerHTML=forcePwHtml(); return; }
   /* بوابة السوق (مالك / مقاول / مورّد) — واجهة مستقلة ومعزولة */
   if(me&&isMarketRole()){
     $('app').innerHTML=marketShell();
@@ -3754,32 +3768,45 @@ function pickerHtml(){
     const as=db.assets.filter(a=>a.compoundId===c.id).length;
     const wo=db.wos.filter(w=>w.compoundId===c.id&&w.status!=='closed').length;
     const stats=dom==='realestate'
-      ?`${bl} ${lb('مبنى||bldgs')} · ${un} ${lb('وحدة||units')}`
+      ?`${bl} ${lb('مبنى||buildings')} · ${un} ${lb('وحدة||units')}`
       :`${as} ${lb('أصل||assets')}`;
-    return `<div class="cmpcard dom-${dm.k}" tabindex="0" role="button" onclick="setCmp('${c.id}')">
-      <span class="cmpdom" style="background:${dm.col}">${ic(dm.ic,15)}</span>
-      <div class="cc-t">${esc(c.name)}</div>
-      <div class="muted">${dm.t}${c.ptype?' · '+(PTYPEL()[c.ptype]||c.ptype):''}</div>
-      ${c.loc?`<div class="muted">${esc(c.loc)}</div>`:''}
-      <div class="cc-s"><span>${stats}</span><span>${wo} ${lb('مفتوح||open')}</span></div>
-      <div class="cc-go">${lb('دخول ←||Enter →')}</div></div>`;};
-  if(!list.length){
-    return `<div class="login-wrap"><div class="login-card property-picker">
-      <div class="onb-hero"><span class="onb-logo"><img src="/logo-mark.svg" alt="أملاكي"></span>
-        <h1>${lb('أهلاً بك في أملاكي||Welcome to Amlaki')}</h1>
-        <p class="sub">${esc(me.name)} — ${lb('ابدأ بإضافة أول أصل لتديره، وستُبنى لوحة الإدارة تلقائياً حسب نوعه.||Add your first asset — its management dashboard is built automatically from its type.')}</p></div>
-      ${isAdmin()?onbGrid():`<div class="empty">${lb('لا توجد أصول مرتبطة بحسابك بعد — اطلب من مدير النظام إضافتك إلى أصل.||No assets linked to your account yet — ask an admin to add you to one.')}</div>`}
-      <div style="text-align:center;margin-top:14px"><button class="btn ghost sm" onclick="PICK=false;logout()">${lb('خروج||Logout')}</button></div>
-    </div></div>`;
+    return `<button type="button" class="cmpcard" onclick="setCmp('${c.id}')">
+      <span class="cmpdom" style="background:${dm.col}">${ic(dm.ic,22)}</span>
+      <span class="cc-info">
+        <b class="cc-t" dir="auto">${esc(c.name)}</b>
+        <span class="muted">${dm.t}${c.ptype?' · '+esc(PTYPEL()[c.ptype]||c.ptype):''}${c.loc?' · '+esc(c.loc):''}</span>
+        <span class="cc-s">${stats} · ${wo} ${lb('بلاغ مفتوح||open reports')}</span>
+      </span>
+      <span class="cc-go">${lb('فتح اللوحة||Open dashboard')}${ic('forward',17)}</span>
+    </button>`;};
+  const prompt=lb('ابحث بالاسم أو الموقع||Search by name or location');
+  return `<main class="asset-picker">
+    ${authHeader()}
+    <div class="picker-heading">
+      <div><h1>${list.length?lb('أصولك||Your assets'):lb('أهلاً بك في أملاكي||Welcome to Amlaki')}</h1>
+      <p>${list.length?lb('اختر الأصل الذي تريد إدارته.||Choose an asset to open its dashboard.'):
+        isAdmin()?lb('اختر نوع أول أصل تريد إدارته.||Choose your first asset type.') :
+        lb('اطلب من مدير النظام ربط حسابك بأصل.||Ask an administrator to link an asset to your account.')}</p></div>
+      ${list.length&&isAdmin()?`<button class="btn" onclick="newAssetPicker()">${ic('plus')}${lb('إضافة أصل||Add asset')}</button>`:''}
+    </div>
+    ${list.length>1?`<div class="auth-field">${ic('search',19)}
+      <input type="search" id="assetLookup" aria-label="${prompt}" placeholder="${prompt}" oninput="filterPicker(this.value)">
+    </div>`:''}
+    ${list.length?`<div class="cmpgrid">${list.map(card).join('')}</div>
+      <p class="empty" role="status" id="noAssets" hidden>${lb('لا توجد نتائج مطابقة. جرّب اسماً أو موقعاً آخر.||No matches. Try a different name or location.')}</p>`:isAdmin()?onbGrid():''}
+    <div class="picker-user"><span>${esc(me.name)}</span>
+      <button class="btn ghost" onclick="logout()">${ic('exit')}${lb('تسجيل الخروج||Sign out')}</button></div>
+  </main>`;
+}
+function filterPicker(query){
+  const tokens=tokenizeSearch(query);
+  const cards=document.querySelectorAll('.asset-picker .cmpcard');
+  let count=0;
+  for(const card of cards){
+    card.hidden=!matchSearchTokens(card.querySelector('.cc-info').textContent,tokens);
+    if(!card.hidden)count++;
   }
-  return `<div class="login-wrap"><div class="login-card property-picker">
-    <h1>${lb('أصولك||Your assets')}</h1>
-    <p class="sub">${esc(me.name)} — ${lb('اختر أصلاً لفتح لوحته المعزولة، أو أضف أصلاً جديداً.||Choose an asset to open its isolated dashboard, or add a new one.')}</p>
-    ${isAdmin()?`<div class="property-actions"><button class="btn property-action" onclick="newAssetPicker()">＋ ${lb('إضافة أصل||Add asset')}</button></div>`:''}
-    <div class="property-section-title"><span>${lb('الأصول الموجودة||Existing assets')}</span><span class="muted">${list.length}</span></div>
-    <div class="cmpgrid">${list.map(card).join('')}</div>
-    <div style="text-align:center;margin-top:14px"><button class="btn ghost sm" onclick="PICK=false;logout()">${lb('خروج||Logout')}</button></div>
-  </div></div>`;
+  $('noAssets').hidden=count>0;
 }
 /* أنواع العقارات والأملاك */
 /* أنواع الأصول: عقار / أسطول مركبات / منشأة صناعية / أملاك أخرى */
@@ -3821,16 +3848,101 @@ function cmpIsEmpty(id){
   try{await api('/logout',{method:'POST'});}catch(e){}
   try{localStorage.removeItem('cmms_data');}catch(e){}
   SAVE.dirt=false;SAVE.retry=0;clearTimeout(SAVE.timer);setSaveState('saved');
-  AUTH.csrf='';AUTH.mustChange=false;AUTH.ver=0;me=null;PICK=false;render();}
-function toggleLang(){db.lang=db.lang==='ar'?'en':'ar';initLangMaps();if(me)persist();else saveLocalCopy();/* قبل الدخول: حفظ محلي فقط — لا طلب للخادم يُظهر «انتهت الجلسة» */render();}
-function toggleTheme(){const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('amlaki_theme',d?'dark':'light');}catch(e){}render();}
+  AUTH.csrf='';AUTH.mustChange=false;AUTH.pwChange=false;AUTH.ver=0;me=null;PICK=false;render();}
+let preferredLang;
+try{preferredLang=localStorage.getItem('amlaki_lang');}catch(e){}
+function applyLanguage(){
+  if(preferredLang==='ar'||preferredLang==='en')db.lang=preferredLang;
+  initLangMaps();
+}
+function refreshAppearance(){
+  // Restore form values after rendering without writing credentials to storage.
+  const fields=[...document.querySelectorAll('.auth-panel input,.asset-picker input')];
+  const active=document.querySelector('.feature-controls [aria-pressed=true]');
+  const index=active?[...active.parentElement.children].indexOf(active):0;
+  const focusIndex=[...document.querySelectorAll('.auth-tools button')].indexOf(document.activeElement);
+  render();
+  for(const input of fields)if($(input.id))$(input.id).value=input.value;
+  if($('assetLookup'))filterPicker($('assetLookup').value);
+  if(index)selectFeature(index);
+  if(focusIndex>=0)document.querySelectorAll('.auth-tools button')[focusIndex]?.focus();
+}
+function toggleLang(){
+  preferredLang=db.lang==='ar'?'en':'ar';
+  try{localStorage.setItem('amlaki_lang',preferredLang);}catch(e){}
+  applyLanguage();
+  refreshAppearance();
+}
+function toggleTheme(){
+  const dark=document.documentElement.classList.toggle('dark');
+  try{localStorage.setItem('amlaki_theme',dark?'dark':'light');}catch(e){}
+  refreshAppearance();
+}
 
 /* ===== SHELL ===== */
+function workspaceNav(nav,market=false){
+  const user=market?MKT.user:me;
+  const initials=(user.name||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('');
+  const dark=document.documentElement.classList.contains('dark');
+  const current=market?MKT_TAB:TAB;
+  const link=([id,icon,label],i)=>`<button class="nbtn ${i<3?'primary-nav':''} ${current===id?'active':''}" title="${label}"
+    ${current===id?'aria-current="page"':''} onclick="openSection('${id}')">
+    <span class="ic">${ic(icon,20)}</span><span class="nt">${label}</span></button>`;
+  const action=(icon,label,handler)=>`<button onclick="this.closest('dialog').close();${handler}">${ic(icon,18)}${label}</button>`;
+  const title=market?lb('سوق الأملاك والمقدّمين||Property & Provider Market'):lb('إدارة الأملاك والصيانة||Property & Maintenance');
+  return `<aside class="side">
+    <div class="brand"><span class="logo"><img src="/logo-mark.svg" alt=""></span>
+      <span class="brand-t">${lb('أملاكي||Amlaki')}<small>${title}</small></span></div>
+    <nav class="sections" aria-label="${lb('القائمة الرئيسية||Main navigation')}">
+      <div class="slabel">${market?lb('مساحة العمل||Workspace'):lb('التشغيل||Operations')}</div>
+      ${nav.slice(0,4).map(link).join('')}
+      ${nav.length>4?`<div class="sidediv"></div><div class="slabel">${lb('الإدارة||Management')}</div>
+        ${nav.slice(4).map((n,i)=>link(n,i+4)).join('')}`:''}
+      <button class="nbtn more-nav ${nav.slice(0,3).some(n=>n[0]===current)?'':'active'}" onclick="openWorkspaceMenu()" aria-haspopup="dialog">
+        <span class="ic">${ic('menu',20)}</span><span class="nt">${lb('المزيد||More')}</span></button>
+    </nav>
+    <button class="ucard" aria-haspopup="dialog" title="${lb('الحساب والإعدادات||Account & settings')}" onclick="openWorkspaceMenu()">
+      <span class="av">${esc(initials)}</span>
+      <span class="uinfo"><span class="nm">${esc(user.name)}</span><br><span class="rl">${esc(ROLES[user.role]||user.role)}</span></span>
+      ${ic('chev',16)}
+    </button>
+  </aside>
+  <dialog id="workspaceMenu" aria-labelledby="menuTitle">
+    <header><h2 id="menuTitle">${esc(user.name)}</h2>
+      <button autofocus aria-label="${lb('إغلاق||Close')}" onclick="this.closest('dialog').close()">×</button></header>
+    <nav class="menu-sections" aria-label="${lb('كل الأقسام||All sections')}">${nav.map(link).join('')}</nav>
+    <h3>${lb('الحساب والإعدادات||Account & settings')}</h3>
+    <div class="menu-options">
+      ${action('globe',lb('English||العربية'),'toggleLang()')}
+      ${action(dark?'sun':'moon',dark?lb('الوضع النهاري||Light mode'):lb('الوضع الليلي||Dark mode'),'toggleTheme()')}
+      ${!market?action('shield',lb('تغيير كلمة المرور||Change password'),'myPwForm()')+
+        action('sparkles',lb('مفتاح الذكاء الاصطناعي للإيصالات||Receipt AI key'),'myAiForm()'):''}
+      ${!market&&isAdmin()?action('bldg',lb('إدارة كل الأصول||Manage all assets'),"openSection('cmps')")+
+        action('box',lb('نسخة احتياطية الآن||Back up now'),'bkNow()'):''}
+      ${action('exit',lb('تسجيل الخروج||Sign out'),'logout()')}
+    </div>
+  </dialog>`;
+}
+function openWorkspaceMenu(){
+  const dialog=$('workspaceMenu');
+  dialog.onclick=e=>{if(e.target===dialog){
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  }};
+  dialog.showModal();
+  dialog.scrollTop=0;
+}
+function openSection(id){
+  if(isMarketRole()){MKT_TAB=id;render();}
+  else goTab(id);
+  window.scrollTo({top:0,behavior:'instant'});
+  const view=$('view');
+  if(view){view.tabIndex=-1;view.focus({preventScroll:true});}
+  document.querySelector('.sections .nbtn.active:not(.more-nav)')?.scrollIntoView({block:'nearest',behavior:'instant'});
+}
 function shell(){
   const uc=unreadCount();
-  const initials=(me.name||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('');
   const nav=navItems();
-  const groups=[nav.slice(0,4),nav.slice(4)];
   const act=activeCmp();
   const dm=domainNow();
   /* مبدّل الأصل — عنصر مدمج ودائم في الهيدر (بدل قوائم العقارات داخل الشاشة) */
@@ -3839,36 +3951,13 @@ function shell(){
       <span class="asw-tx"><b>${esc(cmpName(act))}</b><small>${dm.t}</small></span>${ic('chev',14)}</button>`;
   return `
   <div class="layout">
-    <aside class="side">
-      <div class="brand"><span class="logo"><img src="/logo-mark.svg" alt="أملاكي"></span>
-        <span class="brand-t">${lb('أملاكي||Amlaki')}<small>${lb('منصة إدارة الأملاك والصيانة والفواتير||Property, Maintenance & Billing')}</small></span>
-      </div>
-      <div class="sidediv"></div>
-      <div class="slabel">${lb('التشغيل||Operations')}</div>
-      ${groups[0].map(n=>`<button class="nbtn ${TAB===n[0]?'active':''}" title="${n[2]}" onclick="TAB='${n[0]}';render()"><span class="ic">${ic(n[1],20)}</span><span class="nt">${n[2]}</span></button>`).join('')}
-      ${groups[1].length?`<div class="sidediv"></div><div class="slabel">${lb('الإدارة||Management')}</div>
-      ${groups[1].map(n=>`<button class="nbtn ${TAB===n[0]?'active':''}" title="${n[2]}" onclick="TAB='${n[0]}';render()"><span class="ic">${ic(n[1],20)}</span><span class="nt">${n[2]}</span></button>`).join('')}`:''}
-      <div class="sidefoot">
-        <div class="ucard"><span class="av">${esc(initials)}</span>
-          <span class="uinfo"><span class="nm">${esc(me.name)}</span><br><span class="rl">${ROLES[me.role]}</span></span>
-        </div>
-        <div class="sideacts">
-          <button class="btn ghost sm" title="${lb('تغيير كلمة المرور||Change password')}" onclick="myPwForm()">${ic('shield',14)}</button>
-          <button class="btn ghost sm" title="${lb('مفتاح الذكاء الاصطناعي لقراءة الإيصالات||AI key for reading receipts')}" onclick="myAiForm()">AI</button>
-          ${isAdmin()?`<button class="btn ghost sm" title="${lb('نسخة احتياطية الآن||Backup now')}" onclick="bkNow()">${lb('نسخة||Backup')}</button>`:''}
-          <button class="btn ghost sm" title="${lb('الوضع الليلي||Night mode')}" onclick="toggleTheme()">${ic(document.documentElement.classList.contains('dark')?'sun':'moon',14)}</button>
-          <button class="btn ghost sm" title="${lb('اللغة||Language')}" onclick="toggleLang()">${db.lang==='ar'?'EN':'ع'}</button>
-          ${isAdmin()?`<button class="btn ghost sm" title="${lb('إدارة كل الأصول||Manage all assets')}" onclick="goTab('cmps')">${lb('الأصول||Assets')}</button>`:''}
-          <button class="btn ghost sm" title="${lb('خروج||Logout')}" onclick="logout()">${lb('خروج||Exit')}</button>
-        </div>
-      </div>
-    </aside>
+    ${workspaceNav(nav)}
     <div class="content">
       <div class="topbar">
-        <span class="ttl"><span class="pname">${lb('أملاكي||Amlaki')}</span>${(()=>{const c=nav.find(n=>n[0]===TAB);return c?c[2]:lb('الرئيسية||Dashboard')})()}</span>
+        <span class="ttl"><span class="pname">${lb('أملاكي||Amlaki')}</span>${(()=>{const c=nav.find(n=>n[0]===TAB);return c?c[2]:navDef(TAB)[1]})()}</span>
         <button class="topbar-search" onclick="openGlobalSearch()" title="${lb('بحث شامل (Ctrl + K)||Global Search (Ctrl + K)')}">
           ${ic('search',15)}
-          <span class="tbs-text">${lb('بحث في كل النظام...||Search all system...')}</span>
+          <span class="tbs-text">${lb('بحث في كل النظام...||Search workspace…')}</span>
           <kbd class="tbs-kbd">Ctrl K</kbd>
         </button>
         <span class="meta">
@@ -3880,7 +3969,7 @@ function shell(){
       </div>
       <div class="printhead">${lb('أملاكي||Amlaki')} — ${esc(cmpName(act))} — ${fmtD(todayISO())}</div>
       <main id="view"></main>
-      <footer>${lb('أملاكي||Amlaki')} v1.0 · Web+SQLite — ${lb('أملاك متعددة · فواتير · مصروفات ومداخيل · واتساب||Multi-property · Billing · Income & expenses · WhatsApp')}</footer>
+      <footer>${lb('أملاكي||Amlaki')} · ${lb('أملاك متعددة · فواتير · مصروفات ومداخيل · واتساب||Multi-property · Billing · Income & expenses · WhatsApp')}</footer>
     </div>
   </div>`;
 }
@@ -5147,11 +5236,29 @@ function pmSoonCard(pmSoon){
       ${isEng()?`<button class="btn sm" style="background:linear-gradient(135deg,#159957,#22c55e)" title="${lb('تسجيل إنجاز||Log done')}" onclick="pmDone('${p.id}')">${ic('check',14)}</button>`:''}
     </div>`;}).join('');
 }
-function kpi(ic,num,lbl,tab,warn,extra){
-  return `<div class="stat ${tab?'kpi':''} ${warn?'warn':''}" ${tab?`onclick="goTab('${tab}')"`:''} title="${lbl}">
-    <div class="khead"><span class="kico">${ic}</span>${extra||''}</div>
-    <div class="num">${num}</div><div class="lbl">${lbl}</div></div>`;
+function kpi(icon,num,label,tab,warn,filter=''){
+  const enabled=tabAllowed(tab);
+  return `<div class="stat ${enabled?'kpi':'read-only'} ${warn?'warn':''}" data-group="${tab}"
+    ${enabled?`onclick="openMetric('${tab}','${filter}')"`:''} title="${label}">
+    <div class="khead"><span class="kico">${icon}</span></div>
+    <div class="num">${num}</div><div class="lbl">${label}</div></div>`;
 }
+function openMetric(tab,filter){
+  if(tab==='wos'){
+    resetWOFilters();
+    if(isTech())FILT.woTech=me.id;
+    if(filter==='urgent'){FILT.woPreset='unclosed';FILT.woPrio='urgent';}
+    else if(filter)FILT.woPreset=filter;
+  }
+  if(tab==='inv')Object.assign(FILT,{inv:'',invCat:'all',invLowOnly:true});
+  if(tab==='assets')Object.assign(FILT,{assets:'',assetCat:'all',assetStatus:filter||'all',assetWarranty:'all'});
+  if(tab==='pm')Object.assign(FILT,{pmView:'plans',pmGroup:'time',pmDisc:'all',pmCritF:'all',pmBld:'all'});
+  openSection(tab);
+}
+document.addEventListener('click',event=>{
+  const menu=document.querySelector('.dash-actions[open]');
+  if(menu&&!menu.contains(event.target))menu.open=false;
+});
 /* متأخرة؟ وقتاً أو عدّاداً */
 function pmIsLate(p){ if(!pmActive(p)||!pmInWindow(p))return false; if(daysUntil(nextDueOf(p))+pmGrace(p)<=0)return true; const md=meterDueIn(p); return md!=null&&md<=0; }
 /* قفزة من تنبيه الداشبورد إلى السجل المصفّى مباشرة */
@@ -5175,7 +5282,7 @@ function moneyK(n){
 }
 function hubKpi(v,k,cls){return `<div class="pkpi ${cls||''}"><div class="v">${v}</div><div class="k">${k}</div></div>`;}
 function hubBar(label,val,max,color,onclick,valTxt){
-  const pct=max>0?Math.max(2,Math.round(val/max*100)):0;
+  const pct=max>0&&val>0?Math.max(2,Math.round(val/max*100)):0;
   return `<div class="hbar ${onclick?'click':''}" ${onclick?`onclick="${onclick}"`:''} title="${esc(label)}">
     <span>${esc(label)}</span><span class="hb"><i style="width:${pct}%;background:${color}"></i></span>
     <span class="hv">${valTxt!=null?valTxt:val}</span></div>`;
@@ -5318,7 +5425,11 @@ function hubFinance(){
       <span><span class="pt">${lb('المتتبع المالي||Financial Tracker')}</span>
       <span class="ps">${lb('الإيرادات · الفواتير · المصروفات||Income · invoices · expenses')}</span></span>
       <button class="btn ghost sm pgo" onclick="goTab('rep')">${lb('التقارير||Reports')}</button></div>
-    ${empty?`<div class="empty">${lb('لا توجد بيانات مالية بعد — أضف وحدات ومستأجرين وأوامر شغل||No financial data yet — add units, tenants and work orders')}</div>`:''}
+    ${empty?`<div class="finance-empty">${ic('wallet',32)}
+      <b>${lb('لا توجد بيانات مالية بعد||No financial data yet')}</b>
+      <p>${isRE?lb('تظهر هنا إيرادات الإيجار وتكاليف الصيانة والمشتريات عند تسجيلها.||Rent, maintenance costs and purchases will appear here as you record them.'):
+        lb('تظهر هنا تكاليف الصيانة والمشتريات عند تسجيلها.||Maintenance costs and purchases will appear here as you record them.')}</p>
+    </div>`:`
     <div class="pkpis">
       ${hubKpi(moneyK(income)+' <small>'+lb('ر.س||SAR')+'</small>',isRE?lb('الإيرادات (سنوي)||Income (year)'):lb('إيرادات تشغيلية||Operating income'))}
       ${hubKpi(moneyK(totalExp)+' <small>'+lb('ر.س||SAR')+'</small>',lb('إجمالي المصروفات||Total expenses'),totalExp?'warn':'')}
@@ -5329,18 +5440,19 @@ function hubFinance(){
       <span>${isRE ? lb('صافي الدخل المتوقع (سنوي)||Expected net income (year)') : lb('إجمالي تكلفة التشغيل (سنوي)||Total cost of ownership (year)')}</span>
       <span class="nv">${isRE ? ((net >= 0 ? '+' : '-') + money(Math.abs(net))) : ('-' + money(totalExp))}</span>
     </div>
-    ${empty?'':`<div class="psub">${isRE?lb('الإيراد الشهري مقابل المصروفات — 6 أشهر||Monthly income vs expenses — 6 months'):lb('المصروفات الشهرية — 6 أشهر||Monthly expenses — 6 months')}</div>
+    <div class="psub">${isRE?lb('الإيراد الشهري مقابل المصروفات — 6 أشهر||Monthly income vs expenses — 6 months'):lb('المصروفات الشهرية — 6 أشهر||Monthly expenses — 6 months')}</div>
     <div class="fchart">${months.map(m=>`<div class="fcol" title="${mName(m)} — ${lb('إيراد||Income')}: ${money(incM[m])} · ${lb('مصروف||Expense')}: ${money(expM[m])}">
       <span class="fbars">${isRE?`<i class="inc" style="height:${Math.round(incM[m]/maxM*100)}%"></i>`:''}<i class="exp" style="height:${Math.round(expM[m]/maxM*100)}%"></i></span>
       <span class="fl">${mName(m)}</span></div>`).join('')}</div>
     <div class="legend" style="flex-direction:row;gap:14px">
       ${isRE?`<span class="li" style="justify-content:flex-start;gap:6px;padding:0"><span class="dot" style="background:#22c55e"></span>${lb('إيرادات||Income')}</span>`:''}
-      <span class="li" style="justify-content:flex-start;gap:6px;padding:0"><span class="dot" style="background:#dc2626"></span>${lb('مصروفات||Expenses')}</span></div>`}
+      <span class="li" style="justify-content:flex-start;gap:6px;padding:0"><span class="dot" style="background:#dc2626"></span>${lb('مصروفات||Expenses')}</span></div>
+    <details class="finance-breakdown"><summary>${lb('تفاصيل الإيرادات والمصروفات||Income and expense details')}</summary>
     <div class="tbl-wrap" style="margin-top:2px"><table>
       <tr><th>${lb('البند||Item')}</th><th>${lb('المبلغ||Amount')}</th></tr>
       ${rows.map(r=>`<tr><td>${r[0]}</td><td style="font-weight:800;${r[2]==='ok'?'color:var(--green)':''}">${money(r[1])}</td></tr>`).join('')}
       <tr><td><b>${lb('إجمالي المصروفات||Total expenses')}</b></td><td><b style="color:var(--red)">${money(totalExp)}</b></td></tr>
-    </table></div>
+    </table></div></details>`}
     <div class="pillar-foot">
       <button class="btn ghost sm" onclick="goTab('proc')">${lb('المشتريات والفواتير||Procurement & invoices')}</button>
       <button class="btn ghost sm" onclick="goTab('rep')">${lb('تقارير المصروفات||Expense reports')}</button>
@@ -5525,7 +5637,7 @@ function hubOnboarding(){
 }
 /* الأركان تتغيّر حسب نوع الأصل — والصلاحيات تحدد ما يظهر لكل دور */
 function vHub(){
-  const dom=domainOf(),dm=domainMeta(dom);
+  const dom=domainOf();
   const cards=[];
   if(isTech()){
     cards.push(hubMaintenanceCard());
@@ -5538,12 +5650,7 @@ function vHub(){
     if(isEng()||me.role==='sitemgr')cards.push(hubFinance());
   }
   const empty=cmpIsEmpty(activeCmp());
-  return `<div class="hub-head">
-    <span><span class="dom-chip" style="background:${dm.col}">${ic(dm.ic,13)} ${dm.t}</span>
-      <b>${lb('منصة أملاكي||Amlaki Platform')}</b>
-      <span class="muted">${dm.s} · ${lb('الصيانة والمقاولون||Maintenance & contractors')}${(isEng()||me.role==='sitemgr')?' · '+lb('المتتبع المالي||Financial tracker'):''}</span></span>
-    <span class="hub-badge">${lb('لوحة إدارة الأملاك||Property management dashboard')}</span></div>
-  ${empty?hubOnboarding():''}
+  return `  ${empty?hubOnboarding():''}
   <div class="hub">${cards.join('')}</div>`;
 }
 /* تقرير فصل الحسابات القديمة (يظهر للمدير مرة واحدة بعد الترحيل) */
@@ -5620,29 +5727,36 @@ function vDash(){
   const showAll=!!window._alx;
   const visA=showAll?alerts:alerts.slice(0,8);
 
-  const qa=[];
-  if(!isViewer())qa.push(`<button class="btn" onclick="woForm()">＋ ${lb('بلاغ عطل جديد||New Fault Report')}</button>`);
-  if(isEng())qa.push(`<button class="btn ghost" onclick="runScheduler()"> ${lb('تشغيل الجدولة||Run Scheduler')}</button>`);
-  if(canInv())qa.push(`<button class="btn ghost" onclick="TAB='inv';render();moveForm('in')"> ${lb('وارد مخزون||Stock In')}</button>`);
-  if(canProc())qa.push(`<button class="btn ghost" onclick="TAB='proc';FILT.procTab='pr';render();prForm()"> ${lb('طلب شراء||New PR')}</button>`);
-  if(isEng())qa.push(`<button class="btn ghost" onclick="copyPortal()"> ${lb('رابط بوابة المستأجرين||Tenant Portal Link')}</button>`);
-  if(isEng()&&!db.seeded&&!db.assets.length&&!db.wos.length)qa.push(`<button class="btn ghost" onclick="loadDemo()"> ${lb('بيانات تجريبية||Demo Data')}</button>`);
-
-
-
+  const actions=[];
+  const action=(icon,title,handler)=>actions.push(`<button class="btn ghost" onclick="this.closest('details').open=false;${handler}">${ic(icon)}${lb(title)}</button>`);
+  if(isEng())action('cal','تشغيل الجدولة||Run scheduler','runScheduler()');
+  if(canInv())action('box','وارد مخزون||Receive stock',"TAB='inv';render();moveForm('in')");
+  if(canProc())action('cart','طلب شراء||New purchase request',"TAB='proc';FILT.procTab='pr';render();prForm()");
+  if(isEng())action('homes','رابط بوابة المستأجرين||Copy tenant portal link','copyPortal()');
+  if(isEng()&&!db.seeded&&!db.assets.length&&!db.wos.length)action('layers','بيانات تجريبية||Demo data','loadDemo()');
+  const heading=`<div class="dash-heading">
+    <h1>${lb('نظرة عامة||Overview')}</h1>
+    <div class="qa">
+      ${!isViewer()?`<button class="btn" onclick="woForm()">${ic('plus')}${lb('بلاغ عطل جديد||New fault report')}</button>`:''}
+      ${actions.length?`<details class="dash-actions">
+        <summary>${lb('إجراءات أخرى||More actions')}${ic('chev',16)}</summary>
+        <div>${actions.join('')}</div>
+      </details>`:''}
+    </div>
+  </div>`;
   const alertsCard=`<div class="card ${isTech()?'dg-6':'dg-7'}"><h2> ${lb('يحتاج انتباهك (اضغط للمعالجة)||Needs Attention (click to act)')}</h2>
     ${alerts.length?visA.map(a=>{const gi=alerts.indexOf(a);return `<div class="alert-li alrow" onclick="goAlert(${gi})">${a.ic} ${a.h}</div>`;}).join('')
       +(alerts.length>8?`<div style="text-align:center;margin-top:8px"><button class="btn ghost sm" onclick="window._alx=${showAll?'false':'true'};paintTab()">${showAll?lb('عرض أقل||Show less'):lb('عرض الكل||Show all')+' ('+alerts.length+')'}</button></div>`:'')
       :`<div class="empty"> ${lb('كل شيء تحت السيطرة||All clear')}</div>`}</div>`;
 
   const stats=`
-    ${kpi(ic('file',19),openN,lb('بلاغات مفتوحة||Open Reports'),'wos')}
-    ${kpi(ic('alert',19),urgN,lb('طوارئ غير مغلقة||Open Urgent'),'wos',urgN>0)}
-    ${kpi(ic('clock',19),odN,lb('متجاوزة الاستحقاق||Overdue'),'wos',odN>0)}
+    ${kpi(ic('file',19),openN,lb('بلاغات مفتوحة||Open reports'),'wos',false,'unclosed')}
+    ${kpi(ic('alert',19),urgN,lb('بلاغات طارئة مفتوحة||Urgent reports'),'wos',urgN>0,'urgent')}
+    ${kpi(ic('clock',19),odN,lb('متجاوزة الاستحقاق||Overdue'),'wos',odN>0,'overdue')}
     ${kpi(ic('clock',19),closedW.length?(mttrH>=10?Math.round(mttrH):mttrH.toFixed(1))+' '+lb('ساعة||h'):'—',lb('متوسط زمن الإصلاح MTTR||Avg Repair Time'),'wos')}
     ${isTech()?'':kpi(ic('cal',19),pmLateN,lb('صيانة دورية متأخرة||Overdue PM'),'pm',pmLateN>0)}
-    ${isTech()?'':kpi(ic('check',19),pmComp+'%',lb('التزام الصيانة الدورية||PM Compliance'),'pm',pmComp<80)}
-    ${kpi(ic('gear',19),down.length,lb('أصول متوقفة||Assets Down'),'assets',down.length>0)}
+    ${isTech()?'':kpi(ic('check',19),pmAll.length?pmComp+'%':'—',lb('التزام الصيانة الدورية||PM compliance'),'pm',pmComp<80)}
+    ${kpi(ic('gear',19),down.length,lb('أصول متوقفة||Assets down'),'assets',down.length>0,'down')}
     ${kpi(ic('box',19),low.length,lb('أصناف تحت الحد||Low Stock'),'inv',low.length>0)}
     ${isTech()||!hasDt?'':kpi(ic('check',19),(rel.avail*100).toFixed(1)+'%',lb('توافرية الأصول (90 يوم)||Asset Availability (90d)'),'assets',rel.avail<0.95)}
     ${isTech()||!hasDt?'':kpi(ic('clock',19),relTxt(rel.mtbfH),lb('متوسط الوقت بين الأعطال MTBF||Mean Time Between Failures'),'assets')}`;
@@ -5654,8 +5768,8 @@ function vDash(){
   const pwBanner=(!isAdmin()&&((me&&me.defaultPw)||AUTH.mustChange))?`<div class="card" style="border:1.5px solid var(--red)"><b>${lb('حسابك يستخدم كلمة المرور الافتراضية — غيّرها الآن لحماية النظام||Your account uses the default password — change it now to secure the system')}</b> <button class="btn sm" onclick="myPwForm()">${lb('تغيير كلمة المرور||Change password')}</button></div>`:'';
 
   if(isTech()){
-    return `${statsWrap(stats)}
-    ${pwBanner}${timerBanner()}${splitReportCard()}<div class="qa">${qa.join('')}</div>
+    return `${heading}${statsWrap(stats)}
+    ${pwBanner}${timerBanner()}${splitReportCard()}
     ${vHub()}
     <div class="dash-grid">
       <div class="card dg-6"><h2> ${lb('مهامي المفتوحة||My Open Tasks')}</h2>
@@ -5663,8 +5777,8 @@ function vDash(){
       ${alertsCard}
     </div>`;
   }
-  return `${statsWrap(stats)}
-  ${pwBanner}${timerBanner()}${splitReportCard()}<div class="qa">${qa.join('')}</div>
+  return `${heading}${statsWrap(stats)}
+  ${pwBanner}${timerBanner()}${splitReportCard()}
   ${vHub()}
   <div class="dash-grid">
     ${alertsCard}
@@ -6400,25 +6514,28 @@ document.addEventListener('keydown',e=>{
       }
     }
   }
-  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){
+  if($('workspaceMenu')?.open)return;
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && document.querySelector('.topbar-search')){
     e.preventDefault();
     openGlobalSearch();
     return;
   }
   if(e.key==='Escape'){
+    const actions=document.querySelector('.dash-actions[open]');
+    if(actions&&!$('gsOverlay')&&!$('mbg')){actions.open=false;actions.querySelector('summary').focus();return;}
     if($('gsOverlay')){ closeGlobalSearch(); return; }
     if(document.querySelector('#mbg .modal.sticky'))return;
     closeModal();
     return;
   }
-  if(e.key === '/' && !['INPUT','TEXTAREA','SELECT'].includes(((document.activeElement||{}).tagName||'')) && !$('gsOverlay')){
+  if(e.key === '/' && document.querySelector('.topbar-search') && !['INPUT','TEXTAREA','SELECT'].includes(((document.activeElement||{}).tagName||'')) && !$('gsOverlay')){
     e.preventDefault();
     openGlobalSearch();
     return;
   }
   /* التنقل بين عناصر القائمة بأسهم الكيبورد (يعمل عندما يكون التركيز على أحد الأزرار فقط — لا يسرق الأسهم من الحقول) */
   if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'&&e.key!=='Home'&&e.key!=='End')return;
-  const btns=[...document.querySelectorAll('.side .nbtn')];
+  const btns=[...document.querySelectorAll('.side .nbtn')].filter(b=>b.offsetWidth);
   if(!btns.length)return;
   const i=btns.indexOf(document.activeElement);
   if(i<0)return;
@@ -7430,7 +7547,8 @@ function vWOs(){
 
   // 1. Presets (Saved Views)
   const preset = FILT.woPreset || 'all';
-  if(preset === 'mine') list = list.filter(w => (w.assigneeId === me.id || (w.teamId && myTIds.includes(w.teamId))) && w.status !== 'closed');
+  if(preset === 'unclosed') list = list.filter(w => w.status !== 'closed');
+  else if(preset === 'mine') list = list.filter(w => (w.assigneeId === me.id || (w.teamId && myTIds.includes(w.teamId))) && w.status !== 'closed');
   else if(preset === 'urgent') list = list.filter(w => w.status !== 'closed' && (w.priority === 'urgent' || w.priority === 'high'));
   else if(preset === 'overdue') list = list.filter(w => w.status !== 'closed' && w.dueDate && daysUntil(w.dueDate) < 0);
   else if(preset === 'parts') list = list.filter(w => w.status !== 'closed' && w.partsReady === false);
@@ -7476,7 +7594,7 @@ function vWOs(){
   list = list.slice().sort((a,b)=>(a.status==='closed')-(b.status==='closed'));
 
   const ix=w=>db.wos.indexOf(w);
-  const portalBadge=` <span class="badge b-open" title="${lb('من بوابة المستأجرين||From tenant portal')}">بوابة</span>`;
+  const portalBadge=` <span class="badge b-open" title="${lb('من بوابة المستأجرين||From tenant portal')}">${lb('بوابة||Portal')}</span>`;
   const techBadge=` <span class="badge b-ok" title="${lb('سجّله فني من الجوال||Logged by a technician on mobile')}">${lb('فني||Tech')}</span>`;
 
   // Preset Counts for Saved Views
@@ -7488,42 +7606,48 @@ function vWOs(){
   const cDeferred = rawList.filter(w => w.status === 'wait' && !!w.deferReason).length;
   const cReview = rawList.filter(w => w.status === 'closed' && w.review === 'pending').length;
 
-  const pChip = (k, lbl, count) => `<button class="wo-preset-chip ${preset===k?'on':''}" onclick="FILT.woPreset='${k}';paintTab()">${lbl}${count != null ? ` <span class="pbadge">${count}</span>`:''}</button>`;
+  const pChip = (k, lbl, count) => `<button aria-pressed="${preset===k}" class="wo-preset-chip ${preset===k?'on':''}" onclick="FILT.woPreset='${k}';paintTab()">${lbl}${count != null ? ` <span class="pbadge">${count}</span>`:''}</button>`;
 
-  const statusChip = k => `<button class="chip ${(FILT.woStatus||'all')===k?'on':''}" onclick="FILT.woStatus='${k}';paintTab()">${
+  const statusChip = k => `<button aria-pressed="${(FILT.woStatus||'all')===k}" class="chip ${(FILT.woStatus||'all')===k?'on':''}" onclick="FILT.woStatus='${k}';paintTab()">${
     {all:lb('الكل||All'),planned:WSTAT.planned[0],open:WSTAT.open[0],inprog:WSTAT.inprog[0],wait:WSTAT.wait[0],closed:WSTAT.closed[0]}[k]}</button>`;
 
   const techs = db.users.filter(u => u.role === 'tech' && (u.cmpIds||[]).includes(act));
   const blds = db.buildings.filter(b => b.compoundId === act);
   const teamsList = (db.teams || []).filter(t => !t.compoundId || t.compoundId === act);
 
-  const hasActiveFilters = !!(FILT.wos || (FILT.woStatus && FILT.woStatus !== 'all') || (FILT.woPrio && FILT.woPrio !== 'all') || (FILT.woTech && FILT.woTech !== 'all') || (FILT.woTeam && FILT.woTeam !== 'all') || (FILT.woBld && FILT.woBld !== 'all') || (FILT.woPreset && FILT.woPreset !== 'all'));
+  const filterCount=[FILT.woStatus,FILT.woPrio,FILT.woTech,FILT.woTeam,FILT.woBld].filter(v=>v&&v!=='all').length;
+  const hasActiveFilters=!!(FILT.wos||filterCount||preset!=='all');
 
-  return `<div class="toolbar">${isViewer()?'':`<button class="btn" onclick="woForm()">＋ ${lb('بلاغ عطل جديد||New Fault Report')}</button>`}
-    ${isAdmin()?`<button class="btn ghost" onclick="settingsModal()">⚙ ${db.woPhotoReq?lb('صور الإغلاق: مطلوبة||Close photos: required'):lb('صور الإغلاق: اختيارية||Close photos: optional')}</button>`:''}
-    <button class="btn ghost" onclick="window.print()"> ${lb('طباعة||Print')}</button></div>
+  return `<div class="toolbar wo-tools">${isViewer()?'':`<button class="btn" onclick="woForm()">${ic('plus')}${lb('بلاغ عطل جديد||New Fault Report')}</button>`}
+    ${isAdmin()?`<button class="btn ghost" title="${lb('إعدادات صور الإغلاق||Close photo settings')}" onclick="settingsModal()">${ic('gear')}<span>${db.woPhotoReq?lb('صور الإغلاق: مطلوبة||Close photos: required'):lb('صور الإغلاق: اختيارية||Close photos: optional')}</span></button>`:''}
+    <button class="btn ghost" title="${lb('طباعة||Print')}" onclick="window.print()">${ic('print')}<span>${lb('طباعة||Print')}</span></button></div>
 
   <div class="wo-filter-container">
     <!-- Saved Views / Presets Bar -->
-    <div class="wo-presets-bar">
-      ${pChip('all', lb('📋 الكل||All'), rawList.length)}
-      ${pChip('mine', lb('👤 مهامي وفريقي||My & Team Tasks'), cMine)}
-      ${pChip('urgent', lb('🚨 عاجل/مرتفع||Urgent/High'), cUrgent)}
-      ${pChip('overdue', lb('⏰ متأخرة||Overdue'), cOverdue)}
-      ${cWarranty ? pChip('warranty', lb('🛡️ تحت الضمان||Under Warranty'), cWarranty) : ''}
-      ${cParts ? pChip('parts', lb('📦 نقص قطع||Parts Shortage'), cParts) : ''}
-      ${cDeferred ? pChip('deferred', lb('⏸️ مؤجلة||Deferred'), cDeferred) : ''}
-      ${cReview ? pChip('review', lb('📝 بانتظار المراجعة||Review'), cReview) : ''}
+    <div class="wo-presets-bar" role="group" aria-label="${lb('عروض أوامر الشغل||Work order views')}">
+      ${pChip('all', lb('الكل||All'), rawList.length)}
+      ${pChip('unclosed',lb('غير مغلقة||Not closed'),rawList.filter(w=>w.status!=='closed').length)}
+      ${pChip('mine', lb('مهامي وفريقي||My & Team Tasks'), cMine)}
+      ${pChip('urgent', lb('عاجل/مرتفع||Urgent/High'), cUrgent)}
+      ${pChip('overdue', lb('متأخرة||Overdue'), cOverdue)}
+      ${cWarranty ? pChip('warranty', lb('تحت الضمان||Under Warranty'), cWarranty) : ''}
+      ${cParts ? pChip('parts', lb('نقص قطع||Parts Shortage'), cParts) : ''}
+      ${cDeferred ? pChip('deferred', lb('مؤجلة||Deferred'), cDeferred) : ''}
+      ${cReview ? pChip('review', lb('بانتظار المراجعة||Review'), cReview) : ''}
     </div>
 
+    <button type="button" class="wo-more-filters" aria-expanded="${!!FILT.woExpanded}" aria-controls="woStatusFilters woFacets"
+      onclick="FILT.woExpanded=!FILT.woExpanded;this.setAttribute('aria-expanded',String(FILT.woExpanded))">
+      ${ic('filter',16)} ${lb('الفلاتر||Filters')}${filterCount?' ('+filterCount+')':''}${ic('chev',16)}
+    </button>
     <!-- Status Chips Row -->
-    <div class="chips" style="margin-bottom:0">
+    <div id="woStatusFilters" class="chips" style="margin-bottom:0">
       ${statusChip('all')}${statusChip('planned')}${statusChip('open')}${statusChip('inprog')}${statusChip('wait')}${statusChip('closed')}
     </div>
 
     <!-- Facets & Search Bar Row -->
-    <div class="wo-facets-row">
-      <input class="searchbar" placeholder="${lb('🔍 ابحث بالرقم أو البلاغ أو الأصل أو الموقع أو الفني أو الفريق...||Search by no, report, asset, location, tech, team...')}" value="${esc(FILT.wos)}" oninput="FILT.wos=this.value;paintTab();sbFocus()">
+    <div id="woFacets" class="wo-facets-row">
+      <input class="searchbar" type="search" aria-label="${lb('بحث في أوامر الشغل||Search work orders')}" placeholder="${lb('بحث في البلاغات…||Search reports…')}" value="${esc(FILT.wos)}" oninput="FILT.wos=this.value;paintTab();sbFocus()">
 
       <select class="wo-facet-select" onchange="FILT.woPrio=this.value;paintTab()" title="${lb('تصفية حسب الأولوية||Filter by priority')}">
         <option value="all">${lb('كل الأولويات||All Priorities')}</option>
@@ -7547,51 +7671,55 @@ function vWOs(){
       </select>`:''}
 
       ${hasActiveFilters?`<button class="wo-reset-btn" onclick="resetWOFilters();paintTab()" title="${lb('إعادة ضبط كافة الفلاتر||Reset all filters')}">
-        ✕ ${lb('إعادة ضبط||Reset Filters')}
+        ✕ <span>${lb('إعادة ضبط||Reset filters')}</span>
       </button>`:''}
     </div>
   </div>
 
-  <div class="card"><h2>${lb('أوامر الشغل||Work Orders')} — ${list.length} ${lb('نتيجة||results')} ${hasActiveFilters?`<small style="font-size:12px;font-weight:600;color:var(--muted)">(${lb('مصفاة من أصل||filtered from')} ${rawList.length})</small>`:''}</h2><div class="tbl-wrap"><table>
+  <div class="card wo-results"><h2>${lb('أوامر الشغل||Work Orders')} — ${list.length} ${lb('نتيجة||results')} ${hasActiveFilters?`<small style="font-size:12px;font-weight:600;color:var(--muted)">(${lb('مصفاة من أصل||filtered from')} ${rawList.length})</small>`:''}</h2>${!list.length?`<div class="empty wo-empty" role="status">
+    ${hasActiveFilters?`<p>${lb('لا توجد نتائج تطابق الفلاتر المحددة.||No work orders match these filters.')}</p>
+      <button class="btn ghost" onclick="resetWOFilters();paintTab()">${lb('إعادة ضبط الفلاتر||Reset filters')}</button>`:
+      lb('لا توجد أوامر شغل حتى الآن.||No work orders yet.')}
+  </div>`:`<div class="tbl-wrap"><table>
   <tr><th>${lb('الرقم||No.')}</th><th>${lb('البلاغ||Report')}</th><th>${lb('الأصل/الموقع||Asset/Loc')}</th><th>${lb('الأولوية||Priority')}</th><th>${lb('الحالة||Status')}</th><th>${lb('الفريق / الفني||Team / Tech')}</th><th>${lb('واتساب||WhatsApp')}</th><th>${lb('فُتح||Opened')}</th><th>${lb('أُغلق||Closed')}</th><th></th></tr>
-  ${list.length?list.map(w=>{
+  ${list.map(w=>{
     const od=w.status!=='closed'&&w.dueDate&&daysUntil(w.dueDate)<0;
     const isOpen=w.status!=='closed';
     const isMine=isTech()?(w.assigneeId===me.id || (w.teamId && myTIds.includes(w.teamId))):true;
     let acts=`<button class="btn sm ghost" title="${lb('عرض التفاصيل||View details')}" onclick="woView(${ix(w)})">${ic('view',13)}</button>`;
     if(w.status==='closed'||(w.photos&&w.photos.length)||w.sig||(w.checklist&&w.checklist.length)){
-      acts+=`<button class="btn sm" style="background:linear-gradient(135deg,#2f55f5,#0284c7);color:#fff" title="${lb('شهادة إثبات العمل والامتثال||Proof of Work Certificate')}" onclick="woEvidenceModal(${ix(w)})">🛡️ ${lb('إثبات||Evidence')}</button>`;
+      acts+=`<button class="btn sm" style="background:linear-gradient(135deg,#2f55f5,#0284c7);color:#fff" title="${lb('شهادة إثبات العمل والامتثال||Proof of Work Certificate')}" onclick="woEvidenceModal(${ix(w)})">${lb('إثبات||Evidence')}</button>`;
     }
     if(w.status==='planned'&&canAppr()){
       acts+=`<button class="btn sm" style="background:linear-gradient(135deg,#159957,#22c55e)" onclick="woApprove(${ix(w)})">${lb('اعتماد||Approve')}</button>`;
       acts+=`<button class="btn sm ghost" onclick="woDismiss(${ix(w)})">${lb('رفض||Dismiss')}</button>`;
     }
     if(isOpen&&w.status!=='planned'&&(isMine||isEng())){
-      if(w.status==='open')acts+=`<button class="btn sm" onclick="woSet(${ix(w)},'inprog')">${ic('play',13)}</button>`;
+      if(w.status==='open')acts+=`<button class="btn sm" title="${lb('بدء العمل||Start work')}" onclick="woSet(${ix(w)},'inprog')">${ic('play',13)}</button>`;
       acts+=`<button class="btn sm ghost" title="${lb('تأجيل بسبب||Defer with reason')}" onclick="woDefer(${ix(w)})">${ic('clock',13)}</button>`;
       acts+=`<button class="btn sm" style="background:linear-gradient(135deg,#159957,#22c55e)" onclick="woCloseForm(${ix(w)})"> ${lb('إغلاق||Close')}</button>`;
     }
     if(w.status==='closed'&&w.review==='pending'&&canAppr())
       acts+=`<button class="btn sm" title="${lb('اعتماد المراجعة||Approve review')}" onclick="woReview(${ix(w)})">${ic('check',13)} ${lb('مراجعة||Review')}</button>`;
-    if(isEng()){acts+=`<button class="btn sm ghost" onclick="woForm('${ix(w)}')">${ic('edit',13)}</button>
-      <button class="btn sm danger" onclick="woDel(${ix(w)})">${ic('del',13)}</button>`;}
+    if(isEng()){acts+=`<button class="btn sm ghost" title="${lb('تعديل||Edit')}" onclick="woForm('${ix(w)}')">${ic('edit',13)}</button>
+      <button class="btn sm danger" title="${lb('حذف||Delete')}" onclick="woDel(${ix(w)})">${ic('del',13)}</button>`;}
     const wa=(w.status!=='closed')?`<button class="btn sm ghost" title="${lb('إرسال واتساب||Send WhatsApp')}" onclick="waBtn(${ix(w)})">${ic('chat',13)}</button>`:'';
-    const tmCol = w.teamName ? `<span class="badge" style="background:${teamColor(w.teamId)}20;color:${teamColor(w.teamId)};border:1px solid ${teamColor(w.teamId)}40;font-size:11px">👥 ${esc(w.teamName)}</span><br>` : '';
+    const tmCol = w.teamName ? `<span class="badge" style="background:${teamColor(w.teamId)}20;color:${teamColor(w.teamId)};border:1px solid ${teamColor(w.teamId)}40;font-size:11px">${esc(w.teamName)}</span><br>` : '';
     const techCol = w.assigneeName ? `<b>${highlightSearchText(w.assigneeName, FILT.wos)}</b>` : `<span class="badge b-wait">${lb('بانتظار الاستلام||Unassigned')}</span>`;
-    const claimBtn = (!w.assigneeId && w.status!=='closed' && (isTech()||isEng())) ? `<br><button class="btn sm" style="background:#2f55f5;color:#fff;margin-top:4px" onclick="woClaim(${ix(w)})" title="${lb('استلام أمر الشغل وتكليفي به||Claim and self-assign')}">✋ ${lb('استلام||Claim')}</button>` : '';
+    const claimBtn = (!w.assigneeId && w.status!=='closed' && (isTech()||isEng())) ? `<br><button class="btn sm" style="background:#2f55f5;color:#fff;margin-top:4px" onclick="woClaim(${ix(w)})" title="${lb('استلام أمر الشغل وتكليفي به||Claim and self-assign')}">${lb('استلام||Claim')}</button>` : '';
     const wClaimBadge = (w.isWarrantyClaim || (w.assetId && (()=>{const a=db.assets.find(x=>x.id===w.assetId);return a&&isAssetUnderWarranty(a);})()))
-      ? ` <span class="warranty-badge active" style="font-size:10px;padding:2px 6px;cursor:pointer" onclick="event.stopPropagation();warrantyClaimLetterModal(${ix(w)})" title="${lb('مطالبة ضمان — اضغط لإصدار الإشعار||Warranty Claim — click for notice')}">🛡️ ${lb('ضمان||Warranty')}</span>`
+      ? ` <span class="warranty-badge active" style="font-size:10px;padding:2px 6px;cursor:pointer" onclick="event.stopPropagation();warrantyClaimLetterModal(${ix(w)})" title="${lb('مطالبة ضمان — اضغط لإصدار الإشعار||Warranty Claim — click for notice')}">${lb('ضمان||Warranty')}</span>`
       : '';
 
-    return `<tr class="${od?'overdue':''}"><td><span class="idno">${highlightSearchText(w.no, FILT.wos)}</span>${wClaimBadge}${w.type==='pm'?' <span class="badge b-maint">PM</span>':''}${w.status==='planned'?` <span class="badge b-open">${lb('مخطّط||Planned')}</span>`:''}${w.auto?` <span class="badge b-wait" title="${lb('أُنشئ تلقائياً||Auto-generated')}">${lb('تلقائي||Auto')}</span>`:''}${w.partsReady===false?` <span class="badge b-urgent" title="${lb('قطع غير متوفرة||Parts not ready')}">${lb('نقص قطع||Parts')}</span>`:''}${(w.status==='wait'&&w.deferReason)?` <span class="badge b-maint" title="${esc(w.deferReason)}">${lb('مؤجّل||Deferred')}</span>`:''}${(w.status==='closed'&&w.review==='pending')?` <span class="badge b-wait">${lb('بانتظار المراجعة||Review')}</span>`:''}${w.source==='portal'?portalBadge:''}${w.source==='tech'?techBadge:''}${w.source==='corrective'?` <span class="badge b-down">${lb('تصحيحي||Corrective')}</span>`:''}${w.projectId?' <span class="badge b-open">مشروع</span>':''}${w.unitCode?' <span class="badge b-ok">وحدة</span>':''}</td>
+    return `<tr class="${od?'overdue':''}"><td><span class="idno">${highlightSearchText(w.no, FILT.wos)}</span>${wClaimBadge}${w.type==='pm'?' <span class="badge b-maint">PM</span>':''}${w.auto?` <span class="badge b-wait" title="${lb('أُنشئ تلقائياً||Auto-generated')}">${lb('تلقائي||Auto')}</span>`:''}${w.partsReady===false?` <span class="badge b-urgent" title="${lb('قطع غير متوفرة||Parts not ready')}">${lb('نقص قطع||Parts')}</span>`:''}${(w.status==='wait'&&w.deferReason)?` <span class="badge b-maint" title="${esc(w.deferReason)}">${lb('مؤجّل||Deferred')}</span>`:''}${(w.status==='closed'&&w.review==='pending')?` <span class="badge b-wait">${lb('بانتظار المراجعة||Review')}</span>`:''}${w.source==='portal'?portalBadge:''}${w.source==='tech'?techBadge:''}${w.source==='corrective'?` <span class="badge b-down">${lb('تصحيحي||Corrective')}</span>`:''}${w.projectId?` <span class="badge b-open">${lb('مشروع||Project')}</span>`:''}${w.unitCode?` <span class="badge b-ok">${lb('وحدة||Unit')}</span>`:''}</td>
     <td><b>${highlightSearchText(w.title, FILT.wos)}</b><br><span class="muted">${highlightSearchText((w.desc||'').slice(0,55), FILT.wos)}</span></td>
     <td>${highlightSearchText(w.assetLabel||w.assetName||'—', FILT.wos)}<br><span class="muted">${esc([(w.assetLabel?'':w.bname),w.unitCode,w.tenantName].filter(Boolean).join(' · ')||'')}</span></td>
     <td><span class="badge b-${w.priority}">${PRIO[w.priority]}</span></td>
     <td><span class="badge ${WSTAT[w.status][1]}">${WSTAT[w.status][0]}</span></td>
-    <td>${tmCol}${techCol}${claimBtn}</td><td>${wa}</td><td>${fmtDT(w.createdAt)}</td>
-    <td>${w.closedAt?`${fmtDT(w.closedAt)}<br><span class="muted">${durTxt(w.closedAt,w.startedAt||w.createdAt)}</span>`:'—'}</td>
-    <td nowrap>${acts}</td></tr>`}).join(''):`<tr><td colspan="10"><div class="empty">${hasActiveFilters?lb('لا نتائج تطابق الفلاتر المحددة — اضغط «إعادة ضبط»||No results match active filters — click Reset'):lb('لا بلاغات||Nothing here')}</div></td></tr>`}
-  </table></div></div>`;
+    <td>${tmCol}${techCol}${claimBtn}</td><td>${wa}</td><td data-label="${lb('فُتح||Opened')}">${fmtDT(w.createdAt)}</td>
+    <td data-label="${lb('أُغلق||Closed')}" class="${w.closedAt?'':'no-close-date'}">${w.closedAt?`${fmtDT(w.closedAt)}<br><span class="muted">${durTxt(w.closedAt,w.startedAt||w.createdAt)}</span>`:'—'}</td>
+    <td nowrap>${acts}</td></tr>` }).join('')}
+  </table></div>`}</div>`;
 }
 function woForm(idx,presetAsset,presetTeam){
   const w=(idx!=null&&idx!==''&&db.wos[idx])?db.wos[idx]:{};
@@ -11239,27 +11367,11 @@ function marketShell(){
     <div style="text-align:center;margin-top:14px"><button class="btn ghost sm" onclick="logout()">${lb('خروج||Logout')}</button></div>`}
     </div></div>`;
   const nav=marketNav();
-  const initials=(MKT.user&&MKT.user.name||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('');
   const cur=nav.find(n=>n[0]===MKT_TAB)||nav[0];
   const roleBadge = isProvider() && MKT.profile && MKT.profile.status==='pending'
     ? `<span class="badge b-wait">${lb('بانتظار الاعتماد||Pending approval')}</span>` : '';
   return `<div class="layout">
-    <aside class="side">
-      <div class="brand"><span class="logo"><img src="/logo-mark.svg" alt="أملاكي"></span>
-        <span class="brand-t">${lb('أملاكي||Amlaki')}<small>${lb('سوق الأملاك والمقدّمين||Property & Provider Market')}</small></span></div>
-      <div class="sidediv"></div>
-      <div class="slabel">${lb('مساحة العمل||Workspace')}</div>
-      ${nav.map(n=>`<button class="nbtn ${MKT_TAB===n[0]?'active':''}" title="${n[2]}" onclick="MKT_TAB='${n[0]}';render()"><span class="ic">${ic(n[1],20)}</span><span class="nt">${n[2]}</span></button>`).join('')}
-      <div class="sidefoot">
-        <div class="ucard"><span class="av">${esc(initials)}</span>
-          <span class="uinfo"><span class="nm">${esc(MKT.user.name)}</span><br><span class="rl">${ROLES[MKT.user.role]||MKT.user.role}</span></span></div>
-        <div class="sideacts">
-          <button class="btn ghost sm" title="${lb('اللغة||Language')}" onclick="toggleLang()">${db.lang==='ar'?'EN':'ع'}</button>
-          <button class="btn ghost sm" title="${lb('الوضع الليلي||Night mode')}" onclick="toggleTheme()">${ic(document.documentElement.classList.contains('dark')?'sun':'moon',14)}</button>
-          <button class="btn ghost sm" title="${lb('خروج||Logout')}" onclick="logout()">${lb('خروج||Exit')}</button>
-        </div>
-      </div>
-    </aside>
+    ${workspaceNav(nav,true)}
     <div class="content">
       <div class="topbar"><span class="ttl"><span class="pname">${lb('أملاكي||Amlaki')}</span>${cur[2]}${roleBadge}</span>
         <span class="meta"><span>${fmtD(todayISO())}</span></span></div>
@@ -11647,7 +11759,7 @@ function providerCard(p,withActions){
 async function mktVerify(pid,action){
   const r=await api('/market/providers/'+pid+'/verify',{method:'POST',body:JSON.stringify({action})});
   if(!r.ok)return toast(lb(' تعذر التحديث|| Update failed'),'err');
-  const s=await(await api('/state')).json(); db=s.data; AUTH.ver=s.ver; setSaveBase(s.data,s.ver); db=migrate(db); paintTab();
+  const s=await(await api('/state')).json(); db=s.data; AUTH.ver=s.ver; setSaveBase(s.data,s.ver); db=migrate(db); applyLanguage(); paintTab();
   toast(lb(' تم التحديث|| Updated'),'ok');
 }
 
@@ -11746,7 +11858,7 @@ async function signupSubmit(role){
 }
 
 /* ===== BOOT ===== */
-boot().then(()=>{initLangMaps();render();});
+boot().then(()=>{applyLanguage();render();});
 </script>
 </body>
 </html>
