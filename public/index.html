@@ -1788,6 +1788,7 @@ select:not([multiple]):not([size]){appearance:none;-webkit-appearance:none;paddi
 <div class="toast" id="toast"></div>
 
 <script src="/checklist.js"></script>
+<script src="/place.js"></script>
 <script>
 /* ===== SERVER API (WEB EDITION) ===== */
 /* Production: same-origin /api on any hosted domain. Local file:// falls back to localhost. */
@@ -5841,6 +5842,47 @@ function miniWoTable(list){
 /* ===== BUILDINGS ===== */
 function bById(id){return db.buildings.find(b=>b.id===id)||{};}
 function bName(id){const b=db.buildings.find(x=>x.id===id);return b?b.name:'—';}
+/* ===== ربط البلاغات والفواتير بالفيلا/المبنى (public/place.js) =====
+   المكان يُشتق عند العرض من: الاختيار الصريح ← الوحدة ← الأصل ← النص المكتوب، فتُربط البلاغات القديمة دون تعديل بياناتها */
+let _plx=null;
+function plx(){const c=activeCmp();if(!_plx||_plx.c!==c||_plx.d!==db||Date.now()-_plx.t>1500)_plx={c,d:db,t:Date.now(),ix:Place.index(db,c)};return _plx.ix;}
+function woPlace(w){return Place.of(plx(),w);}
+const woNoPlace=w=>!w.placeGeneral&&!woPlace(w).buildingId;
+function placeBlds(){return db.buildings.filter(b=>b.compoundId===activeCmp()).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar',{numeric:true}));}
+function placeOpts(sel){return placeBlds().map(b=>`<option value="${b.id}" ${sel===b.id?'selected':''}>${esc(b.name)}</option>`).join('');}
+function placeUnitOpts(bid,sel){return cmpUnits().filter(u=>!bid||u.buildingId===bid).sort((a,b)=>String(a.code).localeCompare(String(b.code),'ar',{numeric:true})).map(u=>`<option value="${u.id}" ${sel===u.id?'selected':''}>${esc(u.code)}${bid?'':' — '+esc(bName(u.buildingId))}</option>`).join('');}
+/* الفاتورة: مكانها المحدد ← مكان أمر الشغل المرتبط ← «فيلا N» في الملاحظات */
+function rcptWo(r){return r&&r.woNo?db.wos.find(w=>w.no===r.woNo&&w.compoundId===activeCmp())||null:null;}
+function rcptPlace(r){if(r.buildingId&&plx().b.has(r.buildingId))return r.buildingId;const w=rcptWo(r);if(w){const b=woPlace(w).buildingId;if(b)return b;}return Place.inText(plx(),r.notes||'').buildingId;}
+function rcptWoOpts(sel){const c=activeCmp(),l=db.wos.filter(w=>w.compoundId===c&&w.status!=='planned'),t=l.slice(0,300);if(sel&&!t.some(w=>w.no===sel)){const x=l.find(w=>w.no===sel);if(x)t.unshift(x);}
+  return t.map(w=>`<option value="${esc(w.no)}" ${sel===w.no?'selected':''}>${esc(w.no)} — ${esc(String(w.title||'').slice(0,40))}${woPlace(w).buildingId?' · '+esc(bName(woPlace(w).buildingId)):''}</option>`).join('');}
+/* تحديد مكان بلاغ من القائمة مباشرة */
+function woPlaceForm(i){const w=db.wos[i];if(!w)return;const p=woPlace(w);
+  modal(`<h3>${lb('مكان البلاغ||Request location')} — ${esc(w.no)}</h3><p><b>${esc(w.title)}</b></p>${w.unitCode||w.bname?`<p class="muted">${lb('المكتوب في البلاغ: ||Written in the request: ')}${esc([w.bname,w.unitCode].filter(Boolean).join(' · '))}</p>`:''}
+  <label for="wp_b">${lb('الفيلا / المبنى||Villa / building')}</label><select id="wp_b" onchange="$('wp_u').innerHTML='<option value=&quot;&quot;>—</option>'+placeUnitOpts(this.value,'')"><option value="">—</option>${placeOpts(p.buildingId)}</select>
+  <label for="wp_u">${lb('الوحدة (اختياري)||Unit (optional)')}</label><select id="wp_u"><option value="">—</option>${placeUnitOpts(p.buildingId,p.unitId)}</select>
+  <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('إلغاء||Cancel')}</button>
+  <button class="btn ghost" onclick="woPlaceSave(${i},true)">${lb('عام للمجمع كله||Whole compound')}</button>
+  <button class="btn" onclick="woPlaceSave(${i})">${lb('حفظ||Save')}</button></div>`);}
+function woPlaceSave(i,general){const w=db.wos[i];if(!w)return;
+  if(general){w.placeGeneral=true;w.buildingId='';w.unitId='';}
+  else{const u=db.units.find(x=>x.id===$('wp_u').value),bid=u?u.buildingId:$('wp_b').value;if(!bid)return toast(lb('اختر الفيلا أو المبنى||Pick a villa or building'),'err');
+    w.placeGeneral=false;w.buildingId=bid;w.unitId=u?u.id:'';if(u)w.unitCode=u.code;w.bname=bName(bid);}
+  w.updatedAt=Date.now();_plx=null;auditLog('update','wo',w.no,'place');persist();closeModal();paintTab();toast(lb('حُفظ المكان||Location saved'),'ok');}
+/* سجل فيلا/مبنى: بلاغاته وفواتيره */
+function placeHistory(bid){const c=activeCmp(),ws=db.wos.filter(w=>w.compoundId===c&&woPlace(w).buildingId===bid).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)),rs=rcptQ().filter(r=>rcptPlace(r)===bid);
+  modal(`<h3>${esc(bName(bid))}</h3><div class="stats"><div class="stat"><div class="num">${ws.length}</div><div class="lbl">${lb('بلاغات||Requests')} (${ws.filter(w=>w.status!=='closed').length} ${lb('مفتوح||open')})</div></div>
+  <div class="stat"><div class="num" style="font-size:19px">${money(ws.reduce((s,w)=>s+Number(w.cost||0),0))}</div><div class="lbl">${lb('تكلفة الأوامر||Work order cost')}</div></div>
+  <div class="stat"><div class="num" style="font-size:19px">${money(rs.reduce((s,r)=>s+(Number(r.amount)||0),0))}</div><div class="lbl">${lb('فواتير||Invoices')} (${rs.length})</div></div></div>
+  <h3>${lb('البلاغات||Requests')}</h3><div class="tbl-wrap"><table><tr><th>${lb('الرقم||No.')}</th><th>${lb('البلاغ||Report')}</th><th>${lb('الحالة||Status')}</th><th>${lb('فُتح||Opened')}</th><th>${lb('التكلفة||Cost')}</th></tr>${ws.slice(0,100).map(w=>`<tr><td><button class="btn sm ghost" onclick="woView(${db.wos.indexOf(w)})">${esc(w.no)}</button></td><td>${esc(w.title)}</td><td><span class="badge ${WSTAT[w.status][1]}">${WSTAT[w.status][0]}</span></td><td>${fmtDT(w.createdAt)}</td><td>${money(w.cost||0)}</td></tr>`).join('')||`<tr><td colspan="5"><div class="empty">${lb('لا بلاغات||No requests')}</div></td></tr>`}</table></div>
+  <h3>${lb('الفواتير||Invoices')}</h3>${rcptMiniTable(rs)}
+  <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('إغلاق||Close')}</button></div>`);}
+function rcptMiniTable(rs){const ix=new Map(rcptQ().map((r,i)=>[r,i]));return `<div class="tbl-wrap"><table><tr><th>${lb('التاريخ||Date')}</th><th>${lb('المورّد||Vendor')}</th><th>${lb('الرقم||No.')}</th><th>${lb('المبلغ||Amount')}</th><th></th></tr>${rs.slice(0,100).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${esc(r.vendor||'—')}${r.notes?`<br><span class="muted">${esc(r.notes.slice(0,60))}</span>`:''}</td><td dir="ltr">${esc(r.receiptNo||'—')}</td><td>${esc(rcptMoney(r))}</td><td><button class="btn sm ghost" title="${lb('عرض||View')}" onclick="rcptView(${ix.get(r)})">${ic('view',13)}</button></td></tr>`).join('')||`<tr><td colspan="5"><div class="empty">${lb('لا فواتير مرتبطة||No linked invoices')}</div></td></tr>`}</table></div>`;}
+/* تكلفة كل مكان: أوامر مغلقة + الفواتير المرتبطة به (في عمودين منفصلين حتى لا يُحسب المبلغ مرتين) */
+function repPlaces(){const c=activeCmp(),m={},none=lb('غير محدد||Unspecified'),g=(id,n)=>m[id||n]=m[id||n]||{id,name:n,c:0,cost:0,r:0,rc:0};
+  db.wos.filter(w=>w.compoundId===c&&w.status==='closed').forEach(w=>{const b=woPlace(w).buildingId,x=b?g(b,bName(b)):g('',w.placeGeneral?lb('عام للمجمع||Whole compound'):w.bname||none);x.c++;x.cost+=Number(w.cost||0);});
+  rcptQ().forEach(r=>{const b=rcptPlace(r);if(!b)return;const x=g(b,bName(b));x.r++;x.rc+=Number(r.amount)||0;});
+  return Object.values(m).sort((a,b)=>(b.cost+b.rc)-(a.cost+a.rc));}
 /* وصف مميّز للأصل: الاسم — المبنى · الدور (لفضّ الالتباس بين الأسماء المتشابهة) */
 function assetFullLabel(a){
   if(!a)return '';
@@ -7620,6 +7662,7 @@ function vWOs(){
   else if(preset === 'parts') list = list.filter(w => w.status !== 'closed' && w.partsReady === false);
   else if(preset === 'deferred') list = list.filter(w => w.status === 'wait' && !!w.deferReason);
   else if(preset === 'review') list = list.filter(w => w.status === 'closed' && w.review === 'pending');
+  else if(preset === 'noplace') list = list.filter(w => w.status !== 'closed' && woNoPlace(w));
   else if(preset === 'warranty') list = list.filter(w => w.isWarrantyClaim || (w.assetId && (()=>{const a=db.assets.find(x=>x.id===w.assetId);return a&&isAssetUnderWarranty(a);})()));
 
   // 2. Status Filter
@@ -7639,13 +7682,7 @@ function vWOs(){
 
   // 5. Building / Location Filter
   if(FILT.woBld && FILT.woBld !== 'all') {
-    list = list.filter(w => {
-      if(w.buildingId === FILT.woBld) return true;
-      if(w.bname && bName(FILT.woBld) && w.bname.includes(bName(FILT.woBld))) return true;
-      const a = w.assetId ? db.assets.find(x => x.id === w.assetId) : null;
-      if(a && a.building === FILT.woBld) return true;
-      return false;
-    });
+    list = list.filter(w => FILT.woBld==='none'?woNoPlace(w):woPlace(w).buildingId === FILT.woBld);
   }
 
   // 6. Tokenized Search with Arabic normalization (Smart Search Engine)
@@ -7671,6 +7708,7 @@ function vWOs(){
   const cParts = rawList.filter(w => w.status !== 'closed' && w.partsReady === false).length;
   const cDeferred = rawList.filter(w => w.status === 'wait' && !!w.deferReason).length;
   const cReview = rawList.filter(w => w.status === 'closed' && w.review === 'pending').length;
+  const cNoPlace = db.buildings.some(b => b.compoundId === act) ? rawList.filter(w => w.status !== 'closed' && woNoPlace(w)).length : 0;
 
   const pChip = (k, lbl, count) => `<button aria-pressed="${preset===k}" class="wo-preset-chip ${preset===k?'on':''}" onclick="FILT.woPreset='${k}';paintTab()">${lbl}${count != null ? ` <span class="pbadge">${count}</span>`:''}</button>`;
 
@@ -7699,6 +7737,7 @@ function vWOs(){
       ${cWarranty ? pChip('warranty', lb('تحت الضمان||Under Warranty'), cWarranty) : ''}
       ${cParts ? pChip('parts', lb('نقص قطع||Parts Shortage'), cParts) : ''}
       ${cDeferred ? pChip('deferred', lb('مؤجلة||Deferred'), cDeferred) : ''}
+      ${cNoPlace||preset==='noplace' ? pChip('noplace', lb('بلا مكان||No location'), cNoPlace) : ''}
       ${cReview ? pChip('review', lb('بانتظار المراجعة||Review'), cReview) : ''}
     </div>
 
@@ -7733,6 +7772,7 @@ function vWOs(){
 
       ${blds.length?`<select class="wo-facet-select" onchange="FILT.woBld=this.value;paintTab()" title="${lb('تصفية حسب المبنى/المنطقة||Filter by building/area')}">
         <option value="all">${lb('كل المباني||All Buildings')}</option>
+        <option value="none" ${FILT.woBld==='none'?'selected':''}>${lb('⚠ بلا مكان||⚠ No location')}</option>
         ${blds.map(b=>`<option value="${b.id}" ${(FILT.woBld||'all')===b.id?'selected':''}>${esc(b.name)}</option>`).join('')}
       </select>`:''}
 
@@ -7779,7 +7819,7 @@ function vWOs(){
 
     return `<tr class="${od?'overdue':''}"><td><span class="idno">${highlightSearchText(w.no, FILT.wos)}</span>${wClaimBadge}${w.type==='pm'?' <span class="badge b-maint">PM</span>':''}${w.auto?` <span class="badge b-wait" title="${lb('أُنشئ تلقائياً||Auto-generated')}">${lb('تلقائي||Auto')}</span>`:''}${w.partsReady===false?` <span class="badge b-urgent" title="${lb('قطع غير متوفرة||Parts not ready')}">${lb('نقص قطع||Parts')}</span>`:''}${(w.status==='wait'&&w.deferReason)?` <span class="badge b-maint" title="${esc(w.deferReason)}">${lb('مؤجّل||Deferred')}</span>`:''}${(w.status==='closed'&&w.review==='pending')?` <span class="badge b-wait">${lb('بانتظار المراجعة||Review')}</span>`:''}${w.source==='portal'?portalBadge:''}${w.source==='tech'?techBadge:''}${w.source==='corrective'?` <span class="badge b-down">${lb('تصحيحي||Corrective')}</span>`:''}${w.projectId?` <span class="badge b-open">${lb('مشروع||Project')}</span>`:''}${w.unitCode?` <span class="badge b-ok">${lb('وحدة||Unit')}</span>`:''}</td>
     <td><b>${highlightSearchText(w.title, FILT.wos)}</b><br><span class="muted">${highlightSearchText((w.desc||'').slice(0,55), FILT.wos)}</span></td>
-    <td>${highlightSearchText(w.assetLabel||w.assetName||'—', FILT.wos)}<br><span class="muted">${esc([(w.assetLabel?'':w.bname),w.unitCode,w.tenantName].filter(Boolean).join(' · ')||'')}</span></td>
+    <td>${(pb=>`${highlightSearchText(w.assetLabel||w.assetName||(pb?bName(pb):w.bname)||'—', FILT.wos)}<br><span class="muted">${esc([w.assetLabel||w.assetName?(pb?bName(pb):w.bname):'',w.unitCode,w.tenantName].filter(Boolean).join(' · ')||'')}</span>${!pb&&!w.placeGeneral&&isEng()&&blds.length?`<br><button class="btn sm ghost" onclick="woPlaceForm(${ix(w)})">${lb('حدّد المكان||Set location')}</button>`:''}`)(woPlace(w).buildingId)}</td>
     <td><span class="badge b-${w.priority}">${PRIO[w.priority]}</span></td>
     <td><span class="badge ${WSTAT[w.status][1]}">${WSTAT[w.status][0]}</span></td>
     <td>${tmCol}${techCol}${claimBtn}</td><td data-label="${lb('فُتح||Opened')}">${fmtDT(w.createdAt)}${w.closedAt?`<div class="muted">${lb('أُغلق||Closed')} ${fmtDT(w.closedAt)} · ${durTxt(w.closedAt,w.startedAt||w.createdAt)}</div>`:''}</td>
@@ -7795,8 +7835,7 @@ function woForm(idx,presetAsset,presetTeam){
   const curAsset=(w.assetId||presetAsset)?assets.find(a=>a.id===(w.assetId||presetAsset))||null:null;
   const adl=assets.map(a=>`<option value="${esc(assetFullLabel(a))}" data-id="${a.id}" label="${esc(a.category||'')}"></option>`).join('');
   const prjOpts=db.projects.filter(p=>p.compoundId===act).map(p=>`<option value="${p.id}" ${w.projectId===p.id?'selected':''}>${esc(p.no)} — ${esc(p.name)}</option>`).join('');
-  const uOpts=cmpUnits().slice().sort((a,b)=>String(a.code).localeCompare(String(b.code)))
-    .map(u=>`<option value="${u.id}" ${w.unitId===u.id?'selected':''}>${esc(u.code)} — ${esc(bName(u.buildingId))}</option>`).join('');
+  const plc=w.no?woPlace(w):{buildingId:curAsset?curAsset.building||'':'',unitId:''};
   const initialTeamId = w.teamId || presetTeam || (curAsset?curAsset.teamId:'') || '';
   const initialTeam = (db.teams||[]).find(t => t.id === initialTeamId);
   const teamMembers = initialTeam ? techs.filter(u => (initialTeam.memberIds||[]).includes(u.id) || initialTeam.leaderId === u.id) : [];
@@ -7805,8 +7844,9 @@ function woForm(idx,presetAsset,presetTeam){
   <label>${lb('عنوان العطل *||Fault Title *')}</label><input id="fw_t" value="${esc(w.title||'')}">
   <div class="fg">
     <div><label>${lb('الأصل المرتبط (اكتب للبحث)||Linked Asset (type to search)')}</label><input id="fw_a" list="fw_adl" autocomplete="off" value="${esc(curAsset?assetFullLabel(curAsset):'')}" placeholder="${lb('اكتب اسم الأصل…||Type an asset name…')}" oninput="syncLoc()" onchange="syncLoc()"><datalist id="fw_adl">${adl}</datalist></div>
-    <div><label>${lb('الوحدة (اختياري)||Unit (optional)')}</label><select id="fw_u"><option value="">—</option>${uOpts}</select></div>
-    <div><label>${lb('الموقع (يدوي)||Location (manual)')}</label><input id="fw_l" value="${esc(w.bname||'')}"></div>
+    <div><label for="fw_b">${lb('الفيلا / المبنى||Villa / building')}</label><select id="fw_b" onchange="fwPlace('b')"><option value="">—</option>${placeOpts(plc.buildingId)}</select></div>
+    <div><label for="fw_u">${lb('الوحدة (اختياري)||Unit (optional)')}</label><select id="fw_u" onchange="fwPlace('u')"><option value="">—</option>${placeUnitOpts(plc.buildingId,plc.unitId)}</select></div>
+    <div><label for="fw_l">${lb('وصف المكان (اختياري)||Location details (optional)')}</label><input id="fw_l" value="${esc(w.bname||'')}"></div>
     <div><label>${lb('الأولوية (تحدد الاستحقاق)||Priority (sets due date)')}</label><select id="fw_p" onchange="slaDue()">${Object.keys(PRIO).map(k=>`<option value="${k}" ${(w.priority||'normal')===k?'selected':''}>${PRIO[k]}</option>`).join('')}</select></div>
     <div><label>${lb('الفريق المسؤول||Assigned Team')}</label>
       <select id="fw_team" onchange="woTeamChanged()">
@@ -7842,8 +7882,14 @@ function fwAsset(){
   }
   return a||null;
 }
+/* تغيير المبنى أو الوحدة: القائمتان متزامنتان، ووصف المكان يتبعهما ما لم يكتب المستخدم وصفاً خاصاً */
+function fwPlace(k){const b=$('fw_b'),u=$('fw_u'),l=$('fw_l');
+  if(k==='u'&&u.value){const x=db.units.find(y=>y.id===u.value);if(x&&b.value!==x.buildingId){b.value=x.buildingId;u.innerHTML='<option value="">—</option>'+placeUnitOpts(x.buildingId,x.id);}}
+  if(k==='b')u.innerHTML='<option value="">—</option>'+placeUnitOpts(b.value,'');
+  if(l&&(!l.value.trim()||placeBlds().some(x=>x.name===l.value.trim())))l.value=b.value?bName(b.value):'';}
 function syncLoc(keep){
   const a=fwAsset();
+  if(a&&a.building&&(!keep||!$('fw_b').value)&&$('fw_b').value!==a.building){$('fw_b').value=a.building;fwPlace('b');}
   if(a&&(!keep||!$('fw_l').value))$('fw_l').value=bName(a.building);
   if(a&&a.teamId&&$('fw_team')&&!$('fw_team').value){
     $('fw_team').value=a.teamId;
@@ -7866,17 +7912,19 @@ async function saveWO(idxStr){
   const isWarranty = !!($('fw_is_warranty') && $('fw_is_warranty').checked);
   const wInfo = a ? assetWarrantyInfo(a) : null;
   const prevW = !isNew ? (db.wos[idxStr]||{}) : {};
-  const o={title:t,desc:$('fw_de').value,assetId:aid,assetName:a?a.name:'',assetLabel:a?assetFullLabel(a):'',
-    bname:$('fw_l').value.trim()||(!a?typed:''),priority:$('fw_p').value,assigneeId:$('fw_as').value||'',
+  const bid=un?un.buildingId:($('fw_b')?$('fw_b').value:'');
+  const o={title:t,desc:$('fw_de').value,buildingId:bid,assetId:aid,assetName:a?a.name:'',assetLabel:a?assetFullLabel(a):'',
+    bname:$('fw_l').value.trim()||(bid?bName(bid):!a?typed:''),priority:$('fw_p').value,assigneeId:$('fw_as').value||'',
     assigneeName:tech?tech.name:'',
     teamId:tmId,teamName:tmObj?tmObj.name:'',
     dueDate:$('fw_d').value,projectId:$('fw_pr')?$('fw_pr').value:'',
-    unitId:un?un.id:'',unitCode:un?un.code:'',
-    tenantName:(un&&un.tenantId)?((db.tenants.find(x=>x.id===un.tenantId)||{}).name||''):'',
+    unitId:un?un.id:'',unitCode:un?un.code:(bid?'':prevW.unitCode||''),
+    tenantName:((un&&un.tenantId)?((db.tenants.find(x=>x.id===un.tenantId)||{}).name||''):'')||(prevW.requester?prevW.tenantName||'':''),
     isWarrantyClaim: isWarranty,
     warrantyVendor: isWarranty && wInfo ? (wInfo.vendor || '') : (prevW.warrantyVendor || ''),
     warrantyRef: isWarranty && wInfo ? (wInfo.ref || '') : (prevW.warrantyRef || ''),
     warrantyExp: isWarranty && wInfo ? (wInfo.expDate || '') : (prevW.warrantyExp || '')};
+  _plx=null;if(bid)o.placeGeneral=false;
   if(!isNew&&db.wos[idxStr])Object.assign(db.wos[idxStr],o);
   else{db.seq++;const y=new Date().getFullYear();
     db.wos.unshift(Object.assign({no:'WO-'+y+'-'+String(db.seq).padStart(4,'0'),type:'fault',compoundId:activeCmp(),
@@ -8114,6 +8162,7 @@ function woView(i){
     ${w.startedAt?`<li> ${lb('بدأ التنفيذ||Started')}: ${fmtDT(w.startedAt)} (${lb('زمن الاستجابة||Response')}: ${durTxt(w.startedAt,w.createdAt)})</li>`:''}
     ${w.closedAt?`<li> ${lb('أُغلق||Closed')}: ${fmtDT(w.closedAt)} (${lb('مدة التنفيذ||Repair time')}: ${durTxt(w.closedAt,w.startedAt||w.createdAt)})</li>`:''}
     ${pj?`<li> ${lb('المشروع||Project')}: ${esc(pj.no)} — ${esc(pj.name)}</li>`:''}
+    ${woPlace(w).buildingId?`<li> ${lb('المكان||Location')}: <button class="btn sm ghost" onclick="placeHistory('${woPlace(w).buildingId}')">${esc(bName(woPlace(w).buildingId))}</button></li>`:''}
     ${w.unitCode?`<li> ${lb('الوحدة||Unit')}: ${esc(w.unitCode)}${w.tenantName?' —  '+esc(w.tenantName):''}</li>`:''}
   </ul>
   ${(w.tplId||w.estMins||w.skills||w.tools||w.permits||w.safety||(w.reqParts&&w.reqParts.length))?`<table style="margin-top:8px">
@@ -8132,6 +8181,7 @@ function woView(i){
   <td>${w.assigneeName?esc(w.assigneeName):`<span class="badge" style="background:#fef3c7;color:#92400e">${lb('غير مخصص (في قائمة الفريق)||Unassigned (Team Queue)')}</span>`}</td>
   <td>${money(woTotalCost(w))}</td></tr></table>
   ${woLaborSection(w)}
+  ${(rs=>rs.length?`<label>${lb('فواتير مرتبطة||Linked invoices')} (${rs.length} · ${money(rs.reduce((s,r)=>s+(Number(r.amount)||0),0))})</label>${rcptMiniTable(rs)}`:'')(rcptQ().filter(r=>r.woNo===w.no))}
   ${(w.photos&&w.photos.length)?`<label> ${lb('صور التوثيق||Documentation Photos')}</label><div class="pgrid">${w.photos.map(p=>{
     const url = safeMediaUrl(p && p.d);
     if(!url) return '';
@@ -9003,7 +9053,7 @@ function rcptXlsxImport(){
     rcptMarkDups(results);
     rcptBatch(results,[]);
     const unknownProj=new Set();
-    (window._rcptBatch||[]).forEach((row,i)=>{const s=results[i];row.src='excel';row.notes=s._notes;
+    (window._rcptBatch||[]).forEach((row,i)=>{const s=results[i];row.src='excel';row.notes=s._notes;if(s._notes)row.buildingId=Place.inText(plx(),s._notes).buildingId;
       if(s._project){row.projectId=projByName(s._project);if(!row.projectId)unknownProj.add(s._project);}});
     rcptBatchPaint();
     if(j.truncated)toast(lb('قُرئ أول 2000 صف فقط||Only the first 2000 rows were read'),'err');
@@ -9034,7 +9084,7 @@ function rcptProgPaint(){
     <div class="tbl-wrap" style="max-height:46vh"><table>${job.items.map(x=>`<tr${x.status==='err'?' style="color:#b45309"':''}>
       <td class="rc-fn" title="${esc(x.name)}">${esc(x.name)}</td>
       <td nowrap>${ico[x.status]||''} <span class="muted">${esc(x.msg||'')}</span></td></tr>`).join('')}</table></div>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">${lb('القراءة الضوئية تتم على جهازك، ولا يُرسل الملف لأي جهة خارجية. أول تشغيل يحمّل بيانات اللغة (~5 م.ب) مرة واحدة.||OCR runs on your device; files are not sent to any third party. The first run downloads language data (~5 MB) once.')}</p>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">${lb('القراءة تتم على جهازك، ولا يُرسل الملف لأي جهة خارجية. أول تشغيل يحمّل القارئ (~20 م.ب) مرة واحدة. اترك هذه الصفحة مفتوحة أمامك: تصغير المتصفح يبطئ القراءة.||Reading runs on your device; files are not sent to any third party. The first run downloads the reader (~20 MB) once. Keep this page in front of you: minimising the browser slows it down.')}</p>
     <div class="ma"><button class="btn ghost" ${job.cancel?'disabled':''} onclick="rcptAbort()">${job.cancel?lb('جارٍ الإيقاف…||Stopping…'):lb('إيقاف||Stop')}</button></div>`;
   const box=$('rc_prog');
   if(box)box.innerHTML=html;else modal(`<div id="rc_prog">${html}</div>`,'sticky');
@@ -9104,7 +9154,7 @@ async function rcptReadFile(it,upP,job){
   const vision=j.source==='vision'&&segs.length>0;   /* قرأه الذكاء الاصطناعي (بمفتاح المستخدم) من صور الصفحات — لا حاجة لقراءة ضوئية */
   if(j.aiError&&j.aiError!=='EMPTY'&&!job.aiWarned){job.aiWarned=true;
     toast(lb(AI_ERR_MSG['AI_'+j.aiError]||AI_ERR_MSG.AI_FAILED)+lb(' — قُرئت بالقراءة الضوئية بدلاً منه|| — used OCR instead'),'err');}
-  const ocrTxt=[],qrPages=[],thumbs=[];let N=0,ocrd=0,renderFail=false,ocrFail='';
+  const ocrTxt=[],layout=[],qrPages=[],thumbs=[];let N=0,ocrd=0,renderFail=false,ocrFail='';
   it.status='read';it.msg=lb('تجهيز الصفحات…||Preparing pages…');rcptProgPaint();
   try{
     await rcptEachPage(it.f,j.mime,async(c,i,total,info)=>{
@@ -9113,12 +9163,17 @@ async function rcptReadFile(it,upP,job){
       if(doOcr&&!job.cancel&&!ocrFail){
         it.status='ocr';it.msg=lb('قراءة ضوئية: صفحة ||OCR: page ')+(i+1)+' / '+total;rcptProgPaint();
         try{
-          const o=await ocrCanvas(c);
-          ocrTxt[i]=o.text;ocrd++;
+          /* القارئ المدمج يعمل في خيط مستقل، فنقرأ رمز QR بالتوازي. عند تعذّره (متصفح قديم) نعود إلى Tesseract */
+          const lp=rocrRead(c).catch(e=>{console.error('[rocr]',e);return null;});
+          try{qrPages[i]=await rcptQrCanvas(c);}catch(e){console.error('[qr]',e);qrPages[i]=[];}
+          let o=await lp;
+          if(o&&o.boxes.length)layout[i]={ratio:o.ratio,boxes:o.boxes};
+          else if(!o){o=await ocrCanvas(c);ocrTxt[i]=o.text;}
+          ocrd++;
           if(o.deg)c=rotCanvas(c,o.deg);                     /* صفحة مقلوبة/جانبية: المعاينة و QR بالاتجاه الصحيح */
         }catch(e){console.error('[ocr]',e);ocrFail=e&&e.userMsg||lb('تعذّرت القراءة الضوئية||OCR failed');}
       }
-      if(!job.cancel){try{qrPages[i]=await rcptQrCanvas(c);}catch(e){console.error('[qr]',e);qrPages[i]=[];}}
+      if(!job.cancel&&!qrPages[i]){try{qrPages[i]=await rcptQrCanvas(c);}catch(e){console.error('[qr]',e);qrPages[i]=[];}}
       thumbs[i]=canvasThumb(c,1100);
       it.pct=(i+1)/total;rcptProgPaint();
     },job);
@@ -9128,10 +9183,11 @@ async function rcptReadFile(it,upP,job){
   }
   if(ocrd||(!segs.length&&pdfTxt.some(t=>t&&t.trim()))){
     it.msg=lb('استخراج الحقول…||Extracting fields…');rcptProgPaint();
-    const pr=await api('/receipts/parse',{method:'POST',body:JSON.stringify({pages:Array.from({length:Math.max(N,pdfTxt.length)},(_,i)=>ocrTxt[i]||''),alt:pdfTxt})}).catch(()=>null);
+    const pr=await api('/receipts/parse',{method:'POST',body:JSON.stringify({pages:Array.from({length:Math.max(N,pdfTxt.length)},(_,i)=>ocrTxt[i]||''),alt:pdfTxt,
+      layout:Array.from({length:N},(_,i)=>layout[i]||null),vendors:rcptVendorMem(),ownVat:rcptOwnVat()})}).catch(()=>null);
     const pj=pr&&await pr.json().catch(()=>null);
     if(pr&&pr.ok&&pj&&pj.ok&&pj.receipts.length){
-      const ch=pj.chosen||[];
+      const ch=pj.chosen||[];if(pj.ownVat)rcptOwnVat(pj.ownVat);
       segs=pj.receipts.map(s=>Object.assign({},s,{ocr:ch.slice((s.pageFrom||1)-1,s.pageTo||s.pageFrom||1).includes('ocr')}));
     }
   }
@@ -9273,7 +9329,39 @@ async function ocrPrep(src,opt){
   return c;
 }
 
-/* ---------- محرك القراءة الضوئية: عامل Tesseract واحد (عربي+إنجليزي) يُعاد استخدامه ---------- */
+/* ---------- القارئ المدمج (public/rcpt-ocr.js): PP-OCRv5 في Web Worker — يعيد مواضع النص لا النص وحده ---------- */
+let _rocr=null,_rocrIdle=0;
+function rocrWorker(){
+  if(_rocr)return _rocr;
+  const w=new Worker('/rcpt-ocr.js'),wait={};let n=0;
+  const fail=m=>{Object.values(wait).forEach(p=>p.rej(new Error(m)));w.terminate();if(_rocr===o)_rocr=null;};
+  const o=_rocr={fail,run:(id,W,H)=>new Promise((res,rej)=>{const k=++n;
+    const tm=setTimeout(()=>fail('timeout'),600000),end=f=>v=>{clearTimeout(tm);delete wait[k];f(v);};
+    wait[k]={res:end(res),rej:end(rej)};w.postMessage({id:k,buf:id.data.buffer,w:W,h:H},[id.data.buffer]);})};
+  w.onmessage=e=>{const p=wait[e.data.id];if(p)e.data.ok?p.res(e.data.page):p.rej(new Error(e.data.error));};
+  w.onerror=e=>fail(e.message||'worker');
+  return o;
+}
+async function rocrRead(src){
+  const k=Math.min(1,2400/Math.max(src.width,src.height)),c=document.createElement('canvas');
+  c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);
+  const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);
+  const id=g.getImageData(0,0,c.width,c.height);
+  clearTimeout(_rocrIdle);
+  try{return await rocrWorker().run(id,c.width,c.height);}
+  finally{c.width=c.height=0;clearTimeout(_rocrIdle);_rocrIdle=setTimeout(()=>{if(_rocr)_rocr.fail('idle');},120000);}   /* تحرير الذاكرة بعد دقيقتين */
+}
+/* ذاكرة المورّدين: الرقم الضريبي → أكثر اسم اعتمده المستخدم في الإيصالات المحفوظة */
+function rcptVendorMem(){
+  const c={};(db.receipts||[]).forEach(r=>{const n=String(r.supplierNo||''),v=String(r.vendor||'').trim();if(/^3\d{13}3$/.test(n)&&v){c[n]=c[n]||{};c[n][v]=(c[n][v]||0)+1;}});
+  const o={};Object.keys(c).forEach(n=>{o[n]=Object.entries(c[n]).sort((a,b)=>b[1]-a[1])[0][0];});return o;
+}
+/* الرقم الضريبي لمنشأتنا (يظهر في خانة العميل) — يُتعلَّم من الملفات ويُحفظ على الجهاز */
+function rcptOwnVat(set){
+  try{if(set)localStorage.setItem('cmms_own_vat',JSON.stringify(set.slice(0,20)));return JSON.parse(localStorage.getItem('cmms_own_vat')||'[]');}catch(e){return set||[];}
+}
+
+/* ---------- احتياطي: عامل Tesseract واحد (عربي+إنجليزي) يُعاد استخدامه ---------- */
 const OCR_PSM='3';
 let _ocrSched=null;
 function ocrScheduler(){
@@ -9357,19 +9445,22 @@ async function rcptQrCanvas(src){
   if(!found.length){
     const zx=await zxingReady().catch(e=>{console.error('[zxing]',e);return null;});
     if(zx){
-      const scan=async(img,k)=>{const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      const scan=async(img,k,binarizer)=>{const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
         const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,c.width,c.height);
-        try{(await zx.readBarcodes(g.getImageData(0,0,c.width,c.height),{formats:['QRCode'],tryHarder:true,maxNumberOfSymbols:12}))
+        try{(await zx.readBarcodes(g.getImageData(0,0,c.width,c.height),{formats:['QRCode'],tryHarder:true,binarizer,maxNumberOfSymbols:12}))
           .forEach(r=>{if(r.isValid)add(r.text,r.position.topLeft.y/k);});}catch(e){console.error('[zxing]',e);}
         c.width=c.height=0;};
-      await scan(src,Math.min(1,2400/Math.max(src.width,src.height)));
-      if(!found.length&&Math.max(src.width,src.height)>1600)await scan(src,1600/Math.max(src.width,src.height));   /* مقاس آخر يساعد مع الطباعة النقطية */
+      /* ثلاث محاولات قصيرة: طريقتا تحويل للأبيض والأسود ومقاسان — لكلٍّ منها فواتير لا يقرؤها غيره */
+      const mx=Math.max(src.width,src.height);
+      for(const [side,bin] of [[2400,'LocalAverage'],[2400,'GlobalHistogram'],[1600,'GlobalHistogram']])if(!found.length)await scan(src,Math.min(1,side/mx),bin);
     }
   }
   return found.sort((a,b)=>a.y-b.y);
 }
 /* بيانات QR موثوقة: تُكمّل/تصحّح مقاطع الصفحة بالترتيب من الأعلى، وتُضاف إيصالات لم يجدها النص */
 function rcptMergeQr(segs,qrPages){
+  /* الرمز يحمل الاسم بالإنجليزية أحياناً: نُبقي الاسم العربي المقروء من رأس الفاتورة إن كان واضحاً */
+  const AR=/[ء-ي]/,keepAr=(q,o)=>!!o&&!AR.test(q||'')&&AR.test(o)&&o.trim().split(/\s+/).length>=2&&o.length>=12;
   const out=(segs||[]).map(s=>Object.assign({},s,{fields:Object.assign({},s.fields||{})}));
   (qrPages||[]).forEach((q,pi)=>{
     if(!q||!q.length)return;const p=pi+1;
@@ -9377,7 +9468,11 @@ function rcptMergeQr(segs,qrPages){
     q.forEach((z,k)=>{
       let s=cands[k];
       if(!s){s={pageFrom:p,pageTo:p,text:'',fields:{}};out.push(s);}
-      Object.keys(z).forEach(key=>{if(key!=='y'&&z[key]!==''&&z[key]!=null)s.fields[key]=z[key];});
+      const cr=v=>s.fields.credit?-Math.abs(v):v;   /* إشعار دائن: الرمز يحمل المبلغ موجباً */
+      /* الاسم المحفوظ سابقاً يتبع الرقم الضريبي في الرمز (الموثوق)، لا الرقم المقروء ضوئياً */
+      const mem=z.supplierNo?rcptVendorMem()[z.supplierNo]||'':'';
+      const nf={};Object.keys(z).forEach(key=>{if(key!=='y'&&z[key]!==''&&z[key]!=null&&!(key==='vendor'&&keepAr(z.vendor,s.fields.vendor)&&!(s.fields.known&&s.fields.supplierNo!==z.supplierNo)))nf[key]=(key==='amount'||key==='vat')?cr(z[key]):z[key];});
+      Object.assign(s.fields,nf);if(mem)s.fields.vendor=mem;
       s.fields.checked=true;s.qr=true;
     });
   });
@@ -9394,19 +9489,24 @@ function rcptSim(a,b){
   for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}
   return 1-prev[n]/Math.max(m,n);
 }
+const rcptSoftDup=()=>lb('نفس رقم الإيصال لكن المبلغ مختلف — تأكد أنهما فاتورتان||Same number but a different amount — check they are two invoices');
 function rcptDupOf(r,pool){
   const v=rcptNorm(r.vendor),sn=String(r.supplierNo||''),no=String(r.receiptNo||'').trim();
   const same=x=>(v&&rcptSim(rcptNorm(x.vendor),v)>=0.8)||(sn&&String(x.supplierNo||'')===sn);
   const sameAmt=x=>r.amount!=null&&r.amount!==''&&x.amount!=null&&Math.abs(Number(x.amount)-Number(r.amount))<0.005;
+  let soft='';
   for(const x of pool){
     if(x===r)continue;
     if(r.hash&&x.fileHash===r.hash&&(x.pageFrom||null)===(r.pageFrom||null))return lb('نفس الملف رُفع سابقاً||Same file already uploaded');
-    if(no&&String(x.receiptNo||'').trim()===no&&(same(x)||sameAmt(x)))return lb('نفس رقم الإيصال||Same receipt number');
+    if(no&&String(x.receiptNo||'').trim()===no&&(same(x)||sameAmt(x))){
+      /* بعض المحلات تكرر الرقم على فاتورتين مختلفتين: مبلغ مختلف = تنبيه فقط، ويبقى الصف محدداً حتى لا يضيع مصروف حقيقي */
+      if(r.amount!=null&&r.amount!==''&&x.amount!=null&&!sameAmt(x)){soft=rcptSoftDup();continue;}
+      return lb('نفس رقم الإيصال||Same receipt number');}
     /* نفس المورّد والتاريخ والمبلغ — إلا إذا اختلف رقما الفاتورتين (فاتورتان حقيقيتان متطابقتان في القيمة) */
     const xNo=String(x.receiptNo||'').trim();
     if(r.date&&sameAmt(x)&&x.date===r.date&&same(x)&&!(no&&xNo&&no!==xNo))return lb('نفس المورّد والتاريخ والمبلغ||Same vendor, date and amount');
   }
-  return '';
+  return soft;
 }
 function rcptMarkDups(list){
   const ex=rcptQ(),seen=[];
@@ -9457,16 +9557,18 @@ function rcptZoom(src){
 function rcptPageUrl(r){return r.url?(r.url+(r.pageFrom&&r.mime==='application/pdf'?'#page='+r.pageFrom:'')):'';}
 function rcptPagesLbl(r){return r.pageFrom?(r.pageTo&&r.pageTo!==r.pageFrom?r.pageFrom+'–'+r.pageTo:String(r.pageFrom)):'';}
 function rcptRow(x){const f=x.fields||{};
-  return {keep:!x.dup,fileId:x.fileId,url:x.url,name:x.name,mime:x.mime,size:x.size,hash:x.hash||'',scanned:!!x.scanned,ocr:!!x.ocr,qr:!!x.qr,
+  return {keep:!x.dup||x.dup===rcptSoftDup(),fileId:x.fileId,url:x.url,name:x.name,mime:x.mime,size:x.size,hash:x.hash||'',scanned:!!x.scanned,ocr:!!x.ocr,qr:!!x.qr,
     text:x.text||'',thumb:x.thumb||'',pageFrom:x.pageFrom,pageTo:x.pageTo,dup:x.dup||'',warn:x.warn||'',
     vendor:f.vendor||'',supplierNo:f.supplierNo||'',date:f.date||'',receiptNo:f.no||'',
-    amount:f.amount!=null?f.amount:null,vat:f.vat!=null?f.vat:null,currency:f.currency||'SAR',projectId:'',notes:''};}
+    amount:f.amount!=null?f.amount:null,vat:f.vat!=null?f.vat:null,currency:f.currency||'SAR',projectId:'',notes:f.notes||'',woNo:'',buildingId:f.notes?Place.inText(plx(),f.notes).buildingId:''};}
 function rcptBatch(results,failed){
   window._rcptBatch=results.map(rcptRow);
   window._rcptFailed=failed||[];
   rcptBatchPaint();
 }
 function rcptBatchSet(i,k,v){const r=(window._rcptBatch||[])[i];if(!r)return;
+  /* اختيار أمر الشغل أو كتابة «فيلا 17» في الملاحظات يملأ المكان إن كان فارغاً */
+  if((k==='woNo'||k==='notes')&&!r.buildingId){const b=k==='notes'?Place.inText(plx(),v).buildingId:rcptPlace({woNo:v});if(b){r.buildingId=b;const s=$('rb_b_'+i);if(s)s.value=b;}}
   if(k==='amount'||k==='vat')v=v===''?null:+v;
   r[k]=v;
   if(['vendor','supplierNo','receiptNo','amount','date'].includes(k)){
@@ -9493,13 +9595,14 @@ function rcptBatchDetail(i){const r=(window._rcptBatch||[])[i];if(!r)return;
     <div class="fsec">${lb('الإيصال ||Receipt ')}${i+1}${rcptPagesLbl(r)?' · '+lb('صفحة ||page ')+rcptPagesLbl(r):''} <span class="muted">${esc(r.name||'')}</span></div>
     ${rcptChecksHtml(r)}
     <label>${lb('الرقم الضريبي للمورّد||Supplier VAT No.')}</label><input dir="ltr" value="${esc(r.supplierNo||'')}" oninput="rcptBatchSet(${i},'supplierNo',this.value.replace(/\\s/g,''))">
+    <label>${lb('أمر الشغل (اختياري)||Work order (optional)')}</label><select onchange="rcptBatchSet(${i},'woNo',this.value)"><option value="">—</option>${rcptWoOpts(r.woNo)}</select>
     <label>${lb('ملاحظات||Notes')}</label><textarea rows="2" oninput="rcptBatchSet(${i},'notes',this.value)">${esc(r.notes||'')}</textarea>
     ${r.text?`<details><summary class="muted">${lb('النص المستخرج||Extracted text')}</summary><pre class="rc-text">${esc(String(r.text).slice(0,3000))}</pre></details>`:''}
   </div></div>`;
   el.scrollIntoView({block:'nearest',behavior:'smooth'});}
 function rcptBatchPaint(){
   const b=window._rcptBatch||[],failed=window._rcptFailed||[];
-  const projs=db.projects.filter(p=>p.compoundId===activeCmp());
+  const projs=db.projects.filter(p=>p.compoundId===activeCmp()),blds=placeBlds();
   const miss=v=>v==null||v===''?'rc-miss':'';
   const rows=b.map((r,i)=>`<tr class="${r.keep?'':'rc-off'}">
     <td><input type="checkbox" ${r.keep?'checked':''} onchange="rcptBatchSet(${i},'keep',this.checked);this.closest('tr').classList.toggle('rc-off',!this.checked)" aria-label="${lb('تضمين||Include')}"></td>
@@ -9509,9 +9612,10 @@ function rcptBatchPaint(){
     <td><input class="${miss(r.vendor)}" value="${esc(r.vendor)}" oninput="rcptBatchSet(${i},'vendor',this.value)" style="min-width:150px"></td>
     <td><input class="${miss(r.date)}" type="date" value="${esc(r.date)}" onchange="rcptBatchSet(${i},'date',this.value)"></td>
     <td><input value="${esc(r.receiptNo)}" oninput="rcptBatchSet(${i},'receiptNo',this.value)" style="min-width:90px" dir="ltr"></td>
-    <td><input class="${miss(r.amount)}" type="number" step="any" min="0" value="${r.amount!=null?esc(r.amount):''}" oninput="rcptBatchSet(${i},'amount',this.value)" style="width:100px"></td>
-    <td><input type="number" step="any" min="0" value="${r.vat!=null?esc(r.vat):''}" oninput="rcptBatchSet(${i},'vat',this.value)" style="width:84px"></td>
+    <td><input class="${miss(r.amount)}" type="number" step="any" value="${r.amount!=null?esc(r.amount):''}" oninput="rcptBatchSet(${i},'amount',this.value)" style="width:100px"></td>
+    <td><input type="number" step="any" value="${r.vat!=null?esc(r.vat):''}" oninput="rcptBatchSet(${i},'vat',this.value)" style="width:84px"></td>
     <td><select onchange="rcptBatchSet(${i},'currency',this.value)" style="min-width:76px">${['SAR','USD','EUR','AED','EGP'].map(c=>`<option ${r.currency===c?'selected':''}>${c}</option>`).join('')}</select></td>
+    ${blds.length?`<td><select id="rb_b_${i}" aria-label="${lb('الفيلا / المبنى||Villa / building')}" onchange="rcptBatchSet(${i},'buildingId',this.value)" style="min-width:100px"><option value="">—</option>${placeOpts(r.buildingId)}</select></td>`:''}
     ${projs.length?`<td><select onchange="rcptBatchSet(${i},'projectId',this.value)" style="min-width:90px"><option value="">—</option>${projs.map(p=>`<option value="${p.id}" ${r.projectId===p.id?'selected':''}>${esc(p.no)}</option>`).join('')}</select></td>`:''}
     <td nowrap><button class="btn sm ghost" onclick="rcptBatchDetail(${i})" title="${lb('التفاصيل والنص||Details & text')}">${ic('view',13)}</button>
     <button class="btn sm danger" onclick="rcptBatchDel(${i})" title="${lb('حذف الصف||Remove row')}">${ic('del',13)}</button></td></tr>`).join('');
@@ -9522,11 +9626,12 @@ function rcptBatchPaint(){
   <div class="rc-tools">
     <span class="muted">${b.length-warn} ✓ · ${warn} ⚠${dups?` · ${dups} ${lb('مكرر||duplicate')}`:''}</span>
     <select onchange="rcptBatchBulk('currency',this.value);this.value='__'" aria-label="${lb('العملة للمحدد||Currency for selected')}"><option value="__">${lb('العملة للمحدد…||Currency for selected…')}</option>${['SAR','USD','EUR','AED','EGP'].map(c=>`<option>${c}</option>`).join('')}</select>
+    ${blds.length?`<select onchange="rcptBatchBulk('buildingId',this.value);this.value='__'" aria-label="${lb('المكان للمحدد||Location for selected')}"><option value="__">${lb('المكان للمحدد…||Location for selected…')}</option><option value="">—</option>${placeOpts('')}</select>`:''}
     ${projs.length?`<select onchange="rcptBatchBulk('projectId',this.value);this.value='__'" aria-label="${lb('المشروع للمحدد||Project for selected')}"><option value="__">${lb('المشروع للمحدد…||Project for selected…')}</option><option value="">—</option>${projs.map(p=>`<option value="${p.id}">${esc(p.no)} — ${esc(p.name)}</option>`).join('')}</select>`:''}
   </div>
   <div class="tbl-wrap rc-tbl"><table>
-  <tr><th><input type="checkbox" id="rb_all" onchange="rcptBatchAll(this.checked)" aria-label="${lb('تحديد الكل||Select all')}"></th><th></th><th></th><th>${lb('صفحة||Page')}</th><th>${lb('المورّد||Vendor')}</th><th>${lb('التاريخ||Date')}</th><th>${lb('الرقم||No.')}</th><th>${lb('المبلغ||Amount')}</th><th>${lb('الضريبة||VAT')}</th><th>${lb('العملة||Cur.')}</th>${projs.length?`<th>${lb('المشروع||Project')}</th>`:''}<th></th></tr>
-  ${rows||`<tr><td colspan="12"><div class="empty">${lb('لا صفوف||No rows')}</div></td></tr>`}</table></div>
+  <tr><th><input type="checkbox" id="rb_all" onchange="rcptBatchAll(this.checked)" aria-label="${lb('تحديد الكل||Select all')}"></th><th></th><th></th><th>${lb('صفحة||Page')}</th><th>${lb('المورّد||Vendor')}</th><th>${lb('التاريخ||Date')}</th><th>${lb('الرقم||No.')}</th><th>${lb('المبلغ||Amount')}</th><th>${lb('الضريبة||VAT')}</th><th>${lb('العملة||Cur.')}</th>${blds.length?`<th>${lb('الفيلا||Villa')}</th>`:''}${projs.length?`<th>${lb('المشروع||Project')}</th>`:''}<th></th></tr>
+  ${rows||`<tr><td colspan="13"><div class="empty">${lb('لا صفوف||No rows')}</div></td></tr>`}</table></div>
   <button class="btn ghost sm" style="margin-top:8px" onclick="rcptBatchAdd()">＋ ${lb('إضافة صف||Add row')}</button>
   <div id="rb_det"></div>
   <div class="ma"><span class="muted" id="rb_tot" style="margin-inline-end:auto"></span>
@@ -9541,7 +9646,7 @@ async function rcptBatchCancel(){
 function rcptRecord(r,src){
   return {vendor:String(r.vendor||'').trim(),supplierNo:String(r.supplierNo||'').replace(/\s/g,''),date:r.date||'',receiptNo:String(r.receiptNo||'').trim(),
     amount:r.amount==null||r.amount===''?null:+r.amount,vat:r.vat==null||r.vat===''?null:+r.vat,
-    currency:r.currency||'SAR',projectId:r.projectId||'',notes:String(r.notes||'').trim(),
+    currency:r.currency||'SAR',projectId:r.projectId||'',woNo:r.woNo||'',buildingId:r.buildingId||'',notes:String(r.notes||'').trim(),
     fileId:r.fileId||'',url:r.url||'',name:r.name||'',mime:r.mime||'',size:r.size||0,fileHash:r.hash||r.fileHash||'',scanned:!!r.scanned,
     src:src||r.src||(r.qr?'qr':r.ocr?'ocr':r.fileId?'text':'manual'),pageFrom:r.pageFrom||null,pageTo:r.pageTo||null,text:String(r.text||'').slice(0,4000)};
 }
@@ -9586,13 +9691,15 @@ function rcptReview(rec,idx){
     <div style="grid-column:1/-1"><label>${lb('المورّد||Vendor')}</label><input id="fr_v"${miss(r.vendor)} value="${esc(r.vendor||'')}"></div>
     <div><label>${lb('التاريخ||Date')}</label><input type="date" id="fr_d"${miss(r.date)} value="${esc(r.date||'')}" onchange="rcptReviewCheck()"></div>
     <div><label>${lb('رقم الإيصال||Receipt No.')}</label><input id="fr_n" dir="ltr" value="${esc(r.receiptNo||r.no||'')}"></div>
-    <div><label>${lb('المبلغ (شامل الضريبة)||Amount (incl. VAT)')}</label><input type="number" step="any" min="0" id="fr_a"${miss(r.amount)} value="${r.amount!=null?esc(r.amount):''}" oninput="rcptReviewCheck()"></div>
-    <div><label>${lb('الضريبة||VAT')}</label><input type="number" step="any" min="0" id="fr_t" value="${r.vat!=null?esc(r.vat):''}" oninput="rcptReviewCheck()"></div>
+    <div><label>${lb('المبلغ (شامل الضريبة)||Amount (incl. VAT)')}</label><input type="number" step="any" id="fr_a"${miss(r.amount)} value="${r.amount!=null?esc(r.amount):''}" oninput="rcptReviewCheck()"></div>
+    <div><label>${lb('الضريبة||VAT')}</label><input type="number" step="any" id="fr_t" value="${r.vat!=null?esc(r.vat):''}" oninput="rcptReviewCheck()"></div>
     <div><label>${lb('العملة||Currency')}</label><select id="fr_c" onchange="rcptReviewCheck()">${['SAR','USD','EUR','AED','EGP'].map(c=>`<option value="${c}" ${(r.currency||'SAR')===c?'selected':''}>${c}</option>`).join('')}</select></div>
     <div><label>${lb('الرقم الضريبي للمورّد||Supplier VAT No.')}</label><input id="fr_s" dir="ltr" inputmode="numeric" value="${esc(r.supplierNo||'')}" oninput="rcptReviewCheck()"></div>
+    <div><label for="fr_w">${lb('أمر الشغل (اختياري)||Work order (optional)')}</label><select id="fr_w" onchange="if(!$('fr_b').value)$('fr_b').value=rcptPlace({woNo:this.value})"><option value="">—</option>${rcptWoOpts(r.woNo)}</select></div>
+    <div><label for="fr_b">${lb('الفيلا / المبنى (اختياري)||Villa / building (optional)')}</label><select id="fr_b"><option value="">—</option>${placeOpts(rcptPlace(r))}</select></div>
     <div style="grid-column:1/-1"><label>${lb('المشروع (اختياري)||Project (optional)')}</label><select id="fr_p"><option value="">—</option>${db.projects.filter(p=>p.compoundId===activeCmp()).map(p=>`<option value="${p.id}" ${r.projectId===p.id?'selected':''}>${esc(p.no)} — ${esc(p.name)}</option>`).join('')}</select></div>
   </div>
-  <label>${lb('ملاحظات||Notes')}</label><textarea id="fr_no" rows="2">${esc(r.notes||'')}</textarea>
+  <label>${lb('ملاحظات||Notes')}</label><textarea id="fr_no" rows="2" oninput="if(!$('fr_b').value)$('fr_b').value=Place.inText(plx(),this.value).buildingId">${esc(r.notes||'')}</textarea>
   ${(r.text&&String(r.text).trim())?`<details><summary class="muted">${lb('النص المستخرج||Extracted text')}</summary><pre class="rc-text">${esc(String(r.text).slice(0,3000))}</pre></details>`:''}
   </div></div>
   <div class="ma"><button class="btn ghost" onclick="rcptCancel()">${lb('إلغاء||Cancel')}</button>
@@ -9611,9 +9718,10 @@ function rcptSave(idx){
   const amount=$('fr_a').value===''?null:+$('fr_a').value;
   const vat=$('fr_t').value===''?null:+$('fr_t').value;
   if(!vendor&&amount==null)return toast(lb('أدخل المورّد أو المبلغ على الأقل||Enter at least a vendor or an amount'),'err');
-  if((amount!=null&&amount<0)||(vat!=null&&vat<0))return toast(lb('المبالغ لا تكون سالبة||Amounts cannot be negative'),'err');
+  /* السالب = مرتجع / إشعار دائن */
+  if((amount<0&&vat>0)||(amount>=0&&vat<0))return toast(lb('الضريبة والمبلغ بإشارتين مختلفتين||Amount and VAT have different signs'),'err');
   const o=rcptRecord(Object.assign({},f,{vendor,amount,vat,date:$('fr_d').value||'',receiptNo:$('fr_n').value,currency:$('fr_c').value,
-    supplierNo:$('fr_s').value,projectId:$('fr_p')?$('fr_p').value:'',notes:$('fr_no').value}),f.src||undefined);
+    supplierNo:$('fr_s').value,projectId:$('fr_p')?$('fr_p').value:'',woNo:$('fr_w').value,buildingId:$('fr_b').value,notes:$('fr_no').value}),f.src||undefined);
   if(idx!=null&&idx!==''){const ex=rcptQ()[idx];if(!ex)return toast(lb('الإيصال غير موجود||Receipt not found'),'err');
     Object.assign(ex,o,{updatedAt:Date.now()});auditLog('update','receipt',o.receiptNo||vendor);}
   else{db.receipts.unshift(Object.assign({id:uid('R'),compoundId:activeCmp(),by:me?me.name:'',createdAt:Date.now()},o));auditLog('create','receipt',o.receiptNo||vendor);}
@@ -9625,9 +9733,9 @@ function rcptView(idx){
   const prev=r.url?(isImg?`<img src="${esc(r.url)}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:10px;background:#fff;cursor:zoom-in" onclick="rcptZoom(this.src)" alt="">`
     :`<embed src="${esc(rcptPageUrl(r))}" type="application/pdf" style="width:100%;height:65vh;border-radius:10px">`):`<p class="muted">${lb('لا ملف مرفق||No file attached')}</p>`;
   modal(`<h3>${lb('الإيصال||Receipt')} — ${esc(r.vendor||r.receiptNo||'')} ${r.src==='qr'?'<span class="badge b-ok">QR</span>':''}</h3>
-  <div class="tbl-wrap"><table><tr><th>${lb('التاريخ||Date')}</th><th>${lb('رقم الإيصال||No.')}</th><th>${lb('المبلغ||Amount')}</th><th>${lb('الضريبة||VAT')}</th><th>${lb('الرقم الضريبي||VAT No.')}</th><th>${lb('المشروع||Project')}</th></tr>
+  <div class="tbl-wrap"><table><tr><th>${lb('التاريخ||Date')}</th><th>${lb('رقم الإيصال||No.')}</th><th>${lb('المبلغ||Amount')}</th><th>${lb('الضريبة||VAT')}</th><th>${lb('الرقم الضريبي||VAT No.')}</th><th>${lb('المكان||Location')}</th><th>${lb('أمر الشغل||Work order')}</th><th>${lb('المشروع||Project')}</th></tr>
   <tr><td>${fmtD(r.date)}</td><td dir="ltr">${esc(r.receiptNo||'—')}</td><td><b>${esc(rcptMoney(r))}</b></td><td>${r.vat!=null?(esc(String(r.vat))+' '+esc(r.currency||'SAR')):'—'}</td>
-  <td dir="ltr">${esc(r.supplierNo||'—')}</td><td>${esc((db.projects.find(p=>p.id===r.projectId)||{}).name||'—')}</td></tr></table></div>
+  <td dir="ltr">${esc(r.supplierNo||'—')}</td><td>${rcptPlace(r)?esc(bName(rcptPlace(r))):'—'}</td><td>${esc(r.woNo||'—')}</td><td>${esc((db.projects.find(p=>p.id===r.projectId)||{}).name||'—')}</td></tr></table></div>
   ${rcptChecksHtml(Object.assign({},r,{dup:''}))}
   ${r.notes?`<p class="muted">${esc(r.notes)}</p>`:''}
   <div style="margin-top:8px">${prev}</div>
@@ -9656,6 +9764,7 @@ function vRcpt(){
     <td dir="ltr">${esc(r.receiptNo||'—')}</td>
     <td><b>${esc(rcptMoney(r))}</b></td>
     <td>${r.vat!=null?esc(String(r.vat)):'—'}</td>
+    <td>${(b=>b?esc(bName(b)):'—')(rcptPlace(r))}${r.woNo?`<br><span class="muted">${esc(r.woNo)}</span>`:''}</td>
     <td>${esc((db.projects.find(p=>p.id===r.projectId)||{}).name||'—')}</td>
     <td nowrap><button class="btn sm ghost" onclick="rcptView(${i})">${ic('view',13)}</button>
     ${canRcpt()?`<button class="btn sm ghost" onclick="rcptReview(null,${i})">${ic('edit',13)}</button>
@@ -9664,7 +9773,7 @@ function vRcpt(){
   const drop=canRcpt()?`<div class="rc-drop" tabindex="0" role="button" onclick="rcptUpload()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();rcptUpload()}"
       ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="rcptDrop(event)">
       <b>${lb('اسحب الإيصالات هنا أو انقر للاختيار||Drop receipts here or click to choose')}</b>
-      <span class="muted">${lb('PDF (نصي أو ممسوح ضوئياً) أو صور — ملف واحد أو عدة ملفات، ويمكن لصق صورة بـ Ctrl+V. تُقرأ رموز QR لفواتير هيئة الزكاة تلقائياً.||PDF (text or scanned) or photos — one or many files; paste an image with Ctrl+V. ZATCA QR codes are read automatically.')}</span></div>`:'';
+      <span class="muted">${lb('PDF (نصي أو ممسوح ضوئياً) أو صور — ملف واحد أو عدة ملفات، ويمكن لصق صورة بـ Ctrl+V. القراءة تتم داخل جهازك بقارئ مدمج، وتُقرأ رموز QR لفواتير هيئة الزكاة تلقائياً.||PDF (text or scanned) or photos — one or many files; paste an image with Ctrl+V. Reading happens on your device with a built-in reader, and ZATCA QR codes are read automatically.')}</span></div>`:'';
   return `<div class="stats">
     <div class="stat"><div class="num">${all.length}</div><div class="lbl">${lb('عدد الإيصالات||Receipts')}</div></div>
     <div class="stat"><div class="num" style="font-size:19px">${money(tot)}</div><div class="lbl">${lb('إجمالي المبالغ||Total amount')}</div></div>
@@ -9673,8 +9782,8 @@ function vRcpt(){
   ${drop}
   <input class="searchbar" placeholder="${lb('بحث بالمورّد أو الرقم أو الرقم الضريبي…||Search vendor, number or VAT no.…')}" value="${esc(FILT.rcpt||'')}" oninput="FILT.rcpt=this.value;paintProc();sbFocus()">
   <div class="card"><h2>${lb('الإيصالات||Receipts')} (${list.length})</h2><div class="tbl-wrap"><table>
-  <tr><th>${lb('التاريخ||Date')}</th><th>${lb('المورّد||Vendor')}</th><th>${lb('الرقم||No.')}</th><th>${lb('المبلغ||Amount')}</th><th>${lb('الضريبة||VAT')}</th><th>${lb('المشروع||Project')}</th><th></th></tr>
-  ${rows||`<tr><td colspan="7"><div class="empty">${lb('لا إيصالات بعد — ارفع ملف PDF أو صورة للبدء||No receipts yet — upload a PDF or a photo to start')}</div></td></tr>`}</table></div></div>`;
+  <tr><th>${lb('التاريخ||Date')}</th><th>${lb('المورّد||Vendor')}</th><th>${lb('الرقم||No.')}</th><th>${lb('المبلغ||Amount')}</th><th>${lb('الضريبة||VAT')}</th><th>${lb('المكان||Location')}</th><th>${lb('المشروع||Project')}</th><th></th></tr>
+  ${rows||`<tr><td colspan="8"><div class="empty">${lb('لا إيصالات بعد — ارفع ملف PDF أو صورة للبدء||No receipts yet — upload a PDF or a photo to start')}</div></td></tr>`}</table></div></div>`;
 }
 function rcptCsv(){
   const rows=rcptQ().map(r=>[r.date||'',r.vendor||'',r.supplierNo||'',r.receiptNo||'',Number(r.amount)||0,Number(r.vat)||0,r.currency||'SAR',
@@ -10309,13 +10418,7 @@ function repLaborCsv(){
 function vRep(){
   const act=activeCmp();
   const scope=db.wos.filter(w=>w.compoundId===act);
-  const bg={};
-  scope.filter(w=>w.status==='closed').forEach(w=>{
-    const k=w.bname||lb('غير محدد||Unspecified');
-    bg[k]=bg[k]||{c:0,cost:0};bg[k].c++;bg[k].cost+=Number(w.cost||0);
-  });
-  const bld=Object.entries(bg).sort((a,b)=>b[1].cost-a[1].cost);
-  const maxC=bld.length?Math.max(...bld.map(x=>x[1].cost)):1;
+  const bld=repPlaces(),maxC=Math.max(1,...bld.map(x=>x.cost+x.rc));
   const techs=perfByTech(scope);
   const months=[];
   const now=new Date();
@@ -10332,10 +10435,10 @@ function vRep(){
   return `<div class="toolbar">${auditCan()?`<button class="btn ghost" onclick="auditModal('')">${lb('سجل التدقيق||Audit log')}</button>`:''}<button class="btn ghost" onclick="window.print()"> ${lb('طباعة / PDF||Print / PDF')}</button></div>
   <div class="card"><h2> ${lb('تكلفة الصيانة حسب الموقع||Maintenance Cost by Location')}
     <button class="btn sm ghost" onclick="repBldgCsv()"> Excel</button></h2>
-  <div class="tbl-wrap"><table><tr><th>${lb('الموقع||Location')}</th><th>${lb('عدد الأعمال||Jobs')}</th><th>${lb('التكلفة||Cost')}</th><th style="width:30%"></th></tr>
-  ${bld.length?bld.map(kv=>`<tr><td><b>${esc(kv[0])}</b></td><td>${kv[1].c}</td><td>${money(kv[1].cost)}</td>
-  <td><div class="bar" style="width:${Math.round(kv[1].cost/maxC*100)}%"></div></td></tr>`).join(''):
-  `<tr><td colspan="4"><div class="empty">${lb('لا بيانات بعد||No data yet')}</div></td></tr>`}</table></div></div>
+  <div class="tbl-wrap"><table><tr><th>${lb('الموقع||Location')}</th><th>${lb('عدد الأعمال||Jobs')}</th><th>${lb('التكلفة||Cost')}</th><th>${lb('الفواتير||Invoices')}</th><th style="width:26%"></th></tr>
+  ${bld.length?bld.map(x=>`<tr><td>${x.id?`<button class="btn sm ghost" title="${lb('سجل المكان||Location history')}" onclick="placeHistory('${x.id}')"><b>${esc(x.name)}</b></button>`:`<b>${esc(x.name)}</b>`}</td><td>${x.c}</td><td>${money(x.cost)}</td><td>${x.r?money(x.rc)+' <span class="muted">('+x.r+')</span>':'—'}</td>
+  <td><div class="bar" style="width:${Math.max(0,Math.round((x.cost+x.rc)/maxC*100))}%"></div></td></tr>`).join(''):
+  `<tr><td colspan="5"><div class="empty">${lb('لا بيانات بعد||No data yet')}</div></td></tr>`}</table></div></div>
   <div class="card"><h2> ${lb('أداء الفنيين||Technician Performance')}
     <button class="btn sm ghost" onclick="repTechCsv()"> Excel</button></h2>
   <div class="tbl-wrap"><table><tr><th>${lb('الفني||Technician')}</th><th>${lb('أعمال منجزة||Jobs Done')}</th><th>${lb('متوسط مدة التنفيذ||Avg Time')}</th><th>${lb('تكلفة عمالة||Labor Cost')}</th></tr>
@@ -10409,12 +10512,8 @@ function maintPerfCard(act){
   </table></div></div>`;
 }
 function repBldgCsv(){
-  const rows=[];const bg={};
-  db.wos.filter(w=>w.compoundId===activeCmp()&&w.status==='closed').forEach(w=>{
-    const k=w.bname||lb('غير محدد||Unspecified');
-    bg[k]=bg[k]||{c:0,cost:0};bg[k].c++;bg[k].cost+=Number(w.cost||0);});
-  Object.entries(bg).forEach(kv=>rows.push([kv[0],kv[1].c,kv[1].cost.toFixed(2)]));
-  csvExport('cost-by-location',[lb('الموقع||Location'),lb('عدد الأعمال||Jobs'),lb('التكلفة SAR||Cost SAR')],rows);
+  const rows=repPlaces().map(x=>[x.name,x.c,x.cost.toFixed(2),x.r,x.rc.toFixed(2)]);
+  csvExport('cost-by-location',[lb('الموقع||Location'),lb('عدد الأعمال||Jobs'),lb('التكلفة SAR||Cost SAR'),lb('عدد الفواتير||Invoices'),lb('قيمة الفواتير||Invoice total')],rows);
 }
 function repTechCsv(){
   const rows=perfByTech(db.wos.filter(w=>w.compoundId===activeCmp())).map(tv=>[tv[0],tv[1].c,(tv[1].hrs/tv[1].c).toFixed(2),tv[1].cost.toFixed(2)]);
