@@ -65,11 +65,20 @@ The full order (`detail`) is `slim` plus:
 | `POST /api/tech/wos/:id/photo` | `{url, tag}` | `{ok:true, wo}`. `url` must match `^/api/files/F[0-9a-f]+$` and come from `POST /api/uploads`. Stored in `w.photos` as `{id:'PH…', tag, d:url, n:'', at, by}`. At most 30 photos per order. |
 | `POST /api/tech/wos/:id/finish` | `{notes}` (0–2000 characters) | `{ok:true, wo}`. Sets `status:'closed'`, `closedAt`, `startedAt` if empty, `closeNotes`, `review:'pending'`, `closedBy`. Refused with `409 FULL_CLOSE` plus a `reason` when the order has a `pmId`, a non-empty `checklist` or a `gaugeId`. Refused with `409 ALREADY_CLOSED` when it is already closed. |
 | `POST /api/tech/requests` | `{compoundId, tenantName, unit, phone, details, photos:[url]}` | `{ok:true, id, no}`. Creates an order: `type:'fault'`, `source:'tech'`, `status:'open'`, assigned to the caller, `title` = the first line of `details` (up to 140 characters), `requester:{name, phone}`, `unitCode`. Adds a notification. |
-| `GET /api/pulse?since=<ms>` | — | `{ver, now, items:[{id, no, title, source, compoundId, at}]}`: orders with `source` `portal` or `tech` created after `since`, in the caller's scope, newest first, at most 20. |
+| `GET /api/pulse?since=<ms>` | — | `{ver, now, items:[{id, no, title, source, priority, compoundId, at}]}`: orders with `source` `portal` or `tech` created after `since`, in the caller's scope, newest first, at most 20. |
 
 ## Uploading photos (existing endpoint)
 
 `POST /api/uploads` with the JSON body `{data:'data:image/jpeg;base64,…', name, compoundId}` returns `{ok, id, url:'/api/files/F…'}`. The client resizes each image to at most 1600 px on the long side, as JPEG at quality 0.8, before uploading. `GET /api/files/F…` needs the session cookie, so `<img src>` works on the same origin.
+
+## Tenant portal (public, no login)
+
+`POST /api/public/requests` accepts, besides the text fields:
+
+- `urgent: true`: creates the order with `priority:'urgent'` and a due date of tomorrow instead of 7 days. Its notification uses the key `urg:<compoundId>:<no>`, the same one the website generates for open urgent orders, so staff see one alert.
+- `photos: ['data:image/jpeg;base64,…']`: at most 4, each at most 2 MB decoded. The type is read from the file's bytes; only JPEG, PNG and WebP are accepted, otherwise `400 BAD_PHOTO`. Stored in `w.photos` with `tag:'before'`, and readable only by signed-in staff.
+
+Bodies under `/api/public` are limited to 12 MB.
 
 ## Notifications
 
