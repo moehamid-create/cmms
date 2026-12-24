@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>خطة المجمع التفاعلي</title>
+<meta name="claude:search" content="Clickable concept and full plan for a 3D maintenance map of a residential compound, in Arabic. The viewer turns a small model of 24 villas, taps a villa to see its requests, runs four example situations and switches between status, repeat faults and cost. Below it are the problems solved, build phases, risks and pilot measures. Also: digital twin, BIM or Revit maintenance view, CMMS site map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1122);--ink:light-dark(#0b1020,#eef1fb);--mut:light-dark(#525c73,#a9b3cc);--line:light-dark(#dfe3ee,#28304a);--soft:light-dark(#f3f5fb,#141a30);--blue:light-dark(#2447e8,#8ea4ff);--fill:#2447e8;
+--urgent:#d3261c;--late:#8a2fc0;--open:#e06a00;--pm:#d9a400;--ok:#1c8f62;--none:#858c9c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Alexandria,"IBM Plex Sans Arabic",Tahoma,sans-serif;line-height:1.3;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px);font-weight:700}h2{font-size:clamp(24px,3vw,34px);font-weight:600}h3{font-size:18px;font-weight:600}
+p{margin:0;max-width:66ch}
+.band{padding-block:clamp(36px,5vw,68px);padding-inline:max(4vw,16px)}.in{max-width:1240px;margin:auto}
+header.band{padding-block:26px 18px}header p{color:var(--mut);margin-top:6px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 14px}
+button:hover{border-color:var(--blue)}button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
+.act{background:var(--fill);border-color:var(--fill);color:#fff;font-weight:600;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>b{margin-inline-end:4px;font-weight:600}
+/* app mock-up */
+.app{border-block:1px solid var(--line);background:var(--soft)}
+.app .in{padding:12px max(1.5vw,12px) 16px;max-width:1480px}
+.bar{justify-content:space-between;margin-bottom:10px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px}
+.view{position:relative;height:min(620px,72vh);min-height:420px;border-radius:14px;overflow:hidden;background:light-dark(#cfe3f2,#111a35)}
+canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}canvas:active{cursor:grabbing}
+#pins{position:absolute;inset:0;overflow:hidden;pointer-events:none;direction:ltr}
+.pin{position:absolute;left:0;top:0;pointer-events:auto;min-height:0;border:2px solid #fff;border-radius:9px;padding:1px 8px;font:600 14px/22px Alexandria,Tahoma,sans-serif;color:#fff;box-shadow:0 3px 10px #0005;white-space:nowrap}
+.pin.q{background:none;border:0;box-shadow:none;color:light-dark(#0b1020,#fff);opacity:.72;padding:2px 6px;font-weight:500;font-size:13px}
+.pin.sel{outline:3px solid var(--fill)}
+.pin.new{animation:pulse 1.3s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 14px #d3261c44}}
+.cam{position:absolute;bottom:10px;inset-inline-start:10px;display:flex;gap:6px}.cam button{width:44px;padding:0;font-size:20px;line-height:1}
+.cam button:last-child{width:auto;padding:0 12px;font-size:14px}
+#list{position:absolute;inset:0;background:var(--bg);overflow:auto;padding:8px 14px}
+#list button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 4px}
+#list small{margin-inline-start:auto;color:var(--mut);font-size:14px}
+aside{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;align-items:stretch}
+aside p{font-size:15px}aside .m{color:var(--mut)}aside .big{font-size:30px;font-weight:700}
+.tag{display:inline-flex;gap:6px;align-items:center;border-radius:7px;color:#fff;padding:1px 9px;font-size:14px;font-weight:600;white-space:nowrap}
+.urgent{background:var(--urgent)}.late{background:var(--late)}.open{background:#b85400}.pm{background:#8a6700}.ok{background:#176f4d}.none{background:#646b7b}.blue{background:var(--fill)}
+.ev{border-top:1px solid var(--line);padding-top:10px;font-size:15px}.ev b{font-weight:600}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center}.sum span{display:block;font-size:14px;color:var(--mut)}
+.tray{margin-top:12px;border:1.5px dashed var(--blue);border-radius:12px;padding:10px 14px;background:var(--bg);justify-content:space-between}
+.note{font-size:14px;color:var(--mut);margin-top:10px;max-width:none}
+/* plan */
+.two{display:grid;grid-template-columns:5fr 7fr;gap:clamp(24px,5vw,72px);align-items:start}.lead{margin-top:12px;color:var(--mut)}
+.bars{display:grid;gap:16px}.bars div{display:grid;gap:4px}.bars i{display:block;height:34px;border-radius:6px;background:var(--fill)}.bars b{font-family:Alexandria;font-size:26px}
+.bars span{display:flex;gap:10px;align-items:baseline}
+table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:start;vertical-align:top;padding:14px 10px;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--mut);font-size:15px}td:first-child{font-weight:600}
+.blueband{background:#12235f;color:#fff}.blueband .lead{color:#c9d3ff}
+.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:200px 1fr 1fr;gap:8px 28px;padding:20px 0;border-top:1px solid #ffffff38}.steps p{font-size:16px}.steps .gate{color:#ffe08a}
+.steps em{display:block;font-style:normal;color:#c9d3ff;font-size:15px}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:26px;padding:0;list-style:none}.flow li{background:var(--soft);border-radius:12px;padding:16px}.flow p{font-size:15px;color:var(--mut);margin-top:4px}
+.rules{display:grid;gap:0;margin:0;padding:0;list-style:none}.rules li{display:flex;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.rules .tag{width:128px;justify-content:center;flex:none}
+.ask{counter-reset:q;list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.ask p{color:var(--mut);margin-top:6px;font-size:15px}
+@media(max-width:900px){.stage,.two{grid-template-columns:minmax(0,1fr)}.view{height:56vh}.flow{grid-template-columns:1fr 1fr}.steps li{grid-template-columns:1fr}.ask{grid-template-columns:1fr;gap:18px}}
+@media(max-width:600px){.view{min-height:380px;height:52vh}.pin.q{display:none}.pin{padding:0 6px;font-size:13px}.flow{grid-template-columns:1fr}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:14px;font-weight:400;color:var(--mut)}.scen button{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){.pin.new{animation:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>افتح المجمع، وشوف وين المشكلة</h1>
+<p>تصور شغّال للشاشة الرئيسية الجديدة، وتحته الخطة كاملة. لفّ الموديل، اضغط على أي فيلا، وجرّب المواقف الأربعة.</p>
+</div></header>
+
+<section class="app" aria-label="نموذج الشاشة"><div class="in">
+<div class="row bar">
+<div class="row scen" id="scen"><b>جرّب موقف:</b>
+<button data-s="leak">وصل بلاغ تسريب</button><button data-s="repeat">مكيف بيتعطل كل مرة</button><button data-s="trip">تلاتة بلاغات في مشوار واحد</button><button data-s="lost">بلاغ من غير مكان</button></div>
+</div>
+<div class="row bar">
+<div class="row" id="modes" role="group" aria-label="طريقة التلوين"><button data-m="status" aria-pressed="true">الحالة الآن</button><button data-m="repeat" aria-pressed="false">تكرار الأعطال</button><button data-m="cost" aria-pressed="false">التكلفة</button></div>
+<div class="row" id="views" role="group" aria-label="طريقة العرض"><button data-v="3d" aria-pressed="true">3D</button><button data-v="top" aria-pressed="false">من فوق</button><button data-v="list" aria-pressed="false">قائمة</button></div>
+</div>
+<div class="stage">
+<div class="view" id="view"><canvas id="c" aria-label="موديل المجمع: 24 فيلا. نفس المعلومات متاحة في عرض القائمة"></canvas><div id="pins"></div><div id="list" hidden></div>
+<div class="cam" id="cam"><button data-c="in" aria-label="تقريب">+</button><button data-c="out" aria-label="إبعاد">−</button><button data-c="l" aria-label="لف يمين">↻</button><button data-c="r" aria-label="لف شمال">↺</button><button data-c="home">المجمع كله</button></div></div>
+<aside id="panel" aria-live="polite"></aside>
+</div>
+<div class="row tray" id="tray"></div>
+<p class="note">كل الفلل والأرقام والبلاغات في النموذج أمثلة، والمباني مجسمات بسيطة وليست موديل Revit الخاص بكم.</p>
+</div></section>
+
+<section class="band"><div class="in two">
+<div><h2>المشكلة الحقيقية هي أن المكان بيضيع</h2>
+<p class="lead">راجعت كشف عهدة نوفمبر وكود النظام. رقم الفيلا موجود أحياناً، لكن كلام مكتوب داخل الوصف، فالنظام ما بيقدر يجمعه أو يحسب عليه.</p>
+<p class="lead">بلاغ المستأجر بيحفظ رقم الوحدة كنص، من غير ربط بالوحدة المسجلة. والفاتورة ما مربوطة بأمر عمل ولا بمبنى. لو ركّبنا 3D فوق الوضع ده، بيطلع شكل جميل ومعظمه فاضي.</p></div>
+<div class="bars">
+<div><span><b>37</b> فاتورة في كشف نوفمبر</span><i style="width:100%"></i></div>
+<div><span><b>16</b> فيها ذكر لمكان، في نص الوصف</span><i style="width:43.2%"></i></div>
+<div><span><b>8</b> فيها رقم فيلا واضح</span><i style="width:21.6%;background:var(--urgent)"></i></div>
+<p class="note">ما كل فاتورة محتاجة فيلا: الديزل ومياه الشرب مثلاً مصاريف عامة. وده شهر واحد، فالأرقام بتوضح طريقة التسجيل، وما بتحدد اتجاه.</p></div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="in">
+<h2>أربعة قرارات لازم الشاشة تسهّلها</h2>
+<p class="lead">أي فكرة ما بتخدم قرار من ديل ما بتدخل النسخة الأولى، مهما كان شكلها جميل.</p>
+<table class="stack"><thead><tr><th>السؤال</th><th>اليوم</th><th>مع الموديل</th><th>القرار في النهاية</th></tr></thead><tbody>
+<tr><td>البلاغ ده وين، ومين أقرب؟</td><td data-l="اليوم">تقرا الوصف وتسأل المستأجر</td><td data-l="مع الموديل">الفيلا بتنبض في مكانها، ومعاها الصورة والتاريخ</td><td data-l="القرار">تعيين فني بضغطة</td></tr>
+<tr><td>أصلّح تاني ولا أستبدل؟</td><td data-l="اليوم">بتعتمد على ذاكرة المهندس</td><td data-l="مع الموديل">عدد الأعطال وما صُرف على الجهاز نفسه</td><td data-l="القرار">طلب استبدال بأرقامه جاهزة</td></tr>
+<tr><td>شنو ممكن يتعمل في نفس المشوار؟</td><td data-l="اليوم">كل بلاغ سطر منفصل في جدول</td><td data-l="مع الموديل">البلاغات المتجاورة ظاهرة جنب بعض</td><td data-l="القرار">جولة واحدة لفني واحد</td></tr>
+<tr><td>أي فيلا بتكلفنا أكتر، وليه؟</td><td data-l="اليوم">جمع يدوي من كشوفات العهدة</td><td data-l="مع الموديل">لون حسب التكلفة، وتفصيلها بالضغط</td><td data-l="القرار">ميزانية وصيانة وقائية</td></tr>
+</tbody></table></div></section>
+
+<section class="band"><div class="in two">
+<div><h2>قواعد الألوان عشان الشاشة ما تكذب</h2>
+<p class="lead">الفيلا بتاخد لون أهم حالة فيها بالترتيب ده. كل لون معاه رمز، فالمعلومة بتوصل لمن لا يميّز الألوان.</p>
+<p class="lead">الرمادي معناه ما عندنا بيانات. عمره ما يظهر أخضر، لأن «ما عارفين» غير «سليم».</p></div>
+<ul class="rules" id="rules"></ul>
+</div></section>
+
+<section class="blueband band"><div class="in">
+<h2>نبني على مراحل، وبعد كل مرحلة نقرر نكمل ولا نوقف</h2>
+<p class="lead">كل مرحلة مفيدة لوحدها. لو وقفنا بعد الأولى، بيكون النظام اتحسن فعلاً.</p>
+<ol class="steps">
+<li><h3>نظّف المكان<em>من غير 3D</em></h3><p>المستأجر يختار الوحدة من قائمة، بأرقام فقط ومن غير أسماء السكان. أمر العمل والفاتورة يرتبطوا بالمبنى. والقديم غير المعروف مكانه يدخل قائمة مراجعة.</p><p class="gate">نكمل لو أغلب البلاغات الجديدة صار مكانها معروف من غير تدخل.</p></li>
+<li><h3>المجمع بمجسمات بسيطة<em>بياناتكم الحقيقية</em></h3><p>نفس الشاشة فوق، بالحالة الحقيقية، لمجمع واحد. المهندس يشتغل عليها في يومه العادي، والجداول تفضل موجودة.</p><p class="gate">نكمل لو المهندس بيفتحها من نفسه وبيعيّن منها.</p></li>
+<li><h3>موديل Revit<em>ملف IFC</em></h3><p>المباني الحقيقية تحل محل المجسمات. نبدأ بفيلتين بس للتأكد من الربط والسرعة، وبعدها باقي المجمع.</p><p class="gate">نكمل لو بيفتح بسرعة على جهاز المكتب وعلى جوال عادي.</p></li>
+<li><h3>جوّه المبنى<em>الطوابق والمعدات</em></h3><p>تختار الطابق وتشوف المكيف أو المضخة في مكانها، مع تاريخها وضمانها.</p><p class="gate">نعملها بس لو المعدات مرسومة في الموديل، ولو المراحل السابقة أثبتت فايدتها.</p></li>
+</ol></div></section>
+
+<section class="band"><div class="in">
+<h2>ملف Revit بيوصل للشاشة كيف</h2>
+<ol class="flow">
+<li><h3>تصدير</h3><p>IFC من Revit، فيه أسماء المباني والطوابق.</p></li>
+<li><h3>تخفيف</h3><p>نشيل الأثاث والتفاصيل ونحوّله لملف خفيف. يتم مرة واحدة خارج الموقع.</p></li>
+<li><h3>حفظ محمي</h3><p>خلف تسجيل الدخول. ما بيدخل مستودع الكود، لأنه عام حالياً.</p></li>
+<li><h3>ربط</h3><p>كل مبنى في الموديل يتربط بسجله في النظام، من شاشة بسيطة.</p></li>
+<li><h3>تلوين</h3><p>الحالة من أوامر العمل نفسها، وبتتحدث كل 45 ثانية تقريباً والموقع مفتوح.</p></li>
+</ol>
+<div class="two" style="margin-top:clamp(40px,6vw,76px)">
+<div><h2>محتاجين 3D فعلاً؟</h2>
+<p class="lead">لمعرفة أي فيلا فيها مشكلة، مخطط من فوق بيكفي، وبيكون أسرع على الجوال. عشان كده في زر «من فوق» وزر «قائمة».</p>
+<p class="lead">الـ 3D بيكسب في حاجات محددة: الطوابق فوق بعض، معدات السطح، مسار المواسير، وفهم المكان لزول جديد أو مقاول. وبيكسب كمان لمن تعرض النظام على عميل.</p></div>
+<div><h3>الفني في الميدان</h3><p class="lead">بيفضل على صفحته الحالية في الجوال. بنزيد ليه خريطة صغيرة فيها مكان البلاغ، من غير ما نجبره يلف في موديل.</p>
+<h3 style="margin-top:22px">نجاح التجربة نقيسه بتلاتة أرقام</h3><p class="lead">نسبة البلاغات المعروف مكانها، والوقت من وصول البلاغ لحد التعيين، وعدد الأعطال المتكررة اللي اكتشفناها واتخذنا فيها قرار. نسجلها قبل ما نبدأ وبعد شهر من الاستخدام.</p></div></div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="in">
+<h2>المشاكل المتوقعة وكيف نتفاداها</h2>
+<table class="stack"><thead><tr><th>المشكلة</th><th>أثرها</th><th>الحل من البداية</th></tr></thead><tbody>
+<tr><td>الفلل المتشابهة نسخ مكررة في Revit</td><td data-l="أثرها">ممكن تطلع كلها كأنها فيلا واحدة وما نقدر نفرّق بينها</td><td data-l="الحل">نجرب فيلتين قبل تصدير الباقي، ونحط لكل فيلا رقمها في الموديل</td></tr>
+<tr><td>الموديل ثقيل</td><td data-l="أثرها">الصفحة بطيئة والناس بترجع للجداول</td><td data-l="الحل">نسخة خفيفة، وتفاصيل المبنى تتحمل عند الضغط بس، والقائمة شغالة دايماً</td></tr>
+<tr><td>الموديل أو المباني اتغيرت</td><td data-l="أثرها">الربط القديم ينكسر</td><td data-l="الحل">نستخدم رقم ثابت لكل مبنى، ونعرض المباني غير المربوطة بعد كل تحديث</td></tr>
+<tr><td>مخططات المباني معلومة حساسة</td><td data-l="أثرها">خطر أمني على السكان</td><td data-l="الحل">للموظفين المسجلين فقط، وعرض المقاول محصور في مكان شغله</td></tr>
+<tr><td>خطة الاستضافة الحالية مجانية</td><td data-l="أثرها">بداية بطيئة ومساحة محدودة</td><td data-l="الحل">نقيس حجم الملف في مرحلة Revit، ونقرر وقتها لو محتاجين خطة مدفوعة</td></tr>
+</tbody></table>
+
+<h2 style="margin-top:clamp(44px,6vw,80px)">محتاج منك تلاتة إجابات</h2>
+<ol class="ask">
+<li><h3>أي قرار من الأربعة بيتعبك أكتر؟</h3><p>هو اللي بنبني حوله الشاشة الأولى.</p></li>
+<li><h3>كم فيلا، وهل أرقامها في النظام زي الواقع؟</h3><p>لو كل المباني مسجلة، المرحلة الأولى بتكون أسهل بكتير.</p></li>
+<li><h3>الفلل في Revit مرسومة كيف؟</h3><p>كل واحدة لوحدها، ولا ملف واحد مكرر (Link أو Group)؟ اسأل من رسم الموديل.</p></li>
+</ol></div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ST={urgent:['عاجل','!','#d3261c','عاجل وما في زول ماسكه لسه'],late:['متأخر','◷','#8a2fc0','فات موعده، حتى لو معيّن ليه فني'],open:['مفتوح','●','#e06a00','بلاغ مفتوح أو شغل جارٍ'],pm:['دورية قريبة','◆','#d9a400','صيانة دورية قرب موعدها'],ok:['سليم','✓','#1c8f62','مربوط بالنظام وما فيه شيء مفتوح'],none:['بلا بيانات','؟','#858c9c','غير مربوط، فما نعرف حالته']};
+const ORD=Object.keys(ST);
+$('rules').innerHTML=ORD.map(k=>`<li><span class="tag ${k}">${ST[k][1]} ${ST[k][0]}</span><span>${ST[k][3]}</span></li>`).join('');
+/* sample data: 24 villas */
+const REP={9:4,4:1,5:2,10:1,13:2,20:1,2:1,15:1}, COST={9:1240,4:180,5:420,10:95,13:610,20:260,2:150,15:75,17:320};
+const V=Array.from({length:24},(_,i)=>({n:i+1,linked:![22,23].includes(i+1)}));
+let O=[{v:9,s:'open',t:'المكيف لا يبرّد',sys:'تكييف',who:'فني التكييف'},{v:4,s:'open',t:'حنفية المطبخ تنقّط',sys:'مياه'},{v:5,s:'late',t:'ضغط المياه ضعيف',sys:'مياه'},{v:10,s:'open',t:'عوامة الخزان',sys:'مياه'},{v:13,s:'pm',t:'تنظيف فلاتر المكيفات',sys:'تكييف'},{v:20,s:'pm',t:'فحص لوحة الكهرباء',sys:'كهرباء'}];
+let lost=[{t:'الموية قاطعة من الصباح',d:'«جنب المسبح، البيت الأول»'}], mode='status', view='3d', sel=null, picking=false, route=null, fresh=null;
+const stOf=v=>!v.linked?'none':ORD.find(k=>O.some(o=>o.v===v.n&&o.s===k))||'ok';
+const by=n=>O.filter(o=>o.v===n), tag=(k,x)=>`<span class="tag ${k}">${ST[k][1]} ${x||ST[k][0]}</span>`;
+
+/* panel */
+function panel(h){$('panel').innerHTML=h}
+function home(msg){const c=k=>O.filter(o=>o.s===k).length;
+ panel(`<h3>${msg||'المجمع الآن'}</h3><div class="sum"><div><div class="big">${c('urgent')}</div><span>عاجل</span></div><div><div class="big">${c('late')}</div><span>متأخر</span></div><div><div class="big">${c('open')}</div><span>مفتوح</span></div></div><p>${mode==='status'?'الفلل الملونة هي اللي محتاجة شغل. الباقي هادي عن قصد، عشان المشكلة تبان من أول نظرة.':mode==='repeat'?'كل ما زاد الاحمرار، زادت أعطال الفيلا في آخر 90 يوم.':'كل ما غمق اللون، زاد المصروف على الفيلا في آخر 90 يوم.'}</p><p class="m">اضغط على أي فيلا، أو جرّب موقف من فوق.</p>`)}
+function villa(n){const v=V[n-1],k=stOf(v),os=by(n);sel=n;
+ let h=`<div class="row" style="justify-content:space-between"><h3>فيلا ${n}</h3>${tag(k)}</div>`;
+ if(!v.linked)h+=`<p>المبنى ده موجود في الموديل، لكن غير مربوط بسجل في النظام.</p><button class="act" data-a="link">اربطه بالنظام</button>`;
+ else{h+=os.map(o=>`<div class="ev"><b>${o.t}</b><br><span class="m">${o.sys}${o.who?' · معيّن: '+o.who:' · بدون فني'}</span></div>`).join('')||'<p>ما في بلاغات مفتوحة.</p>';
+  h+=`<div class="ev">آخر 90 يوم: <b>${REP[n]||0}</b> أعطال، <b>${(COST[n]||0).toLocaleString('en')}</b> ريال</div>`;
+  if(os.some(o=>!o.who&&o.s!=='pm'))h+='<button class="act" data-a="assign">عيّن فني</button>';}
+ panel(h+'<button data-a="home">رجوع للمجمع</button>')}
+function tray(){$('tray').innerHTML=lost.length?`<div><b>${lost.length} بلاغ بدون مكان</b><br><span>${lost[0].t}، ${lost[0].d}</span></div><button id="pick" aria-pressed="${picking}">${picking?'اضغط الفيلا على الموديل':'حدّد مكانه'}</button>`:'<div><b>كل البلاغات معروف مكانها</b></div>'}
+
+/* list view: same information without 3D */
+function list(){const r=V.map(v=>({v,k:stOf(v)})).sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k)||a.v.n-b.v.n);
+ $('list').innerHTML=r.map(({v,k})=>`<button data-n="${v.n}">${tag(k)}<b>فيلا ${v.n}</b><small>${mode==='repeat'?(REP[v.n]||0)+' أعطال':mode==='cost'?(COST[v.n]||0).toLocaleString('en')+' ريال':by(v.n).map(o=>o.t).join('، ')}</small></button>`).join('')}
+
+/* pins */
+$('pins').innerHTML=V.map(v=>`<button class="pin" data-n="${v.n}"></button>`).join('');
+const P=[...$('pins').children];
+function paint(){V.forEach((v,i)=>{const k=stOf(v),p=P[i],r=REP[v.n]||0,c=COST[v.n]||0;
+  const val=mode==='status'?(k==='ok'?'':ST[k][1]):mode==='repeat'?(r>1?r+'×':''):(c>=300?c.toLocaleString('en'):'');
+  p.className='pin '+(val?(mode==='status'?k:mode==='repeat'?'urgent':'blue'):'q')+(sel===v.n?' sel':'')+(fresh===v.n?' new':'');
+  p.textContent=val?(mode==='cost'?val+' ر':v.n+' '+val):v.n;p.setAttribute('aria-label',`فيلا ${v.n}، ${ST[k][0]}`)});
+ G?.tint();list();tray()}
+
+/* 3D */
+let G=null;
+try{ if(window.THREE) G=scene(); }catch(e){ G=null }
+function scene(){
+ const T=THREE,cv=$('c'),R=new T.WebGLRenderer({canvas:cv,antialias:true}),S=new T.Scene(),cam=new T.PerspectiveCamera(34,1,1,400);
+ R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=T.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+ const sky=new T.HemisphereLight(0xffffff,0xb9a27c,.75),sun=new T.DirectionalLight(0xfff1d6,.95);sun.position.set(-34,46,26);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;Object.assign(sun.shadow.camera,{left:-52,right:52,top:44,bottom:-44,near:5,far:140});S.add(sky,sun);
+ const M=(c)=>new T.MeshLambertMaterial({color:c}),geo=new T.BoxGeometry(1,1,1);
+ const box=(g,m,w,h,d,x,y,z)=>{const b=new T.Mesh(geo,m);b.scale.set(w,h,d);b.position.set(x,y+h/2,z);b.castShadow=h>.2;b.receiveShadow=true;g.add(b);return b};
+ const sand=M(0xe3d3b4),road=M(0x8d929b),line=M(0xf4f1e8),grass=M(0x88a95f),glass=M(0x2f4a66),white=M(0xf6f1e6),trunk=M(0x8a6a45),leaf=M(0x4f8a4a),water=M(0x3bb3cf),wall=M(0xd8c39c);
+ box(S,sand,104,.6,72,0,-.6,0);[-11,11].forEach(z=>box(S,road,96,.06,4.4,0,0,z));box(S,road,5,.07,26,-30,0,0);
+ for(let x=-44;x<46;x+=4)[-11,11].forEach(z=>box(S,line,1.6,.09,.16,x,0,z));
+ [[0,35,100,.5],[0,-35,100,.5]].forEach(a=>box(S,wall,a[2],1.6,a[3],a[0],0,a[1]));[[50,0],[-50,0]].forEach(a=>box(S,wall,.5,1.6,70,a[0],0,a[1]));
+ const hit=[];
+ V.forEach((v,i)=>{const row=i/6|0,col=i%6,x=-17.5+col*10,z=[-18.5,-3.8,3.8,18.5][row]*1.03,f=[1,-1,1,-1][row],g=new T.Group();g.position.set(x,0,z);v.x=x;v.z=z;
+  box(g,grass,8.6,.12,8.4>0&&Math.abs(z)<8?6.6:9,0,0,0);v.body=M(0xf1e6cf);v.trim=M(0x1c8f62);
+  const a=box(g,v.body,6,2.6,5,0,.1,0),b=box(g,v.body,4.2,2.3,4.2,.9,2.7,0);box(g,v.trim,6.2,.18,5.2,0,2.62,0);box(g,v.trim,4.4,.18,4.4,.9,5,0);box(g,v.body,5.8,.1,4.8,0,2.76,0);box(g,v.body,4,.1,4,.9,5.14,0);
+  box(g,white,1,.7,1,1.8,5.15,-.6);box(g,white,.8,.6,.8,.3,5.15,.7);
+  box(g,glass,1.1,1,.1,-1.7,1,f*2.5);box(g,glass,1.3,1,.1,1.5,1,f*2.5);box(g,glass,1.6,1,.1,1,3.4,f*2.1);box(g,trunk,.9,1.7,.1,0,.1,f*2.52);
+  [a,b].forEach(m=>{m.userData.n=v.n;hit.push(m)});S.add(g)});
+ /* shared buildings: management, tank, pool, gym */
+ box(S,white,9,5.5,8,-40,0,-18);for(let y=0;y<2;y++)for(let k=0;k<4;k++)box(S,glass,1.2,1.3,.1,-43+k*2,1+y*2.4,-13.95);
+ box(S,white,8,3,7,-40,0,20);box(S,line,12,.2,9,-40,0,1);box(S,water,9.5,.26,6,-40,0,1);
+ const cyl=new T.Mesh(new T.CylinderGeometry(2.6,2.6,4.6,28),M(0xc9d2dc));cyl.position.set(43,2.3,-24);cyl.castShadow=true;S.add(cyl);
+ const tg=new T.CylinderGeometry(.16,.24,3.4,6),lg=new T.ConeGeometry(1.5,1.1,7);
+ for(let i=0;i<15;i++)[-1,1].forEach(s=>{const x=-23+i*5,z=s*(14.2),t=new T.Mesh(tg,trunk),l=new T.Mesh(lg,leaf);if(x>46)return;t.position.set(x,1.7,z);l.position.set(x,3.7,z);t.castShadow=l.castShadow=true;S.add(t,l)});
+ let path=null;
+ const goal={x:4,z:0,th:.55,ph:.86,r:96},cur={...goal};let raf=0;
+ const fit=()=>Math.max(1,1.45/cam.aspect);
+ function draw(){const r=cur.r*fit(),s=Math.sin(cur.ph);cam.position.set(cur.x+r*s*Math.sin(cur.th),r*Math.cos(cur.ph),cur.z+r*s*Math.cos(cur.th));cam.lookAt(cur.x,1,cur.z);R.render(S,cam);
+  const w=cv.clientWidth,h=cv.clientHeight,q=new T.Vector3();V.forEach((v,i)=>{q.set(v.x,6.6,v.z).project(cam);P[i].style.transform=`translate(-50%,-50%) translate(${(q.x+1)/2*w}px,${(1-q.y)/2*h}px)`;P[i].style.zIndex=100-Math.round(q.z*90)})}
+ function loop(){let mv=0;for(const k in goal){const d=goal[k]-cur[k];if(Math.abs(d)>.002){cur[k]+=calm?d:d*.13;mv=1}}draw();raf=mv?requestAnimationFrame(loop):0}
+ const go=o=>{Object.assign(goal,o);goal.ph=Math.min(1.35,Math.max(.02,goal.ph));goal.r=Math.min(130,Math.max(26,goal.r));if(!raf)raf=requestAnimationFrame(loop)};
+ let d=null;cv.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,m:0,th:goal.th,ph:goal.ph};cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{if(!d)return;const x=e.clientX-d.x,y=e.clientY-d.y;d.m=Math.max(d.m,Math.abs(x)+Math.abs(y));if(view==='3d')go({th:d.th-x*.007,ph:e.pointerType==='touch'?goal.ph:d.ph-y*.005})});
+ cv.addEventListener('pointercancel',()=>d=null);
+ cv.addEventListener('pointerup',e=>{const m=d?.m;d=null;if(m>7)return;const b=cv.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam);const h=ray.intersectObjects(hit)[0];if(h)pick(h.object.userData.n)});
+ function size(){const w=$('view').clientWidth,h=$('view').clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();R.shadowMap.needsUpdate=true;draw()}
+ function theme(){const t=document.documentElement.dataset.theme,n=t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches;S.background=new T.Color(n?0x111a35:0xcfe3f2);sky.intensity=n?.42:.75;sun.intensity=n?.6:.95;draw()}
+ const sizeObs=new ResizeObserver(size);sizeObs.observe($('view'));
+ const themeObs=new MutationObserver(theme);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+ const A=new T.Color(0xf1e6cf);
+ return{go,theme,goal,focus:n=>{const v=V[n-1];go({x:v.x,z:v.z,r:46,ph:view==='top'?.02:.9})},home:()=>go({x:4,z:0,r:96,th:view==='top'?0:.55,ph:view==='top'?.02:.86}),
+  tint(){V.forEach(v=>{const k=stOf(v);if(mode==='status'){v.body.color.set(k==='ok'?0xf1e6cf:ST[k][2]);v.trim.color.set(k==='ok'?ST.ok[2]:0xffffff)}else{const f=mode==='repeat'?Math.min(1,(REP[v.n]||0)/4):Math.min(1,(COST[v.n]||0)/1240);v.body.color.copy(A).lerp(new T.Color(mode==='repeat'?0xc21d14:0x2447e8),Math.sqrt(f));v.trim.color.set(0xffffff)}});
+   if(path){S.remove(path);path=null}if(route){const c=new T.CatmullRomCurve3(route.map(n=>new T.Vector3(V[n-1].x,7.4,V[n-1].z)),false,'catmullrom',.2);path=new T.Mesh(new T.TubeGeometry(c,60,.32,8),new T.MeshBasicMaterial({color:0x2447e8}));S.add(path)}
+   if(!raf)raf=requestAnimationFrame(loop)}}}
+
+/* actions */
+function pick(n){if(picking&&lost.length){if(!V[n-1].linked)return;const l=lost.shift();picking=false;O.push({v:n,s:'open',t:l.t,sys:'مياه'});villa(n);$('panel').insertAdjacentHTML('afterbegin','<p><b>اتربط البلاغ بالفيلا.</b> من هنا بيدخل في تاريخها وتكلفتها.</p>');paint();G?.focus(n);return}
+ fresh=null;villa(n);paint();G?.focus(n)}
+function setMode(m){mode=m;document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))}
+function setView(v){view=v;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('list').hidden=v!=='list';$('cam').hidden=v==='list';$('cam').style.display=v==='list'?'none':'';if(v!=='list')G?.home()}
+const SC={
+ leak(){setMode('status');route=null;if(!O.some(o=>o.v===17&&o.s==='urgent')){O=O.filter(o=>o.v!==17);O.push({v:17,s:'urgent',t:'تسريب مياه تحت مغسلة المطبخ',sys:'مياه'})}fresh=sel=17;
+  panel(`<div class="row" style="justify-content:space-between"><h3>فيلا 17</h3>${tag('urgent')}</div><div class="ev"><b>تسريب مياه تحت مغسلة المطبخ</b><br><span>من بوابة المستأجرين الآن، ومعه صورتان</span></div><div class="ev">نفس المكان اتصلّح قبل 6 أسابيع: <b>تغيير وصلة</b></div><div class="ev">أقرب شغل جارٍ: <b>فني السباكة</b>، فيلا 10</div><button class="act" data-a="plumb">عيّن فني السباكة</button><button data-a="home">رجوع للمجمع</button>`);G?.focus(17)},
+ repeat(){setMode('repeat');route=null;fresh=null;sel=9;
+  panel(`<h3>فيلا 9: نفس المكيف، 4 أعطال</h3><div class="sum" style="grid-template-columns:1fr 1fr"><div><div class="big">1,240</div><span>ريال إصلاحات في 90 يوم</span></div><div><div class="big">2,900</div><span>ريال سعر الاستبدال</span></div></div><div class="ev">شحن غاز، كونتاكتور، مكثف، ثم شحن غاز تاني</div><p>في الجدول كل واحد فيهم سطر عادي. هنا بيبانوا كمشكلة واحدة بتتكرر.</p><button class="act" data-a="replace">افتح طلب استبدال</button><button data-a="home">رجوع للمجمع</button>`);G?.focus(9)},
+ trip(){setMode('status');fresh=sel=null;route=[4,5,10];
+  panel(`<h3>3 بلاغات مياه جنب بعض</h3>${[4,5,10].map(n=>`<div class="ev"><b>فيلا ${n}</b><br>${(by(n)[0]||{t:'تم'}).t}</div>`).join('')}<p>نفس التخصص ونفس الجهة. فني واحد يشيل قطع التلاتة ويمشي مرة واحدة.</p><button class="act" data-a="trip">اجمعها في جولة واحدة</button><button data-a="home">رجوع للمجمع</button>`);G?.go({x:18,z:-11,r:62,th:view==='top'?0:.4,ph:view==='top'?.02:.8})},
+ lost(){setMode('status');route=null;fresh=sel=null;if(!lost.length)lost=[{t:'صوت غريب في السطح',d:'«البيت الأبيض آخر الشارع»'}];picking=true;home('اضغط الفيلا الصحيحة');$('panel').querySelector('p').textContent='البلاغ وصل بوصف بدل رقم. اختار الفيلا من الموديل، وبيتربط بيها طوالي بدل ما يضيع.';G?.home()}};
+const done=(h,p)=>panel(`<h3>${h}</h3><p>${p}</p><button data-a="home">رجوع للمجمع</button>`);
+const AC={home(){sel=fresh=null;route=null;picking=false;home();G?.home()},
+ link(){V[sel-1].linked=true;villa(sel)},
+ assign(){by(sel).forEach(o=>{if(o.s!=='pm'&&!o.who){o.who='فني '+(o.sys==='مياه'?'السباكة':'الصيانة');if(o.s==='urgent')o.s='open'}});villa(sel)},
+ plumb(){by(17).forEach(o=>{o.who='فني السباكة';o.s='open'});fresh=null;done('اتعيّن فني السباكة','الفيلا اتحولت من أحمر لبرتقالي، لأن في زول ماسك البلاغ. والمستأجر بيتابع حالته من البوابة.')},
+ replace(){done('اتفتح طلب الاستبدال','الطلب شايل معاه الأعطال الأربعة وتكلفتها، فالاعتماد بيكون على أرقام.')},
+ trip(){[4,5,10].forEach(n=>by(n).forEach(o=>{o.who='فني السباكة'}));done('اتعملت الجولة','البلاغات التلاتة عند فني واحد بترتيب المشي: 4، 5، 10. وفيلا 5 تفضل «متأخر» لحد ما الشغل ينتهي.')}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
+ if(x.s){if(x.s!=='lost')picking=false;if(view==='list')setView('3d');SC[x.s]();paint()}
+ else if(x.m){setMode(x.m);sel=fresh=null;route=null;home();paint()}
+ else if(x.v){setView(x.v);paint()}
+ else if(x.n)pick(+x.n);
+ else if(x.a){AC[x.a]();paint()}
+ else if(b.id==='pick'){picking=!picking;tray()}
+ else if(x.c&&G){const g=G.goal;x.c==='in'?G.go({r:g.r*.78}):x.c==='out'?G.go({r:g.r*1.28}):x.c==='home'?G.home():G.go({th:g.th+(x.c==='l'?.5:-.5)})}});
+home();paint();
+if(G)G.theme();else{setView('list');$('views').querySelectorAll('[data-v="3d"],[data-v=top]').forEach(b=>b.disabled=true)}
+}
+</script>
+</body>
+</html>
