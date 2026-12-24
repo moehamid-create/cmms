@@ -177,7 +177,8 @@ app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, fp) => {
     if (String(fp).endsWith('index.html')) res.setHeader('Cache-Control', 'no-store');
     /* تطبيق الفني وبوابة المستأجر: تحقّق كل مرة (ETag) حتى لا يبقى الجوال على نسخة قديمة بعد التحديث */
-    else if (/[\\/](tech\.(html|js|webmanifest)|tech-sw\.js|request\.html)$/.test(String(fp))) res.setHeader('Cache-Control', 'no-cache');
+    else if (/[\\/]ocr[\\/][^\\/]+$/.test(String(fp))) res.setHeader('Cache-Control', 'public, max-age=2592000');   /* نماذج القراءة (13MB): تُنزَّل مرة واحدة */
+    else if (/[\\/](tech\.(html|js|webmanifest)|tech-sw\.js|request\.html|rcpt-ocr\.js|place\.js)$/.test(String(fp))) res.setHeader('Cache-Control', 'no-cache');
   },
 }));
 
@@ -186,6 +187,13 @@ const NM = path.join(__dirname, 'node_modules');
 const vendorOpts = { maxAge: '30d', immutable: true, index: false };
 app.use('/vendor/tesseract', express.static(path.join(NM, 'tesseract.js', 'dist'), vendorOpts));
 app.use('/vendor/tesseract-core', express.static(path.join(NM, 'tesseract.js-core'), vendorOpts));
+/* محرك القارئ المدمج (public/rcpt-ocr.js): onnxruntime-web — ملفات WASM أحادية الخيط فقط */
+app.get('/vendor/ort/:f', (req, res) => {
+  const f = String(req.params.f);
+  if (!['ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'].includes(f)) return res.status(404).end();
+  res.set('Cache-Control', 'public, max-age=2592000, immutable');
+  res.sendFile(path.join(NM, 'onnxruntime-web', 'dist', f));
+});
 app.use('/vendor/pdfjs', express.static(path.join(NM, 'pdfjs-dist', 'legacy', 'build'), vendorOpts));   /* 4.x: نسخة legacy (.mjs) لدعم المتصفحات الأقدم */
 /* خطوط PDF القياسية (Helvetica/Times… غير المضمّنة) وخرائط CMap للخطوط CID — بدونها تُرسم الصفحة بلا نص */
 app.use('/vendor/pdfjs-fonts', express.static(path.join(NM, 'pdfjs-dist', 'standard_fonts'), vendorOpts));
@@ -1037,6 +1045,25 @@ async function receiptsFromPages(pages, useAi){
   }
   return { source:'rules', receipts: splitReceiptText(pages).slice(0, 200).map(s => ({ pageFrom:s.pageFrom, pageTo:s.pageTo, text:s.text.slice(0,4000), fields:extractReceiptFields(s.text) })) };
 }
+/* مواضع النص من القارئ المدمج (receipts-fields.js)؛ والصفحات ذات النص المضمّن الصالح بالقواعد النصية، ثم تُرتّب معاً */
+const RcptFields = require('./receipts-fields');
+function layoutPages(v){
+  const n = (x, d) => (typeof x === 'number' && isFinite(x) ? x : d);
+  return (Array.isArray(v) ? v : []).slice(0, RCPT_MAX_PAGES).map(p => (p && Array.isArray(p.boxes) && p.boxes.length) ? { ratio: n(p.ratio, 1.4),
+    boxes: p.boxes.slice(0, 900).filter(b => b && typeof b === 'object').map(b => ({ x: n(b.x, 0), y: n(b.y, 0), w: n(b.w, 0), h: n(b.h, 0), a: n(b.a, 0), c: n(b.c, 0), t: String(b.t || '').slice(0, 200) })) } : null);
+}
+function receiptsFromLayout(layout, texts, opt){
+  const vendors = {}, own = (Array.isArray(opt.ownVat) ? opt.ownVat : []).map(String).filter(x => /^3\d{13}3$/.test(x)).slice(0, 20);
+  Object.entries(opt.vendors && typeof opt.vendors === 'object' ? opt.vendors : {}).slice(0, 2000).forEach(([k, v]) => { if (/^3\d{13}3$/.test(k)) vendors[k] = String(v).slice(0, 120); });
+  const r = RcptFields.readPages(layout, { ownVat: own, vendors }), out = r.receipts, n = Math.max(layout.length, texts.length);
+  for (let i = 0; i < n; i++) {
+    if (layout[i] || !(texts[i] || '').trim()) continue;
+    let j = i; while (j < n && !layout[j] && (texts[j] || '').trim()) j++;
+    splitReceiptText(texts.slice(i, j)).slice(0, 200).forEach(s => out.push({ pageFrom: s.pageFrom + i, pageTo: s.pageTo + i, text: s.text.slice(0, 4000), fields: extractReceiptFields(s.text) }));
+    i = j - 1;
+  }
+  return { receipts: out.sort((a, b) => a.pageFrom - b.pageFrom), ownVat: r.ownVat };
+}
 /* درجة اكتمال نص صفحة — للمفاضلة بين نص PDF المضمّن ونص OCR للصفحة نفسها */
 function receiptTextScore(txt){
   const q = pageTextQuality(txt), f = extractReceiptFields(txt);
@@ -1124,7 +1151,14 @@ app.post('/api/receipts/parse', async (req,res)=>{
   const ip = req.ip || req.socket.remoteAddress || 'x';
   if (!boundedHit(pubHits, 'rcptp:' + ip, 60 * 60 * 1000, 1200)) return res.status(429).json({error:'TOO_MANY'});
   const arr = k => (Array.isArray(req.body && req.body[k]) ? req.body[k] : []).slice(0, RCPT_MAX_PAGES).map(x => String(x || '').slice(0, 20000));
-  const ocr = arr('pages'), alt = arr('alt');
+  const ocr = arr('pages'), alt = arr('alt'), layout = layoutPages(req.body && req.body.layout);
+  if (layout.some(Boolean)) {
+    try {
+      const texts = Array.from({ length: Math.max(layout.length, ocr.length, alt.length) }, (_, i) => layout[i] ? '' : (ocr[i] || alt[i] || ''));
+      const r = receiptsFromLayout(layout, texts, { vendors: req.body.vendors, ownVat: req.body.ownVat });
+      return res.json({ ok:true, source:'layout', receipts:r.receipts, ownVat:r.ownVat, chosen: texts.map((t, i) => layout[i] || (ocr[i] && t === ocr[i]) ? 'ocr' : t.trim() ? 'text' : '') });
+    } catch (e) { console.error('[receipts/parse] layout error:', e.message); return res.status(500).json({error:'PARSE'}); }
+  }
   const n = Math.max(ocr.length, alt.length);
   const chosen = [], pages = [];
   for (let i = 0; i < n; i++) {
@@ -1691,6 +1725,32 @@ function portalPhotos(raw) {
   return out;
 }
 /* ---- بوابة المستأجرين: إرسال بلاغ جديد (يتحول لأمر شغل مع إسناد ذكي للفريق) ---- */
+/* قائمة الفلل/الوحدات لبوابة المستأجر: الأسماء المسجّلة للمباني وأكواد الوحدات فقط — لا أسماء مستأجرين ولا أي بيانات أخرى */
+const Place = require('./public/place');
+app.get('/api/public/places', async (req, res) => {
+  if (!boundedHit(pubHits, 'places:' + (req.ip || req.socket.remoteAddress || 'x'), 60 * 60 * 1000, 300)) return res.status(429).json({ error: 'TOO_MANY' });   /* حد مستقل: لا يستهلك رصيد إرسال البلاغات */
+  let st;
+  try { st = await getState(); }
+  catch (e) { return res.status(500).json({ error: 'DB' }); }
+  const cid = String(req.query.c || ''), ix = Place.index(st.data, cid), out = [];
+  ix.b.forEach(b => {
+    const us = ix.unitsOf.get(b.id) || [];
+    if (us.length > 1) us.forEach(u => out.push({ id: 'u:' + u.id, label: b.name + ' — ' + u.code }));
+    else if (us.length === 1 && !/villa/i.test(b.type || '')) out.push({ id: 'u:' + us[0].id, label: b.name + ' — ' + us[0].code });
+    else out.push({ id: 'b:' + b.id, label: String(b.name || '') });
+  });
+  res.json(out.slice(0, 2000).map(x => ({ id: String(x.id), label: String(x.label).slice(0, 80) })).sort((a, b) => a.label.localeCompare(b.label, 'ar', { numeric: true })));
+});
+/* مكان البلاغ: اختيار من القائمة (placeId) أو النص المكتوب إن طابق مكاناً واحداً مسجّلاً */
+function reqPlace(data, compoundId, placeId, text){
+  const ix = Place.index(data, compoundId), m = /^([bu]):(.+)$/.exec(String(placeId || '').slice(0, 80));
+  let p = { buildingId: '', unitId: '' };
+  if (m && m[1] === 'u' && ix.u.has(m[2])) p = { buildingId: ix.u.get(m[2]).buildingId, unitId: m[2] };
+  else if (m && m[1] === 'b' && ix.b.has(m[2])) { const us = ix.unitsOf.get(m[2]) || []; p = { buildingId: m[2], unitId: us.length === 1 ? us[0].id : '' }; }
+  else p = Place.resolve(ix, text);
+  const u = p.unitId && ix.u.get(p.unitId), b = p.buildingId && ix.b.get(p.buildingId);
+  return { buildingId: p.buildingId || '', unitId: p.unitId || '', bname: b ? b.name : '', unitCode: u ? u.code : (b ? '' : text) };
+}
 app.post('/api/public/requests', pubLimit, async (req, res) => {
   try {
     const b = req.body || {};
@@ -1728,17 +1788,18 @@ app.post('/api/public/requests', pubLimit, async (req, res) => {
         assignedTeam = st.data.teams.find(t => (t.autoCategories || []).includes(cat) || t.specialty === cat);
       }
 
+      const place = reqPlace(st.data, compoundId, b.placeId, unitCode);
       const wo = {
         id: 'W' + crypto.randomBytes(6).toString('hex'),
         no: 'WO-' + y + '-' + String(st.data.seq).padStart(4, '0'),
         type: 'fault', compoundId, status: 'open',
         title: (cat ? '[' + cat + '] ' : '') + title, desc: details,
-        assetId: '', assetName: '', bname: '', priority: urgent ? 'urgent' : 'normal',
+        assetId: '', assetName: '', bname: place.bname, buildingId: place.buildingId, priority: urgent ? 'urgent' : 'normal',
         assigneeId: '', assigneeName: '',
         teamId: assignedTeam ? assignedTeam.id : '',
         teamName: assignedTeam ? assignedTeam.name : '',
         dueDate: new Date(Date.now() + (urgent ? 1 : 7) * 864e5).toISOString().slice(0, 10),
-        projectId: '', unitId: '', unitCode, tenantName: name,
+        projectId: '', unitId: place.unitId, unitCode: place.unitCode, tenantName: name,
         source: 'portal', requester: { name, phone }, trackToken: crypto.randomBytes(18).toString('hex'), cat,
         createdAt: Date.now(), startedAt: null, closedAt: null,
         cost: 0, closeNotes: '', parts: [], photos, sig: '',
@@ -2701,16 +2762,16 @@ app.post('/api/tech/requests', (req, res) => techRun(req, res, true, async (st, 
   for (const u of urls) if (!(await techFileExists(u))) return techBad('photos');
   if (!boundedHit(pubHits, 'techreq:' + c.u.id, 60 * 60 * 1000, 60)) return { status: 429, body: { error: 'TOO_MANY' } };
   d.seq = (d.seq || 0) + 1;
-  const now = Date.now();
+  const now = Date.now(), place = reqPlace(d, compoundId, '', unit);
   const wo = {
     id: 'W' + crypto.randomBytes(6).toString('hex'),
     no: 'WO-' + new Date().getFullYear() + '-' + String(d.seq).padStart(4, '0'),
     type: 'fault', compoundId, status: 'open',
     title: details.split(/\r?\n/)[0].slice(0, 140), desc: details,
-    assetId: '', assetName: '', bname: '', priority: 'normal',
+    assetId: '', assetName: '', bname: place.bname, buildingId: place.buildingId, priority: 'normal',
     assigneeId: c.u.id, assigneeName: c.u.name || '', teamId: '', teamName: '',
     dueDate: new Date(now + 7 * 864e5).toISOString().slice(0, 10),
-    projectId: '', unitId: '', unitCode: unit, tenantName,
+    projectId: '', unitId: place.unitId, unitCode: place.unitCode, tenantName,
     source: 'tech', requester: { name: tenantName, phone }, reportedBy: c.u.name || '',
     createdAt: now, updatedAt: now, startedAt: null, closedAt: null,
     cost: 0, closeNotes: '', parts: [], sig: '', techNotes: [],
