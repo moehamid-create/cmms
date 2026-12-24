@@ -158,6 +158,7 @@ app.use((req, res, next) => {
 });
 /* رفع الملفات الخام (PDF/صور) قبل محلّل JSON — يتجنّب تضخيم base64 ويمنع حدّه */
 app.use(['/api/receipts','/api/uploads'], express.raw({ type: ['application/pdf','image/*','application/octet-stream'], limit: MAX_UPLOAD }));
+app.use('/api/public', express.json({ limit: '12mb', strict: true }));   /* بوابة المستأجرين بلا دخول: حد أصغر (4 صور × 2MB) قبل الحد العام */
 app.use(express.json({ limit: '40mb', strict: true }));   /* الصور تُحفظ داخل البيانات — حد كبير لصور قبل/بعد */
 app.use(compression({ threshold: 1024 }));   /* Gzip للنصوص فوق 1KB */
 /* سجل طلبات API (للمراقبة) + عدّاد — بدون تسجيل الأجساد أو الكوكيز */
@@ -1672,6 +1673,23 @@ app.get('/api/public/compounds', async (req, res) => {
   res.json((st.data.compounds || []).map(c => ({ id: c.id, name: c.name })));
 });
 
+/* صور بلاغ المستأجر: تصل data:URL داخل البلاغ نفسه (لا مسار رفع عام). النوع من بايتات الملف لا من المُعلَن،
+   فلا يُخزَّن SVG/HTML يُخدم لاحقاً من نفس الأصل. تعود المصفوفة، أو null عند صورة غير صالحة */
+const PORTAL_MAX_PHOTOS = 4, PORTAL_MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+function portalPhotos(raw) {
+  if (raw == null) return [];
+  if (!Array.isArray(raw) || raw.length > PORTAL_MAX_PHOTOS) return null;
+  const out = [];
+  for (const x of raw) {
+    const m = typeof x === 'string' ? /^data:image\/[\w.+-]+;base64,/.exec(x) : null;
+    if (!m) return null;
+    const buf = Buffer.from(x.slice(m[0].length), 'base64');
+    const mime = sniffMime(buf);
+    if (!buf.length || buf.length > PORTAL_MAX_PHOTO_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(mime)) return null;
+    out.push({ buf, mime });
+  }
+  return out;
+}
 /* ---- بوابة المستأجرين: إرسال بلاغ جديد (يتحول لأمر شغل مع إسناد ذكي للفريق) ---- */
 app.post('/api/public/requests', pubLimit, async (req, res) => {
   try {
@@ -1685,7 +1703,19 @@ app.post('/api/public/requests', pubLimit, async (req, res) => {
     const cat = String(b.cat || '').trim().slice(0, 40);
     if (!compoundId || !name || phone.length < 9 || !title)
       return res.status(400).json({ error: 'MISSING' });
-    const out = await serialized(async () => {
+    const urgent = b.urgent === true;
+    const pics = portalPhotos(b.photos);
+    if (!pics) return res.status(400).json({ error: 'BAD_PHOTO' });
+    if (!((await getState()).data.compounds || []).some(c => c.id === compoundId))
+      return res.status(400).json({ error: 'BAD_COMPOUND' });
+    /* الصور تُخزَّن قبل تعديل الحالة (خارج نافذة القراءة→الكتابة) ثم تُربط بالأمر */
+    const photos = [];
+    for (const p of pics) {
+      const fid = 'F' + crypto.randomBytes(9).toString('hex');
+      await putFile({ id: fid, compound_id: compoundId.slice(0, 60), name: 'portal', mime: p.mime, size: p.buf.length, data: p.buf, created: Date.now() });
+      photos.push({ id: 'PH' + crypto.randomBytes(5).toString('hex'), tag: 'before', d: '/api/files/' + fid, n: '', at: Date.now(), by: name });
+    }
+    const attempt = () => serialized(async () => {
       const st = await getState();
       if (!(st.data.compounds || []).some(c => c.id === compoundId))
         return { err: 400 };
@@ -1703,22 +1733,31 @@ app.post('/api/public/requests', pubLimit, async (req, res) => {
         no: 'WO-' + y + '-' + String(st.data.seq).padStart(4, '0'),
         type: 'fault', compoundId, status: 'open',
         title: (cat ? '[' + cat + '] ' : '') + title, desc: details,
-        assetId: '', assetName: '', bname: '', priority: 'normal',
+        assetId: '', assetName: '', bname: '', priority: urgent ? 'urgent' : 'normal',
         assigneeId: '', assigneeName: '',
         teamId: assignedTeam ? assignedTeam.id : '',
         teamName: assignedTeam ? assignedTeam.name : '',
-        dueDate: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10),
+        dueDate: new Date(Date.now() + (urgent ? 1 : 7) * 864e5).toISOString().slice(0, 10),
         projectId: '', unitId: '', unitCode, tenantName: name,
         source: 'portal', requester: { name, phone }, trackToken: crypto.randomBytes(18).toString('hex'), cat,
         createdAt: Date.now(), startedAt: null, closedAt: null,
-        cost: 0, closeNotes: '', parts: [], photos: [], sig: '',
+        cost: 0, closeNotes: '', parts: [], photos, sig: '',
       };
       st.data.wos.unshift(wo);
-      pushNotif(st.data, 'بلاغ جديد من البوابة — ' + wo.title + ' (' + wo.no + ')', compoundId);
+      /* العاجل يحمل نفس مفتاح تنبيه «طارئ مفتوح» الذي تولّده الواجهة، فلا يتكرر التنبيه ويُحلّ تلقائياً عند الإغلاق */
+      const nKey = urgent ? 'urg:' + compoundId + ':' + wo.no : '';
+      pushNotif(st.data, (urgent ? '🔴 بلاغ عاجل من مستأجر — ' : 'بلاغ جديد من البوابة — ') + wo.title + ' (' + wo.no + ')', compoundId, nKey);
+      if (nKey) {
+        if (!st.data.notifKeys || typeof st.data.notifKeys !== 'object') st.data.notifKeys = {};
+        st.data.notifKeys[nKey] = { at: Date.now(), resolved: false };
+      }
       const ver = await setState(st.data, st.ver);
       if (ver == null) return { err: 409 };
       return { no: wo.no, token: wo.trackToken, ver };
     });
+    /* تعارض مع حفظ موظف في اللحظة نفسها: نعيد المحاولة بالصور المخزّنة ذاتها بدل إرجاع الخطأ للمستأجر */
+    let out = await attempt();
+    for (let i = 0; i < 3 && out.err === 409; i++) out = await attempt();
     if (out.err) return res.status(out.err).json({ error: out.err === 409 ? 'CONFLICT' : 'BAD_COMPOUND' });
     res.json({ ok: true, no: out.no, token: out.token });
   } catch (e) { console.error('DB error on POST /api/public/requests:', e.message); return res.status(500).json({ error: 'DB' }); }
@@ -2691,7 +2730,7 @@ app.get('/api/pulse', (req, res) => techRun(req, res, false, async (st, c) => {
   const items = (st.data.wos || [])
     .filter(w => (w.source === 'portal' || w.source === 'tech') && (w.createdAt || 0) > since && techVisible(w, c))
     .sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)).slice(0, 20)
-    .map(w => ({ id: w.id, no: w.no, title: w.title || '', source: w.source, compoundId: w.compoundId || '', at: w.createdAt || 0 }));
+    .map(w => ({ id: w.id, no: w.no, title: w.title || '', source: w.source, priority: w.priority || 'normal', compoundId: w.compoundId || '', at: w.createdAt || 0 }));
   return { body: { ver: st.ver, now: Date.now(), items } };
 }));
 

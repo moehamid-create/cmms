@@ -3030,7 +3030,10 @@ async function pulseTick(){
     if(typeof j.now==='number')PULSE.since=j.now;
     const items=Array.isArray(j.items)?j.items:[];
     /* عنصر تنبيه واحد في الصفحة: رسالة واحدة تجمع البلاغات الجديدة */
-    if(items.length===1){const it=items[0];
+    const urgent=items.filter(it=>it.priority==='urgent');
+    if(urgent.length){
+      toast('🔴 '+(urgent.length===1?lb('بلاغ عاجل: ||URGENT report: ')+(urgent[0].no||'')+' — '+(urgent[0].title||''):lb('بلاغات عاجلة: ||URGENT reports: ')+urgent.length+' — '+urgent.slice(0,3).map(it=>it.no).join('، '))+(items.length>urgent.length?' (+'+(items.length-urgent.length)+')':''),'err');
+    }else if(items.length===1){const it=items[0];
       toast((it.source==='tech'?lb(' بلاغ سجّله فني: || Request logged by a technician: '):lb(' بلاغ جديد من مستأجر: || New tenant report: '))+(it.no||'')+' — '+(it.title||''),'ok');}
     else if(items.length>1)toast(lb(' بلاغات جديدة: || New reports: ')+items.length+' — '+items.slice(0,3).map(it=>it.no).join('، '),'ok');
     if(items.length||(typeof j.ver==='number'&&j.ver!==AUTH.ver))PULSE.pending=true;
