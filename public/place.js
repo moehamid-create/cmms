@@ -67,5 +67,17 @@
     for (const s of [w.bname, w.unitCode]) if (s) { const p = resolve(ix, s); if (p.buildingId) return p; }
     return inText(ix, (w.title || '') + ' . ' + (w.desc || ''));
   }
-  return { index, resolve, inText, of, toks };
+  /* رمز لوحة الباب: «فيلا 14» → 14، «برج ب» → ب، «بلوك 3 فيلا 12» → 3/12؛ والاسم بلا رقم → '' (تُعرض أيقونة) */
+  function plate(name) {
+    let out = '';
+    for (const x of toks(name)) {
+      if (/^\d+$/.test(x)) out += (/\d$/.test(out) ? '/' : '') + x;
+      else if (x.length === 1) out += x === 'ا' ? 'أ' : x.toUpperCase();
+    }
+    return out.length <= 5 ? out : '';
+  }
+  /* نفس الباب باسمين: «فيلا 14» و«villa 14» و«فلة رقم 14» لها مفتاح واحد */
+  const SAME = { 'فله': 'فيلا', 'فيله': 'فيلا', 'فلا': 'فيلا', villa: 'فيلا', 'عماره': 'مبني', 'بنايه': 'مبني', building: 'مبني', bldg: 'مبني', tower: 'برج', block: 'بلوك' };
+  const key = name => toks(name).map(t => SAME[t] || t).join(' ');
+  return { index, resolve, inText, of, toks, plate, key };
 });
