@@ -449,8 +449,9 @@ label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin:9px
 }
 @media print{
   html.dark body{--ink:#132430;--muted:#5f7484}
-  body::before,.side,.topbar,.btn,.toolbar,.searchbar,.chips,footer{display:none!important}
-  body{background:#fff}
+  body::before,.side,.topbar,.tabbar,.btn,.toolbar,.fbar,.vtabs,.wo-bar,.wo-facets-row,.searchbar,.chips,.rc-drop{display:none!important}
+  body,.dark body{background:#fff!important}
+  .linkb{color:inherit!important;text-decoration:none!important}
   .card,.stat{background:#fff!important;backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ddd;break-inside:avoid}
   .printhead{display:block!important;text-align:center;font-weight:800;font-size:15px;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #333}
 }
@@ -10031,7 +10032,7 @@ function vRep(){
   <div class="card"><h2> ${lb('تكلفة الصيانة حسب الموقع||Maintenance Cost by Location')}
     <button class="btn sm ghost" onclick="repBldgCsv()"> Excel</button></h2>
   <div class="tbl-wrap"><table><tr><th>${lb('الموقع||Location')}</th><th>${lb('عدد الأعمال||Jobs')}</th><th>${lb('التكلفة||Cost')}</th><th>${lb('الفواتير||Invoices')}</th><th style="width:26%"></th></tr>
-  ${bld.length?bld.map(x=>`<tr><td>${x.id?`<button class="btn sm ghost" title="${lb('سجل المكان||Location history')}" onclick="placeHistory('${x.id}')"><b>${esc(x.name)}</b></button>`:`<b>${esc(x.name)}</b>`}</td><td>${x.c}</td><td>${money(x.cost)}</td><td>${x.r?money(x.rc)+' <span class="muted">('+x.r+')</span>':'—'}</td>
+  ${bld.length?bld.map(x=>`<tr><td>${x.id?`<button type="button" class="linkb" title="${lb('سجل المكان||Location history')}" onclick="placeHistory('${x.id}')"><b>${esc(x.name)}</b></button>`:`<b>${esc(x.name)}</b>`}</td><td>${x.c}</td><td>${money(x.cost)}</td><td>${x.r?money(x.rc)+' <span class="muted">('+x.r+')</span>':'—'}</td>
   <td><div class="bar" style="width:${Math.max(0,Math.round((x.cost+x.rc)/maxC*100))}%"></div></td></tr>`).join(''):
   `<tr><td colspan="5"><div class="empty">${lb('لا بيانات بعد||No data yet')}</div></td></tr>`}</table></div></div>
   <div class="card"><h2> ${lb('أداء الفنيين||Technician Performance')}
