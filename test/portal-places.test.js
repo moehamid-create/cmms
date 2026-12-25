@@ -41,6 +41,13 @@ async function api(s, method, url, body) {
     await check('ambiguous number is not guessed', { unitCode: '2' }, '|||2');
     await check('unknown text is kept for review', { unitCode: 'فيلا 88' }, '|||فيلا 88');
     await check('another compound cannot be picked', { placeId: 'b:BX', unitCode: 'zz' }, '|||zz');
+    /* نوع البلاغ يحدد الفريق الذي يستلمه */
+    st = (await api(s, 'GET', '/api/state')).body; d = st.data;
+    const plumb = d.teams.find(t => t.code === 'TM-PLUMB'), lead = d.users.find(u => u.id === (plumb.leaderId || plumb.memberIds[0]));
+    if (!(lead.cmpIds || []).includes(cid)) { lead.cmpIds = [...(lead.cmpIds || []), cid]; await api(s, 'POST', '/api/state', { data: d, baseVer: st.ver }); }
+    const team = async cat => { const r = await send({ cat }); return (((await api(s, 'GET', '/api/state')).body.data.wos || []).find(x => x.no === r.body.no) || {}).teamName; };
+    const got = [await team('سباكة'), await team('')];
+    ok('a plumbing report goes to the plumbing team, a general one waits for the engineer', got[0] === plumb.name && got[1] === '', got);
   } catch (e) { fail++; console.log('FAIL exception', e.stack || e.message); }
   srv.once('exit', () => { try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) {} console.log(fail ? fail + ' failing' : 'all passed'); process.exit(fail ? 1 : 0); });
   srv.kill();

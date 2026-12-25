@@ -56,6 +56,8 @@
     if (w.status === 'closed') return w.review === 'pending' ? { k: 'review', rank: 3 } : null;
     const urgent = w.priority === 'urgent';
     if (!w.assigneeId && !w.teamId && w.status === 'open') return { k: 'assign', rank: urgent ? 0 : 4 };
+    /* وُجّه لفريق ولم يستلمه أحد منه حتى اليوم التالي: يعود للمشرف بدل أن يُنسى */
+    if (!w.assigneeId && w.status === 'open' && !urgent && w.createdAt && iso(new Date(w.createdAt)) < today) return { k: 'unclaimed', rank: 4 };
     if (w.status === 'wait') return { k: 'wait', rank: urgent ? 1 : 6 };
     if (isLate(w, today)) return { k: 'late', rank: urgent ? 2 : 7 };
     if (urgent) return { k: 'urgent', rank: 2 };
@@ -69,6 +71,44 @@
     return prioRank(a) - prioRank(b) || cmpText(a.dueDate || '9999', b.dueDate || '9999') || (b.createdAt || 0) - (a.createdAt || 0);
   }
   const cmpText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+  /* ---------- أي فريق يستلم بلاغ الساكن ---------- */
+  const KINDS = [
+    ['fire', /fire|smoke|safety|حريق|إطفاء|اطفاء|دخان|رشاش|سلامة/i],
+    ['elevator', /elevator|\blifts?\b|مصعد|مصاعد|سلالم متحركة/i],
+    ['hvac', /hvac|cooling|تكييف|مكيف|تبريد/i],
+    ['plumb', /plumb|pump|water|heater|سباك|مياه|مضخ|سخان|مسبح|جاكوزي/i],
+    ['elec', /elec|light|generator|كهرب|إنار|انار|مولد|لوحة/i],
+    ['civil', /civil|paint|carpent|مدني|تشطيب|دهان|نجار/i],
+    ['emergency', /emergency|طوارئ/i],
+    ['general', /general|clean|landscape|security|عام|عمليات|أخرى|اخرى|نظاف|بوابة/i],
+  ];
+  /* نوع واحد لكل المسميات: «سباكة» في بوابة السكان و plumbing في الفريق القديم و plumb في الجديد */
+  const teamKind = s => { s = String(s || '').trim(); const k = s && KINDS.find(x => x[1].test(s)); return k ? k[0] : ''; };
+  const inSite = (t, cid) => !!t && (!t.compoundId || t.compoundId === cid);
+  /* عضو واحد على الأقل يرى هذا الموقع، وإلا اختفى البلاغ عن الجميع */
+  function teamReach(d, t, cid) {
+    const ids = [t.leaderId, ...(t.memberIds || [])];
+    return (d.users || []).some(u => u && ids.includes(u.id) && (u.role === 'admin' || (u.cmpIds || []).includes(cid)));
+  }
+  /* ما اختاره المدير (categories) أولاً، ثم فريق التخصص نفسه، ثم التصنيفات القديمة؛ وفريق الموقع قبل الفريق العام */
+  function teamFor(d, cat, cid) {
+    const k = teamKind(cat); if (!k) return null;
+    const list = (d.teams || []).filter(t => inSite(t, cid) && teamReach(d, t, cid)).sort((a, b) => !!b.compoundId - !!a.compoundId);
+    const old = list.filter(t => !Array.isArray(t.categories));
+    return list.find(t => Array.isArray(t.categories) && t.categories.includes(k)) || old.find(t => teamKind(t.specialty) === k)
+      || old.find(t => (t.autoCategories || []).some(c => teamKind(c) === k)) || null;
+  }
+  /* توجيه نوع واحد لفريق (أو لا أحد) دون تغيير توجيه بقية الأنواع ولا بقية المواقع */
+  function routeTo(d, k, teamId, cid) {
+    const scope = (d.teams || []).filter(t => inSite(t, cid)), wide = Object.assign({}, d, { teams: scope.filter(t => !t.compoundId) }), to = scope.find(t => t.id === teamId);
+    const now = scope.map(t => Array.isArray(t.categories) ? t.categories
+      : KINDS.map(x => x[0]).filter(x => teamFor(d, x, cid) === t || (!t.compoundId && teamFor(wide, x, cid) === t)));
+    scope.forEach((t, i) => {
+      const keep = t === to || (!!to && !!to.compoundId && !t.compoundId && now[i].includes(k));
+      t.categories = now[i].filter(x => x !== k).concat(keep ? [k] : []);
+    });
+  }
 
   /* ---------- التواريخ وخطط الصيانة ---------- */
   const pad = n => String(n).padStart(2, '0');
@@ -291,7 +331,7 @@
     return { ok: true, follow, pm };
   }
 
-  return { can, next, mine, isLate, prioRank, decision, compare,
+  return { can, next, mine, isLate, prioRank, decision, compare, teamKind, teamReach, teamFor, routeTo,
     addDays, addMonths, addInterval, pmDue, pmMode, pmNext, pmSkip,
     meterAdd, downtime, laborMins, laborTotals, partsCost, extraCost, timerStop, timerStart,
     start, wait, assign, review, approve, sendBack, pendingReturn, closeCheck, close };

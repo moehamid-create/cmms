@@ -974,6 +974,7 @@ app.delete('/api/me/ai', async (req,res)=>{
   res.json({ ok });
 });
 const Checklist = require('./public/checklist.js');   /* بنود الفحص المُنمَّطة — نفس الملف الذي تحمّله الواجهة */
+const WoRules = require('./public/wo-rules.js');      /* قواعد أمر الشغل وتوزيع البلاغات — نفس الملف الذي تحمّله الواجهة */
 /* نص كل صفحة على حدة، مع إعادة بناء الأسطر من إحداثيات العناصر (العربية من اليمين لليسار) */
 /* pdfjs-dist 4.x حزمة ES فقط (.mjs) — تُحمَّل مرة واحدة بـ import() الديناميكي */
 let _pdfjsP = null;
@@ -1782,11 +1783,8 @@ app.post('/api/public/requests', pubLimit, async (req, res) => {
       st.data.seq = (st.data.seq || 0) + 1;
       const y = new Date().getFullYear();
 
-      // التوجيه التلقائي للفريق المختص حسب تصنيف البلاغ (Smart Auto-Dispatch)
-      let assignedTeam = null;
-      if (cat && Array.isArray(st.data.teams)) {
-        assignedTeam = st.data.teams.find(t => (t.autoCategories || []).includes(cat) || t.specialty === cat);
-      }
+      /* الفريق المختص حسب نوع البلاغ — نفس القاعدة الظاهرة في «توزيع البلاغات» */
+      const assignedTeam = WoRules.teamFor(st.data, cat, compoundId);
 
       const place = reqPlace(st.data, compoundId, b.placeId, unitCode);
       const wo = {

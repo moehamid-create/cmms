@@ -47,6 +47,8 @@ t('what waits for a decision, most urgent first', () => {
   assert.equal(d({ dueDate: DAY }), undefined);
   assert.equal(d({ priority: 'urgent' }), 'urgent');
   assert.equal(d({ status: 'open', assigneeId: '' }, who('tech')), undefined);
+  assert.equal(d({ status: 'open', assigneeId: '', teamId: 'T1' }), undefined, 'the team has the rest of the day to take it');
+  assert.equal(d({ status: 'open', assigneeId: '', teamId: 'T1', createdAt: T0 - 864e5 }), 'unclaimed', 'nobody took it yesterday');
   assert.ok(R.decision(wo({ status: 'open', assigneeId: '', priority: 'urgent' }), e, DAY).rank < R.decision(wo({ status: 'closed', review: 'pending' }), e, DAY).rank);
 });
 t('order: open before closed, urgent first, then nearest date', () => {
@@ -125,6 +127,31 @@ t('return then close again: stock, plan and follow-up happen once', () => {
   assert.equal(d.pms[0].nextDue, '2027-01-18', 'plan moved one cycle only');
   assert.equal(d.wos.length, 2, 'no second follow-up');
   assert.equal(w.review, 'pending'); assert.equal(w.returns.length, 1); assert.equal(w.returns[0].notes, 'أول'); assert.equal(R.pendingReturn(w), null);
+});
+
+/* توزيع بلاغات السكان على الفرق */
+const site = () => ({ users: [{ id: 'U1', role: 'tech', cmpIds: ['C1'] }, { id: 'U2', role: 'tech', cmpIds: ['C1', 'C2'] }, { id: 'U3', role: 'tech', cmpIds: ['C2'] }], teams: [
+  { id: 'OPS', specialty: 'general', memberIds: ['U1'], autoCategories: ['أخرى', 'بوابة أوتوماتيكية'] },
+  { id: 'AC', specialty: 'hvac', leaderId: 'U2', memberIds: [], autoCategories: ['تكييف سبليت'] },
+  { id: 'EL', specialty: 'electrical', memberIds: ['U1'], autoCategories: ['لوحة كهرباء', 'كاشف دخان'] },
+  { id: 'PL', specialty: 'plumbing', memberIds: ['U2'], autoCategories: ['سباكة وصنابير', 'شبكة إطفاء / رشاشات'] },
+  { id: 'EM', specialty: 'emergency', memberIds: ['U1'], autoCategories: ['طفاية حريق', 'مصعد'] }] });
+const to = (d, c, cid = 'C1') => (R.teamFor(d, c, cid) || {}).id || '';
+t('a resident\'s report reaches the team of its type', () => {
+  const d = site();
+  assert.deepEqual(['سباكة', 'كهرباء', 'تكييف', 'مصعد', 'نظافة', 'أخرى', '', 'xyz'].map(c => to(d, c)), ['PL', 'EL', 'AC', 'EM', 'OPS', 'OPS', '', '']);
+  assert.equal(to(d, 'fire'), 'EL', 'the first team that covers it');
+  d.teams[3].memberIds = []; assert.equal(to(d, 'سباكة'), '', 'a team without members gets nothing');
+  d.teams[3].memberIds = ['U3']; assert.equal(to(d, 'سباكة'), '', 'nor a team whose members cannot see the site');
+});
+t('changing one route leaves the others and other sites alone', () => {
+  const d = site(), all = () => ['plumb', 'elec', 'hvac', 'elevator', 'civil', 'fire', 'emergency', 'general'].map(k => to(d, k));
+  assert.deepEqual(all(), ['PL', 'EL', 'AC', 'EM', '', 'EL', 'EM', 'OPS']);
+  R.routeTo(d, 'civil', 'OPS', 'C1'); assert.deepEqual(all(), ['PL', 'EL', 'AC', 'EM', 'OPS', 'EL', 'EM', 'OPS']);
+  R.routeTo(d, 'elec', 'PL', 'C1'); assert.deepEqual(all(), ['PL', 'PL', 'AC', 'EM', 'OPS', 'EL', 'EM', 'OPS']);
+  R.routeTo(d, 'elec', '', 'C1'); assert.deepEqual(all(), ['PL', '', 'AC', 'EM', 'OPS', 'EL', 'EM', 'OPS'], 'nobody: the engineer assigns it');
+  d.teams.push({ id: 'P2', specialty: 'plumbing', compoundId: 'C2', memberIds: ['U3'], categories: [] });
+  R.routeTo(d, 'plumb', 'P2', 'C2'); assert.equal(to(d, 'plumb', 'C2'), 'P2'); assert.equal(to(d, 'plumb'), 'PL', 'the other site keeps its team');
 });
 
 /* التأجيل والمؤقت والإسناد */
