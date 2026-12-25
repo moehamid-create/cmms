@@ -178,7 +178,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
     if (String(fp).endsWith('index.html')) res.setHeader('Cache-Control', 'no-store');
     /* تطبيق الفني وبوابة المستأجر: تحقّق كل مرة (ETag) حتى لا يبقى الجوال على نسخة قديمة بعد التحديث */
     else if (/[\\/]ocr[\\/][^\\/]+$/.test(String(fp))) res.setHeader('Cache-Control', 'public, max-age=2592000');   /* نماذج القراءة (13MB): تُنزَّل مرة واحدة */
-    else if (/[\\/](tech\.(html|js|webmanifest)|tech-sw\.js|request\.html|rcpt-ocr\.js|place\.js)$/.test(String(fp))) res.setHeader('Cache-Control', 'no-cache');
+    else if (/[\\/](tech\.(html|js|webmanifest)|tech-sw\.js|request\.html|rcpt-ocr\.js|place\.js|wo-rules\.js)$/.test(String(fp))) res.setHeader('Cache-Control', 'no-cache');
   },
 }));
 
