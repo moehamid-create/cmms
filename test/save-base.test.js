@@ -11,7 +11,7 @@ const path = require('path');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const startAt = html.indexOf('const SAVE_REC_KEYS=');
-const endAt = html.indexOf('/* Merge local mutations', startAt);
+const endAt = html.indexOf('/* ===== تعارض الحفظ (409)', startAt);
 if (startAt < 0 || endAt < 0) throw new Error('save code not found in public/index.html');
 const clientSrc = html.slice(startAt, endAt);
 const factory = new Function('db', 'AUTH', 'SAVE', 'SAVE_RETRY_MS', 'isAdmin', 'mustChangeNow', 'hashLocalPw', 'setSaveState',

@@ -2557,24 +2557,58 @@ async function rbacResync(keys,savedVer){
     paintTab();
   }catch(e){}
 }
-/* Merge local mutations with server collection on 409 conflict (P1 SYNC-01) */
-function mergeCollectionById(serverArr, localArr, keyField){
-  const map = new Map();
-  (serverArr || []).forEach(item => { if(item && item[keyField]) map.set(item[keyField], item); });
-  (localArr || []).forEach(item => {
-    if(!item || !item[keyField]) return;
-    const srv = map.get(item[keyField]);
-    if(!srv) {
-      map.set(item[keyField], item); /* Newly created local record */
-    } else {
-      const locTs = item.updatedAt || item.createdAt || item.date || 0;
-      const srvTs = srv.updatedAt || srv.createdAt || srv.date || 0;
-      if(locTs >= srvTs) {
-        map.set(item[keyField], Object.assign({}, srv, item));
-      }
-    }
-  });
-  return Array.from(map.values());
+/* ===== تعارض الحفظ (409): دمج ثلاثي =====
+   base آخر نسخة مشتركة مع الخادم، mine نسخة هذا المتصفح، srv نسخة الخادم الآن.
+   يُنقل تعديلنا نحن فقط فوق نسخة الخادم: ما لم نلمسه يبقى كما على الخادم، وما حذفه أي طرف يبقى محذوفاً. */
+const sameJson=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+const isRec=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function merge3(base,mine,srv,key){
+  if(sameJson(mine,srv)||sameJson(mine,base))return srv;
+  if(sameJson(srv,base))return mine;
+  if(mine===undefined||srv===undefined)return srv;             /* حُذف عند طرف وتغيّر عند الآخر: قرار الخادم */
+  if(isRec(mine)&&isRec(srv)){
+    if(!isRec(base)&&(srv.updatedAt||0)>(mine.updatedAt||0))return srv;
+    const b=isRec(base)?base:{},out=Object.assign({},srv);
+    new Set(Object.keys(b).concat(Object.keys(mine))).forEach(k=>{
+      const v=merge3(b[k],mine[k],srv[k],k);
+      if(v===undefined)delete out[k];else out[k]=v;});
+    return out;
+  }
+  if(Array.isArray(mine)&&Array.isArray(srv))return mergeList3(Array.isArray(base)?base:[],mine,srv);
+  if(typeof mine==='number'&&typeof srv==='number'){
+    if(/(^s|S)eq$/.test(key||''))return Math.max(mine,srv);     /* عدّادات الترقيم */
+    if(key==='qty'&&typeof base==='number')return srv+mine-base; /* صرف من الطرفين لنفس الصنف */
+  }
+  if(key==='status'&&srv==='closed')return srv;                 /* أُغلق الأمر من الجوال أثناء تعديلنا */
+  return mine;
+}
+function mergeList3(base,mine,srv){
+  const K=SAVE_REC_KEYS.find(k=>snapIds(base,k)&&snapIds(mine,k)&&snapIds(srv,k));
+  if(K){
+    const by=l=>new Map(l.map(r=>[String(r[K]),r])),B=by(base),M=by(mine),S=by(srv),fresh=r=>!S.has(String(r[K]))&&!B.has(String(r[K]));
+    const kept=[];
+    srv.forEach(r=>{const id=String(r[K]);if(M.has(id))kept.push(merge3(B.get(id),M.get(id),r));else if(!B.has(id))kept.push(r);});
+    let lead=0;while(lead<mine.length&&fresh(mine[lead]))lead++;
+    return mine.slice(0,lead).concat(kept,mine.slice(lead).filter(fresh));
+  }
+  /* سجلات بلا معرّف (حركات المخزون مثلاً): تُقارن بنصها */
+  const S=JSON.stringify,count=l=>{const m=new Map();l.forEach(r=>{const s=S(r);m.set(s,(m.get(s)||0)+1);});return m;};
+  const take=(m,s)=>{const c=m.get(s)||0;if(c)m.set(s,c-1);return c>0;};
+  const gone=count(base),extra=count(srv);base.forEach(r=>take(extra,S(r)));
+  const fresh=mine.filter(r=>!take(gone,S(r))).filter(r=>!take(extra,S(r)));   /* gone يبقى فيه ما حذفناه نحن */
+  const kept=srv.filter(r=>!take(gone,S(r)));
+  return fresh.length&&fresh[0]===mine[0]?fresh.concat(kept):kept.concat(fresh);
+}
+/* رقم أمر جديد أخذه بلاغ آخر في الوقت نفسه: أمرنا يأخذ الرقم التالي، ومعه كل ما يشير إليه */
+function renumberWos(base,mine,srv){
+  const B=new Set((base.wos||[]).map(w=>w.no)),S=new Map((srv.wos||[]).map(w=>[w.no,w]));
+  const clash=(mine.wos||[]).filter(w=>!B.has(w.no)&&S.has(w.no)&&S.get(w.no).createdAt!==w.createdAt);
+  if(!clash.length)return {mine,moved:[]};
+  let seq=Math.max(+srv.seq||0,+mine.seq||0),txt=JSON.stringify(mine);const moved=[];
+  clash.forEach(w=>{const no=String(w.no).replace(/\d+$/,String(++seq).padStart(4,'0'));
+    txt=txt.replace(new RegExp(String(w.no).replace(/[^\w-]/g,'\\$&')+'(?!\\d)','g'),no);moved.push([w.no,no]);});
+  const out=JSON.parse(txt);out.seq=seq;
+  return {mine:out,moved};
 }
 
 async function resolveConflict(){
@@ -2583,27 +2617,22 @@ async function resolveConflict(){
     if(!r.ok){setSaveState('error');toast(lb(' تعارض في الحفظ وتعذّر تحميل النسخة الأحدث|| Save conflict and the latest copy could not be loaded'),'err');return;}
     const s=await r.json();
     if(!s||!s.data||typeof s.ver!=='number'){setSaveState('error');toast(lb(' تعارض في الحفظ — نسخة الخادم غير صالحة|| Save conflict — server copy invalid'),'err');return;}
+    let base;
+    if(SAVE.base){base={};Object.keys(SAVE.base.keys).forEach(k=>{const e=SAVE.base.keys[k];if(e.a)base[k]=e.strs.map(x=>JSON.parse(x));else if(e.s!==undefined)base[k]=JSON.parse(e.s);});}
     setSaveBase(s.data,s.ver);
-    const serverDb = migrate(s.data);
-    const localDb = db;
-    const collections = ['compounds','buildings','assets','wos','pms','inv','suppliers','prs','pos','contracts','units','tenants','projects','employees','shifts','teams','notifs','providers','rfqs'];
-    collections.forEach(col => {
-      const key = (col === 'wos') ? (serverDb[col] && serverDb[col][0] && serverDb[col][0].id ? 'id' : 'no') : 'id';
-      serverDb[col] = mergeCollectionById(serverDb[col], localDb[col], key);
-    });
-    ['woSeq','assetSeq','prSeq','poSeq','rnSeq','prjSeq','ctSeq','rfqSeq'].forEach(seq => {
-      serverDb[seq] = Math.max(serverDb[seq] || 0, localDb[seq] || 0);
-    });
     AUTH.ver=s.ver;
-    db=serverDb;
     AUTH.usersRaw=JSON.parse(JSON.stringify(s.data.users||[]));
+    const srv=migrate(s.data),{mine,moved}=renumberWos(base||{},db,srv);
+    db=merge3(base,mine,srv);
+    if(me)me=(db.users||[]).find(u=>u.id===me.id)||me;
     saveLocalCopy();
     setSaveState('saved');
-    toast(lb(' تم دمج التعديلات المحلية مع تحديثات الخادم بنجاح|| Local changes merged with server updates'),'ok');
+    toast(moved.length?lb(' تغيّر رقم البلاغ لأن بلاغاً آخر سُجّل في اللحظة نفسها: || The report number changed because another report was logged at the same moment: ')+moved.map(x=>x[1]).join('، ')
+      :lb(' حُفظ تعديلك مع تحديثات وصلت للتو|| Your change was saved together with newer updates'),'ok');
     render();
     SAVE.dirt=true;
     queueSave();
-  }catch(e){setSaveState('error');}
+  }catch(e){console.error('[conflict]',e);setSaveState('error');}
 }
 function sessionExpired(){
   SAVE.dirt=false;
