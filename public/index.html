@@ -3262,6 +3262,8 @@ const isPlanner=()=>me&&['admin','engineer','planner'].includes(me.role);
 const isSupervisor=()=>me&&['admin','engineer','sitemgr','supervisor'].includes(me.role);
 const isViewer=()=>me&&me.role==='viewer';
 const canAppr=()=>me&&['admin','engineer','sitemgr','supervisor'].includes(me.role);
+/* المشتريات: الخادم لا يحفظ تعديل المشرف عليها (RBAC_WRITE)، فلا نعرض له زر الاعتماد */
+const canApprPr=()=>me&&['admin','engineer','sitemgr'].includes(me.role);
 const canInv=()=>me&&['admin','engineer','store'].includes(me.role);
 const canProc=()=>me&&['admin','engineer','proc'].includes(me.role);
 /* الإيصالات: متاحة لمن يصل لتبويب المشتريات (مدير/مهندس/مدير موقع/مشتريات) */
@@ -3757,7 +3759,7 @@ function genSysNotifs(){
   });
   db.inv.filter(it=>it.qty<=it.minQty&&it.compoundId===act).forEach(it=>
     raise('low:'+act+':'+it.id,'',lb('مخزون تحت الحد: ||Low stock: ')+it.name+' ('+it.qty+' '+it.unit+')','inv'));
-  if(canAppr())db.prs.filter(pr=>pr.status==='pending'&&pr.compoundId===act).forEach(pr=>
+  if(canApprPr())db.prs.filter(pr=>pr.status==='pending'&&pr.compoundId===act).forEach(pr=>
     raise('pr:'+act+':'+pr.no,'',lb('طلب شراء بانتظار الموافقة: ||PR awaiting approval: ')+pr.title+' ('+pr.no+')','proc'));
   if(canAppr()){
     db.contracts.filter(c=>c.compoundId===act).forEach(c=>{const dd=daysUntil(c.end);
@@ -5592,7 +5594,7 @@ function homeNeed(raw){
   dec.forEach(x=>rows.push([x.d.rank,woRow(x.w)]));
   db.prs.forEach((pr,i)=>{
     if(pr.compoundId!==act)return;const tot=(pr.items||[]).reduce((s,x)=>s+x.qty*x.price,0),sub=`<span>${lb('طلب شراء||Purchase request')}</span><span>${esc(pr.by||'')}</span><span>${money(tot)}</span>`;
-    if(pr.status==='pending'&&canAppr())rows.push([3,homeRow(icPlate('cart'),esc(pr.title),sub,`<span class="badge b-wait">${PRSTAT.pending[0]}</span>`,lb('مراجعة||Review'),`prView(${i})`)]);
+    if(pr.status==='pending'&&canApprPr())rows.push([3,homeRow(icPlate('cart'),esc(pr.title),sub,`<span class="badge b-wait">${PRSTAT.pending[0]}</span>`,lb('مراجعة||Review'),`prView(${i})`)]);
     else if(pr.status==='approved'&&canProc())rows.push([5,homeRow(icPlate('cart'),esc(pr.title),sub,`<span class="badge b-ok">${PRSTAT.approved[0]}</span>`,lb('أمر شراء||Order it'),`prView(${i})`)]);
   });
   if(me.role==='store'||me.role==='proc')invQ().filter(x=>Number(x.qty)<=Number(x.minQty)).forEach(x=>rows.push([4,homeRow(icPlate('box','wait'),esc(x.name),`<span>${lb('المتبقي ||Left ')}${esc(String(x.qty))}</span><span>${lb('الحد الأدنى ||Minimum ')}${esc(String(x.minQty))}</span>`,`<span class="badge b-wait">${lb('وصل الحد الأدنى||At minimum')}</span>`,lb('طلب شراء||Request'),`prFromLow(${jsq(x.id)})`)]));
@@ -9394,7 +9396,7 @@ function vPrList(){
     const tot=pr.items.reduce((s,it)=>s+it.qty*it.price,0);
     let acts=`<button class="btn sm ghost" onclick="prView(${i})">${ic('view',13)}</button>`;
     if(pr.status==='pending'){
-      if(canAppr())acts+=`<button class="btn sm ok" onclick="prApprove(${i})"> ${lb('اعتماد||Approve')}</button>
+      if(canApprPr())acts+=`<button class="btn sm ok" onclick="prApprove(${i})"> ${lb('اعتماد||Approve')}</button>
       <button class="btn sm danger" title="${lb('رفض||Reject')}" onclick="prReject(${i})">${ic('x',12)}</button>`;
       if(isAdmin())acts+=`<button class="btn sm ghost" onclick="prForm(${i})">${ic('edit',13)}</button><button class="btn sm danger" onclick="prDel(${i})">${ic('del',13)}</button>`;
     }
@@ -9483,14 +9485,14 @@ function prView(i){
   const tot=pr.items.reduce((s,it)=>s+it.qty*it.price,0);
   const canQ=canProc()&&pr.status==='pending'&&pr.items.some(it=>it.q&&it.q.length);
   modal(`<h3>${pr.no} — ${esc(pr.title)}</h3>
-  <p class="muted">${lb('طلبه||by')} ${esc(pr.by)}${CM()}${fmtD(pr.date)} ·
+  <p class="muted">${lb('طلبه||by')} ${esc(pr.by)}${CM()}${fmtD(pr.date)}
   <span class="badge ${PRSTAT[pr.status][1]}">${PRSTAT[pr.status][0]}</span>
   ${pr.approver?`${CM()}${lb('اعتمده||approved by')} ${esc(pr.approver)}`:''}</p>
   <table><tr><th>${lb('الصنف||Item')}</th><th>${lb('الكمية||Qty')}</th><th>${lb('السعر||Price')}</th><th>${lb('الإجمالي||Total')}</th></tr>
   ${body}<tr><td colspan="3" style="text-align:end"><b>${lb('الإجمالي||Total')}</b></td><td><b>${money(tot)}</b></td></tr></table>
   ${pr.notes?`<label>${lb('ملاحظات||Notes')}</label><p>${esc(pr.notes)}</p>`:''}
   ${canQ?`<button class="btn ghost sm" onclick="qApplyMinAll(${i})"> ${lb('اعتماد الأرخص لكل الأصناف||Apply Cheapest Everywhere')}</button>`:''}
-  <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('رجوع||Back')}</button>${pr.status==='pending'&&canAppr()?`<button class="btn danger" onclick="closeModal();prReject(${i})">${lb('رفض الطلب||Reject request')}</button><button class="btn ok" onclick="closeModal();prApprove(${i})">${ic('check',16)}${lb('اعتماد الطلب||Approve request')}</button>`:pr.status==='approved'&&canProc()?`<button class="btn" onclick="poFromPr(${i})">${lb('إصدار أمر شراء||Issue purchase order')}</button>`:''}</div>`);
+  <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('رجوع||Back')}</button>${pr.status==='pending'&&canApprPr()?`<button class="btn danger" onclick="closeModal();prReject(${i})">${lb('رفض الطلب||Reject request')}</button><button class="btn ok" onclick="closeModal();prApprove(${i})">${ic('check',16)}${lb('اعتماد الطلب||Approve request')}</button>`:pr.status==='approved'&&canProc()?`<button class="btn" onclick="poFromPr(${i})">${lb('إصدار أمر شراء||Issue purchase order')}</button>`:''}</div>`);
 }
 function quoteForm(pi,ii){
   const it=db.prs[pi].items[ii];
@@ -9528,7 +9530,7 @@ function vPoList(){
       acts+=`<button class="btn sm" onclick="poReceiveForm(${i})"> ${lb('استلام||Receive')}</button>`;
     if(canProc()&&po.status==='received')
       acts+=`<button class="btn sm" onclick="poInvoiceForm(${i})"> ${lb('فاتورة||Invoice')}</button>`;
-    if(canAppr()&&po.status==='received'&&po.invoice&&!po.invApproved)
+    if(canApprPr()&&po.status==='received'&&po.invoice&&!po.invApproved)
       acts+=`<button class="btn sm ok" onclick="poApproveInvoice(${i})"> ${lb('مطابقة واعتماد||Match Approve')}</button>`;
     if(isAdmin()&&po.status!=='closed')acts+=`<button class="btn sm danger" onclick="poDel(${i})">${ic('del',13)}</button>`;
     rows+=`<tr><td><span class="idno">${po.no}</span></td><td><b>${esc(po.supplier)}</b><br><span class="muted">${fmtD(po.date)}${po.prId&&db.prs.find(p=>p.id===po.prId)?CM()+db.prs.find(p=>p.id===po.prId).no:''}</span></td>
