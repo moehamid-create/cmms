@@ -144,7 +144,6 @@
 .dark .cmpchip{background:rgba(255,255,255,.07)}
 .dark .cmpsel{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:var(--ink)}
 .dark .sigbox{background:rgba(255,255,255,.92)}
-.dark footer{color:#7d93a3}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -218,7 +217,6 @@ body::before{
 button.btn svg,.chip svg{width:14px;height:14px;vertical-align:-2px}
 button.btn.sm svg{width:13px;height:13px}
 .badge svg{width:11px;height:11px;vertical-align:-1px}
-.bell svg{width:16px;height:16px;vertical-align:-3px}
 .nbtn:hover{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.7)}
 .nbtn.active{background:linear-gradient(135deg,var(--brand-solid),var(--brand-solid-2));color:#fff;border-color:transparent;
   box-shadow:0 10px 22px -8px rgba(var(--brand-rgb),.55)}
@@ -230,22 +228,7 @@ button.btn.sm svg{width:13px;height:13px}
 .ucard .nm{font-weight:800;font-size:12.5px;line-height:1.3}
 .ucard .rl{color:var(--muted);font-size:11px;font-weight:600}
 .content{flex:1;min-width:0;display:flex;flex-direction:column;padding:14px 18px 26px}
-.topbar{
-  position:sticky;top:0;z-index:6;margin-bottom:14px;padding:10px 16px;border-radius:16px;
-  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
-  background:linear-gradient(160deg,var(--glass-hi),var(--glass-lo));
-  backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);
-  border:1px solid var(--line);box-shadow:var(--shadow);
-}
-.topbar .ttl{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}
-.topbar .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);font-weight:600}
-.bell{position:relative;background:rgba(255,255,255,.6);border:1px solid var(--line);border-radius:11px;
-  font-size:16px;cursor:pointer;padding:5px 9px;transition:.18s}
-.bell:hover{background:#fff;transform:translateY(-1px)}
-.bellb{position:absolute;top:-6px;inset-inline-end:-6px;background:var(--red);color:#fff;border-radius:99px;
-  font-size:10px;padding:1px 5px;font-weight:800;box-shadow:0 4px 10px -2px rgba(220,38,38,.5)}
 main{flex:1}
-footer{text-align:center;color:#8aa0ae;font-size:11px;padding:16px 0 4px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:12px;margin-bottom:16px}
 .stat{border-radius:var(--r);padding:14px 14px 12px;transition:.2s;
   background:linear-gradient(160deg,var(--glass-hi),var(--glass-lo));
@@ -400,25 +383,6 @@ label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin:9px
 .netline.neg{border-color:rgba(220,38,38,.35)}.netline.neg .nv{color:var(--red)}
 .dark .pillar .pkpi,.dark .pillar .netline,.dark .pillar .hbar .hb{background:rgba(255,255,255,.07)}
 .dark .donut .hole{background:#16242f}
-.topbar .pname{background:linear-gradient(135deg,var(--brand-solid),var(--brand-solid-2));color:#fff;padding:3px 10px;border-radius:9px;
-  font-size:12.5px;font-weight:800;box-shadow:0 6px 14px -6px rgba(var(--brand-rgb),.6)}
-/* ===== مبدّل الأصل (هيدر) + بطاقات نوع الأصل + التهيئة الأولى ===== */
-.topbar .asw{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.6);border:1px solid var(--line);
-  border-radius:12px;padding:4px 9px;cursor:pointer;font:inherit;color:var(--ink);transition:.18s;max-width:min(300px,46vw)}
-.topbar .asw:hover{background:#fff;border-color:rgba(var(--brand-rgb),.4);transform:translateY(-1px)}
-.asw-ic{width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
-.asw-tx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
-.asw-tx b{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
-.asw-tx small{font-size:9.5px;color:var(--muted);font-weight:700}
-.swlist{display:flex;flex-direction:column;gap:6px;margin:10px 0}
-.swrow{display:flex;align-items:center;gap:10px;width:100%;text-align:start;font:inherit;cursor:pointer;
-  background:rgba(255,255,255,.5);border:1px solid var(--line);border-radius:12px;padding:9px 11px;transition:.15s;color:var(--ink)}
-.swrow:hover{background:#fff;border-color:rgba(var(--brand-rgb),.4)}
-.swrow.on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(var(--brand-rgb),.14)}
-.swic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
-.swtx{display:flex;flex-direction:column;min-width:0;flex:1}
-.swtx b{font-size:13.5px}
-.swtx small{font-size:10.5px;color:var(--muted);font-weight:600}
 .dom-chip{display:inline-flex;align-items:center;gap:5px;color:#fff;font-size:10.5px;font-weight:800;
   padding:3px 9px;border-radius:99px;margin-inline-end:6px;vertical-align:middle}
 .ic-fleet{background:linear-gradient(135deg,#6d28d9,#a78bfa);box-shadow:0 8px 18px -8px rgba(109,40,217,.75)}
@@ -444,8 +408,8 @@ label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin:9px
 .onb-step:hover{background:#fff;border-color:rgba(var(--brand-rgb),.4)}
 .onb-step .n{width:22px;height:22px;border-radius:99px;background:linear-gradient(135deg,var(--brand-solid),var(--brand-solid-2));color:#fff;
   font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.dark .topbar .asw,.dark .swrow,.dark .onb-card,.dark .onb-step{background:rgba(255,255,255,.07)}
-.dark .topbar .asw:hover,.dark .swrow:hover,.dark .onb-card:hover,.dark .onb-step:hover{background:rgba(255,255,255,.12)}
+.dark .onb-card,.dark .onb-step{background:rgba(255,255,255,.07)}
+.dark .onb-card:hover,.dark .onb-step:hover{background:rgba(255,255,255,.12)}
 @media(max-width:1080px){.hub{grid-template-columns:1fr}}
 .kpi{cursor:pointer}
 .kpi .khead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2px}
@@ -520,18 +484,6 @@ label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin:9px
 /* ===== MOBILE (phones): bottom icon nav + full-width sheets + roomy touch targets ===== */
 @media(max-width:760px){
   .layout{display:block;min-height:100vh}
-  .side{position:fixed;inset:auto 0 0 0;height:auto;width:auto;margin:0;border-radius:18px 18px 0 0;
-    padding:8px 10px calc(10px + env(safe-area-inset-bottom));z-index:40;
-    flex-direction:row;align-items:center;gap:4px;overflow-x:auto;flex-wrap:nowrap;
-    box-shadow:0 -10px 34px rgba(2,44,66,.28)}
-  .side .brand,.side .sidediv,.side .slabel,.side .cmpchip,.side .cmpsel,.side .ucard .uinfo{display:none}
-  .side .nbtn{flex:0 0 auto;width:auto;flex-direction:column;gap:1px;padding:7px 11px}
-  .side .nbtn .ic{font-size:19px;width:auto}
-  .side .nbtn .nt{display:inline;font-size:9px;white-space:nowrap}
-  .side .ucard{background:none;border:0;padding:3px}
-  .content{padding:10px 10px 104px}
-  .topbar{top:8px;padding:8px 12px}
-  .topbar .ttl{font-size:14px}
   .stats{grid-template-columns:repeat(2,1fr);gap:8px}
   .stat{padding:10px}.stat .num{font-size:22px}
   .card{padding:12px}
@@ -916,18 +868,17 @@ body[dir="ltr"] .stat .num{letter-spacing:-.02em}
 .mkt-bid.won{background:var(--greenbg);border-color:color-mix(in srgb,var(--green) 35%,transparent)}
 
 /* عناصر الاختيار القابلة للنقر */
-.swrow,.onb-card,.onb-step,.mkt-role-card,.cmpcard,.gs-quick-card{
+.onb-card,.onb-step,.mkt-role-card,.cmpcard,.gs-quick-card{
   background:var(--surface);border:1px solid var(--line);box-shadow:none;border-radius:14px;
   backdrop-filter:none;-webkit-backdrop-filter:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease,transform .18s ease}
-.swrow:hover,.onb-card:hover,.onb-step:hover,.mkt-role-card:hover,.cmpcard:hover,.gs-quick-card:hover,
-.dark .swrow:hover,.dark .onb-card:hover,.dark .onb-step:hover,.dark .mkt-role-card:hover,.dark .cmpcard:hover,.dark .gs-quick-card:hover{
+.onb-card:hover,.onb-step:hover,.mkt-role-card:hover,.cmpcard:hover,.gs-quick-card:hover,
+.dark .onb-card:hover,.dark .onb-step:hover,.dark .mkt-role-card:hover,.dark .cmpcard:hover,.dark .gs-quick-card:hover{
   background:var(--surface);transform:none;box-shadow:var(--shadow-glass-hover);
   border-color:color-mix(in srgb,var(--brand) 50%,var(--line))}
 .onb-card:hover,.cmpcard:hover,.mkt-role-card:hover,
 .dark .onb-card:hover,.dark .cmpcard:hover,.dark .mkt-role-card:hover{transform:translateY(-2px)}
-.dark .swrow,.dark .onb-card,.dark .onb-step,.dark .mkt-role-card,.dark .cmpcard,.dark .gs-quick-card{background:var(--surface-2);border-color:var(--line)}
-.dark .swrow:hover,.dark .onb-card:hover,.dark .onb-step:hover,.dark .mkt-role-card:hover,.dark .cmpcard:hover,.dark .gs-quick-card:hover{background:var(--surface-2)}
-.swrow.on{border-color:var(--brand);box-shadow:var(--ring)}
+.dark .onb-card,.dark .onb-step,.dark .mkt-role-card,.dark .cmpcard,.dark .gs-quick-card{background:var(--surface-2);border-color:var(--line)}
+.dark .onb-card:hover,.dark .onb-step:hover,.dark .mkt-role-card:hover,.dark .cmpcard:hover,.dark .gs-quick-card:hover{background:var(--surface-2)}
 .onb-go,.cmpcard .cc-go{font-weight:600}
 .onb-wrap{border-inline-start:3px solid var(--brand)}
 
@@ -1005,42 +956,6 @@ body[dir="ltr"] .side .nbtn:hover,body[dir="ltr"] .dark .side .nbtn:hover{transf
 .side select,.dark .side select{background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);backdrop-filter:none}
 .side select option,.dark .side select option{background:#11162a;color:#eef1fb}
 .side :focus-visible{outline-color:#9db0ff}
-
-/* ── 4. الشريط العلوي ─────────────────────────────────────────────── */
-.topbar,.dark .topbar{
-  background:color-mix(in srgb,var(--surface) 80%,transparent);
-  border:1px solid var(--line);box-shadow:var(--shadow-glass);
-  backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);
-  transition:none}
-.topbar .ttl{font-size:18px;font-weight:600;color:var(--ink)}
-.topbar .pname,.dark .topbar .pname{background:var(--brand-soft);color:var(--brand);border:0;box-shadow:none;
-  font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:7px;backdrop-filter:none}
-.topbar .meta{font-size:12.5px;font-weight:500;color:var(--muted)}
-.topbar .asw,.bell,.dark .topbar .asw,.dark .bell{
-  background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none;transition:border-color .15s ease,background .15s ease}
-.topbar .asw:hover,.bell:hover,.dark .topbar .asw:hover,.dark .bell:hover{
-  background:var(--s2);border-color:color-mix(in srgb,var(--brand) 45%,var(--line));transform:none;box-shadow:none}
-.dark .topbar .asw,.dark .bell{background:var(--surface-2)}
-.asw-ic,.swic,.cmpdom{border-radius:8px}
-.asw-tx b{font-weight:600}
-.bell{display:inline-grid;place-items:center;min-width:36px;min-height:34px;color:var(--ink-2)}
-.bellb{box-shadow:0 0 0 2px var(--surface);font-family:var(--font-display);font-weight:600;padding:0 5px;min-width:18px;height:18px;line-height:18px;text-align:center}
-.asw-tx small,.swtx small{font-size:11px}
-.topbar-search{
-  display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;min-height:36px;
-  background:var(--surface-2);border:1px solid var(--line);color:var(--muted);
-  font-family:var(--font-ui);font-size:13px;font-weight:400;cursor:pointer;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;
-  flex:1 1 240px;max-width:380px;box-shadow:none}
-.topbar-search:hover{background:var(--surface);border-color:color-mix(in srgb,var(--brand) 45%,var(--line));color:var(--ink);box-shadow:var(--ring)}
-.dark .topbar-search{background:var(--surface-2);border-color:var(--line);color:var(--muted)}
-.dark .topbar-search:hover{background:var(--s3);color:var(--ink)}
-.topbar-search svg{color:var(--muted);flex-shrink:0}
-.tbs-text{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tbs-kbd{font-size:10.5px;font-family:var(--font-display);font-weight:500;padding:1px 6px;border-radius:6px;direction:ltr;
-  background:var(--surface);border:1px solid var(--line);color:var(--muted)}
-.dark .tbs-kbd{background:var(--surface);border-color:var(--line);color:var(--muted)}
-footer,.dark footer{color:var(--muted);font-size:11.5px;padding:20px 0 4px;opacity:.85}
 
 /* ── 5. الجداول ───────────────────────────────────────────────────── */
 .tbl-wrap{overflow-x:auto;position:relative}
@@ -1461,11 +1376,8 @@ body[dir=rtl] .btn-login svg,body[dir=rtl] .cc-go svg{transform:scaleX(-1)}
 @media(min-width:761px){
   .side{position:sticky;top:12px;height:calc(100vh - 24px);margin:12px;border-radius:18px}
   .content{padding-block:12px 28px;padding-inline:4px 20px}
-  .topbar{top:12px;padding:10px 16px;margin-bottom:16px;border-radius:14px}
   .card{padding:20px;margin-bottom:16px}
   .modal{border-radius:20px}
-  /* اسم التطبيق ظاهر في عمود التنقّل؛ لا داعي لتكراره في الشريط العلوي */
-  .topbar .pname{display:none}
 }
 @media(min-width:1181px){
   .side{flex:0 0 252px;padding:16px 12px 12px}
@@ -1475,21 +1387,6 @@ body[dir=rtl] .btn-login svg,body[dir=rtl] .cc-go svg{transform:scaleX(-1)}
   .side .nbtn.active::after{display:none}
 }
 @media(max-width:760px){
-  .side,.dark .side{border-radius:18px 18px 0 0;border-bottom:0;
-    box-shadow:0 -10px 30px -8px rgba(8,12,28,.55);background:rgba(10,14,28,.94);
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  .side .nbtn,.dark .side .nbtn{color:var(--muted);border-radius:10px}
-  .side .nbtn .nt{font-size:10px}
-  .side .nbtn.active::after{display:none}
-  /* الشريط العلوي على الهاتف: غير مثبّت (كان يأكل ربع الشاشة) ومضغوط في سطرين */
-  .topbar{position:relative;top:0;border-radius:14px;padding:10px 12px;gap:8px}
-  .topbar .ttl{font-size:16px}
-  .topbar-search{flex:1 1 100%;max-width:none;min-height:38px}
-  .topbar .meta{width:100%;flex-wrap:nowrap;gap:6px}
-  .topbar .meta>span:not([id]){display:none}
-  .topbar .asw{flex:1 1 auto;min-width:0;max-width:none}
-  .asw-tx{flex:1;min-width:0}
-  .asw-tx b{max-width:100%}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .stat{padding:12px}
   .stat .num{font-size:22px}
@@ -1566,8 +1463,6 @@ body[dir=rtl] .btn-login svg,body[dir=rtl] .cc-go svg{transform:scaleX(-1)}
 @media(min-width:761px) and (max-width:1099px){
   .stats.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
   .kpis .stat{padding:12px}
-  .topbar .meta>span:not([id]){display:none}
-  .topbar-search{flex-basis:165px}
 }
 @media(max-width:760px){
   .dash-heading{margin:0 0 12px}
@@ -1681,6 +1576,7 @@ button.btn.sm.icb{width:34px;min-width:34px;min-height:34px}
 /* الصف يتبع عرض مكانه: جدول كامل، ثم سطر واحد في بطاقة الرئيسية، ثم سطران على الجوال */
 .wo-results{container:wo/inline-size}
 .wo-results.mini{overflow:visible}
+.wo-results.mini .idno{display:none}
 .wo-row .c-act .btn{white-space:nowrap}
 @media screen{
   @container wo (max-width:720px){
@@ -1705,7 +1601,7 @@ button.btn.sm.icb{width:34px;min-width:34px;min-height:34px}
   }
 }
 @media screen and (max-width:760px){
-  .wo-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto}.wo-bar .wo-new{order:9;grid-column:1/-1;margin:0;justify-content:center}
+  .wo-bar .wo-new{display:none}
   .wo-q{max-width:none}
   .wo-q .searchbar{font-size:16px;min-height:46px}
   .wo-bar button.btn{min-height:46px}.wo-bar button.btn.icb{width:46px}
@@ -1755,7 +1651,7 @@ button.btn.sm.icb{width:34px;min-width:34px;min-height:34px}
 .fyi span{flex:1;min-width:0;color:var(--muted);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:1080px){.home-grid{grid-template-columns:minmax(0,1fr);gap:0}}
 @media(max-width:760px){
-  .home-bar{flex-wrap:wrap}.home-bar .wo-new{order:3;flex:1 1 100%;justify-content:center}
+  .home-bar .wo-new{display:none}
   .hns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:0}
   .hn{flex-direction:column;align-items:center;gap:4px;padding:8px 2px;font-size:13px}
   .hn b{font-size:23px}
@@ -1856,7 +1752,8 @@ button.btn.sm.icb{width:34px;min-width:34px;min-height:34px}
 .wp-rows li:last-child{border-bottom:0}
 .wp-rows li>span:first-child{flex:1;min-width:0}
 .wp-rows li>b{font-weight:600;text-align:end}
-.wp-rows .ra{display:flex;gap:2px}
+.wp-rows .ra{display:flex;gap:6px}
+.wp-rows .ra a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:8px;background:var(--brand-soft);color:var(--brand);font:600 13px/1.5 var(--font-ui);text-decoration:none}
 .wp-foot{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:8px;margin:18px -26px 0;padding:12px 26px calc(12px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);border-radius:0 0 20px 20px}
 .wp-foot button.btn{min-height:44px;font-size:14.5px;padding-inline:20px}
 .wp-foot .icb{margin-inline-start:auto}
@@ -1883,7 +1780,7 @@ button.btn.sm.icb{width:34px;min-width:34px;min-height:34px}
   .wp-body aside .wp-facts>div:has(.tel){grid-column:1/-1}
   .wp-head h3{font-size:18px}
   .wp-foot{margin-inline:-16px;padding-inline:16px;border-radius:0}
-  .wp-foot button.btn{min-height:50px;font-size:16px}
+  .wp-foot button.btn{min-height:50px;font-size:16px}.wp-rows .ra a{min-height:42px}
   .wp-foot button.btn:not(.icb):first-child{flex:1}
   .wp-foot button.btn.icb{width:50px}
   .pbtn img{width:96px;height:96px}
@@ -1994,7 +1891,6 @@ button.btn.sm.icb{width:34px;min-width:34px;min-height:34px}
 }
 
 /* ===== إصلاحات الواجهة: قراءة أوضح وجوال قابل للاستخدام ===== */
-.dark .bellb{background:#c62828;color:#fff}
 .gs-chip.on .gs-cbadge{background:rgba(8,16,60,.38);color:#fff}
 .lowrow td{background:color-mix(in srgb,var(--red) 8%,transparent)}
 .track{height:8px;border-radius:99px;background:var(--s3);overflow:hidden;margin-block:4px;min-width:90px}
@@ -2031,7 +1927,7 @@ select:not([multiple]):not([size]){appearance:none;-webkit-appearance:none;paddi
 .side .ucard{width:100%;text-align:start;cursor:pointer;color:var(--ink-2);margin-top:6px}
 .side .ucard:hover{border-color:var(--line-strong);background:var(--s2)}
 .side .ucard .uinfo{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.side .more-nav,.menu-sections{display:none}
+.menu-sections{display:none}
 #view:focus{outline:none}
 #workspaceMenu{
   margin:auto;width:min(440px,95vw);max-height:90dvh;border:1px solid var(--line);border-radius:20px;
@@ -2048,7 +1944,7 @@ select:not([multiple]):not([size]){appearance:none;-webkit-appearance:none;paddi
 }
 #workspaceMenu button svg{flex:none;vertical-align:middle}
 #workspaceMenu button:hover,#workspaceMenu .active{color:var(--brand);background:var(--brand-soft);box-shadow:none}
-#workspaceMenu header button{font-size:24px;min-width:44px;justify-content:center;line-height:1}
+#workspaceMenu header button{min-width:44px;justify-content:center;border:0;background:none}
 #workspaceMenu .nt{display:inline;white-space:normal;overflow-wrap:anywhere}
 .menu-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .menu-options button:last-child{color:var(--red)!important;grid-column:1/-1;justify-content:center}
@@ -2058,20 +1954,72 @@ select:not([multiple]):not([size]){appearance:none;-webkit-appearance:none;paddi
   .side,.dark .side{padding-inline:8px}
   .sections{scrollbar-width:none}
 }
+/* ===== رأس الصفحة والشريط السفلي ===== */
+.topbar{position:sticky;top:12px;z-index:6;display:flex;align-items:center;gap:12px;min-height:66px;margin-bottom:16px;padding:8px 18px;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.tb-t{flex:1;min-width:0}
+.topbar .ttl{margin:0;font:600 18px/1.4 var(--font-display);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asw{position:relative;display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:0;border:0;background:none;color:var(--muted);font:500 13px/1.6 var(--font-ui);text-align:start}
+.asw span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asw svg{flex:none}
+button.asw{cursor:pointer}button.asw:hover{color:var(--brand)}
+button.asw::after{content:"";position:absolute;inset:-8px -10px}
+.topbar-search{display:inline-flex;align-items:center;gap:10px;flex:0 1 340px;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface-2);color:var(--muted);font:400 13.5px/1.4 var(--font-ui);cursor:pointer}
+.topbar-search:hover{border-color:var(--line-strong);color:var(--ink)}
+.topbar-search svg{flex:none}
+.tbs-text{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbs-kbd{padding:1px 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted);font:500 12px/1.6 var(--font-display);direction:ltr}
+.tb-date{color:var(--muted);font-size:13px;white-space:nowrap}
+.bell,.dark .bell{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;border:0;border-radius:10px;background:none;color:var(--ink-2);cursor:pointer}
+.bell:hover,.dark .bell:hover{background:var(--s3);color:var(--ink)}
+.bellb,.dark .bellb{position:absolute;top:2px;inset-inline-end:1px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#c62828;color:#fff;
+  box-shadow:0 0 0 2px var(--surface);font:600 11.5px/18px var(--font-display);text-align:center}
+#saveStat:empty{display:none}
+.sv{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font:500 13px/1.4 var(--font-ui);white-space:nowrap;animation:sv .2s .8s both}
+@keyframes sv{from{opacity:0}}
+.sv.bad{animation:none;min-height:36px;padding:0 12px;border:0;border-radius:99px;background:var(--redbg);color:var(--red);font-weight:600;cursor:pointer}
+.tabbar{display:none}
+#workspaceMenu header p{margin:0;color:var(--muted);font-size:13px}
+.menu-options{margin-top:4px}
+/* قوائم النوافذ: تبديل الأصل، والإشعارات */
+.pick,.ntf{list-style:none;margin:8px 0 0;padding:0}
+.pick button,.ntf button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--ink);
+  font:400 14.5px/1.6 var(--font-ui);text-align:start;cursor:pointer}
+.pick button:hover,.ntf button:hover{background:var(--s3)}
+.pick svg,.ntf svg{flex:none;color:var(--muted)}
+.pick span,.ntf span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pick b{display:block;font-weight:600}
+.pick small,.pick em,.ntf time{color:var(--muted);font:400 13px/1.6 var(--font-ui)}
+.pick em,.ntf time{flex:none}
+.pick .on{background:var(--brand-soft)}.pick .on svg{color:var(--brand)}
+.ntf{margin-inline:-10px}
+.ntf li+li:not(.nd){border-top:1px solid var(--line-soft)}
+.ntf .nd{padding:14px 10px 4px;color:var(--muted);font:600 13px/1.6 var(--font-ui)}
+.ntf .nd+li{border-top:0!important}
+.ntf span{color:var(--ink-2)}
+.ntf .new span{color:var(--ink);font-weight:600}.ntf .new svg{color:var(--brand)}
+.ntf em{display:inline-block;margin-inline-start:8px;padding:0 8px;border-radius:99px;background:var(--brand-soft);color:var(--brand);font:600 12px/1.7 var(--font-ui)}
+@media(max-width:1100px){.tb-date{display:none}}
 @media(max-width:760px){
-  .side .ucard,.sections .nbtn:not(.primary-nav):not(.more-nav){display:none}
-  .sections{flex-direction:row;align-items:stretch;overflow:visible}
-  .side .sections .nbtn{display:flex;flex:1 1 0;min-width:0;padding:6px 2px;gap:4px;min-height:50px}
-  .side .sections .nt{max-width:100%;font-size:11px}
-  .side .sections .ic{line-height:1.15}
-  .menu-sections{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:20px}
+  .side{display:none}
+  .content{padding:0 10px calc(88px + env(safe-area-inset-bottom))}
+  .topbar{top:0;gap:2px;min-height:58px;margin:0 -10px 12px;padding-block:env(safe-area-inset-top) 0;padding-inline:14px 6px;border-width:0 0 1px;border-radius:0}
+  .topbar .ttl{font-size:17px;line-height:1.35}
+  .topbar-search{flex:none;justify-content:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink-2)}
+  .tbs-text,.tbs-kbd,.sv:not(.bad){display:none}
+  .bell{width:44px;height:44px}
+  .tabbar{position:fixed;inset:auto 0 0 0;z-index:40;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px;padding:3px 0;border:0;border-radius:10px;background:none;
+    color:var(--muted);font:500 12px/1.5 var(--font-ui);white-space:nowrap;cursor:pointer}
+  .tabbar i{display:grid;place-items:center;width:52px;height:30px;border-radius:9px}
+  .tabbar .on{color:var(--brand);font-weight:600}.tabbar .on i{background:var(--brand-soft)}
+  .tabbar .add{color:var(--ink)}.tabbar .add i{background:var(--enamel);color:#fff}
+  .menu-sections{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  #workspaceMenu .on-bar{display:none}
   #workspaceMenu{width:100%;max-width:100%;margin:auto auto 0;padding-inline:14px;padding-bottom:calc(18px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
-  #workspaceMenu button{justify-content:flex-start;font-size:13px;gap:7px;padding-inline:9px}
-  .topbar .topbar-search{flex:0 0 42px;min-height:42px;justify-content:center}
-  .topbar-search .tbs-text,.topbar-search .tbs-kbd{display:none}
-  .topbar .ttl{flex:1;min-width:0}
-  .topbar .asw,.topbar .bell{min-height:42px}
-  .topbar .bell{min-width:42px}
+  #workspaceMenu button{justify-content:flex-start;font-size:13.5px;gap:8px;padding-inline:10px}
 }
 @media print{
   body::before,body::after{display:none!important}
@@ -2526,12 +2474,12 @@ function saveStateLabel(s){
     :s==='error'?lb('خطأ في الحفظ||Save error')
     :lb('محفوظ||Saved');
 }
+/* الحفظ يحدث وحده؛ لا يظهر شيء إلا إذا تأخر أو تعذّر */
 function renderSaveState(){
-  const el=document.getElementById('saveStat');
-  if(!el)return;
+  const el=document.getElementById('saveStat');if(!el)return;
   const s=SAVE.state;
-  const cls=s==='saved'?'b-ok':s==='saving'?'b-prog':s==='offline'?'b-wait':'b-urgent';
-  el.innerHTML=`<span class="badge ${cls}" title="${lb('حالة الحفظ||Save status')}">${saveStateLabel(s)}</span>`;
+  el.innerHTML=s==='saving'?`<span class="sv">${saveStateLabel(s)}</span>`
+    :s==='offline'||s==='error'?`<button type="button" class="sv bad" title="${saveStateLabel(s)}" onclick="SAVE.retry=0;SAVE.dirt=true;queueSave()">${ic('alert',16)}<span>${s==='offline'?lb('لا يوجد اتصال||No connection'):lb('لم يُحفظ||Not saved')}</span></button>`:'';
 }
 function setSaveState(s){SAVE.state=s;renderSaveState();}
 function persist(){
@@ -3941,14 +3889,17 @@ function genSysNotifs(){
   persist();
 }
 function unreadCount(){const act=activeCmp();return db.notifs.filter(n=>!n.read&&n.compoundId===act).length;}
+/* الإشعارات: غير المقروء بنقطة، والضغط يفتح الأمر أو القسم */
 function notifModal(){
-  const act=activeCmp();
-  const list=db.notifs.filter(n=>n.compoundId===act).slice(0,50);
-  modal(`<h3> ${lb('الإشعارات||Notifications')}</h3>
-  ${list.length?list.map(n=>`<div class="alert-li" style="cursor:pointer;${n.read?'opacity:.5':''}" onclick="notifGo('${n.id}')">${n.icon} ${esc(n.text)}<br><span class="muted">${fmtDT(n.at)}</span></div>`).join('')
-   :`<div class="empty">${lb('لا إشعارات||No notifications')}</div>`}
-  <div class="ma"><button class="btn ghost sm" onclick="markAllRead()"> ${lb('تعليم الكل كمقروء||Mark all read')}</button>
-  <button class="btn ghost" onclick="closeModal()">${lb('إغلاق||Close')}</button></div>`);
+  const act=activeCmp(),list=db.notifs.filter(n=>n.compoundId===act).slice(0,60),un=list.some(n=>!n.read);
+  const day=n=>{const d=new Date(n.at),k=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);return k===todayISO()?lb('اليوم||Today'):daysUntil(k)===-1?lb('أمس||Yesterday'):fmtD(k);};
+  let last='';
+  modal(`<h3>${lb('الإشعارات||Notifications')}</h3>
+  ${list.length?`<ul class="ntf">${list.map(n=>{const d=day(n),h=d===last?'':`<li class="nd">${d}</li>`;last=d;
+    return `${h}<li><button type="button" class="${n.read?'':'new'}" onclick="notifGo('${esc(n.id)}')">${ic(navDef(n.tab)[0],18)}<span>${esc(String(n.text||'').trim())}${n.read?'':`<em>${lb('جديد||New')}</em>`}</span><time>${new Date(n.at).toLocaleTimeString(db.lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{hour:'2-digit',minute:'2-digit'})}</time></button></li>`;}).join('')}</ul>`
+   :`<div class="empty">${lb('لا توجد إشعارات||No notifications')}</div>`}
+  <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('إغلاق||Close')}</button>
+  ${un?`<button class="btn" onclick="markAllRead()">${lb('تعليم الكل كمقروء||Mark all as read')}</button>`:''}</div>`);
 }
 /* التنبيه الذي يخص أمراً يفتح الأمر نفسه، وغيره يفتح قسمه */
 function notifGo(id){
@@ -4125,13 +4076,26 @@ function toggleTheme(){
   refreshAppearance();
 }
 
-/* ===== SHELL ===== */
+/* أقسام الشريط السفلي في الجوال حسب عمل كل دور، والباقي تحت «المزيد» */
+function phoneTabs(nav,market){
+  if(market)return nav.slice(0,3);
+  const want=['dash',...({store:['inv'],proc:['proc','inv']}[me.role]||['wos',isEng()||me.role==='sitemgr'?'proc':'pm'])];
+  const short={dash:'الرئيسية||Home',wos:'أوامر الشغل||Orders',proc:'المشتريات||Purchases',pm:'الصيانة||Service',inv:'المخزون||Stock'};
+  return want.map(k=>nav.find(n=>n[0]===k)).filter(Boolean).map(n=>[n[0],n[1],lb(short[n[0]])]);
+}
+function phoneBar(nav,market){
+  const cur=market?MKT_TAB:TAB,tabs=phoneTabs(nav,market);
+  const item=([id,icon,label])=>`<button type="button" class="${id===cur?'on':''}" ${id===cur?'aria-current="page"':''} onclick="openSection('${id}')"><i>${ic(icon,22)}</i>${label}</button>`;
+  const out=tabs.map(item);
+  if(!market&&!isViewer()&&tabAllowed('wos'))out.splice(2,0,`<button type="button" class="add" onclick="woForm()"><i>${ic('plus',22)}</i>${lb('بلاغ جديد||New report')}</button>`);
+  return `<nav class="tabbar" aria-label="${lb('الأقسام الرئيسية||Main sections')}">${out.join('')}<button type="button" class="${tabs.some(t=>t[0]===cur)?'':'on'}" aria-haspopup="dialog" onclick="openWorkspaceMenu()"><i>${ic('menu',22)}</i>${lb('المزيد||More')}</button></nav>`;
+}
 function workspaceNav(nav,market=false){
   const user=market?MKT.user:me;
   const initials=(user.name||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('');
   const dark=document.documentElement.classList.contains('dark');
-  const current=market?MKT_TAB:TAB;
-  const link=([id,icon,label],i)=>`<button class="nbtn ${i<3?'primary-nav':''} ${current===id?'active':''}" title="${label}"
+  const current=market?MKT_TAB:TAB,onBar=phoneTabs(nav,market).map(t=>t[0]);
+  const link=([id,icon,label])=>`<button class="nbtn ${current===id?'active':''} ${onBar.includes(id)?'on-bar':''}" title="${label}"
     ${current===id?'aria-current="page"':''} onclick="openSection('${id}')">
     <span class="ic">${ic(icon,20)}</span><span class="nt">${label}</span></button>`;
   const action=(icon,label,handler)=>`<button onclick="this.closest('dialog').close();${handler}">${ic(icon,18)}${label}</button>`;
@@ -4140,12 +4104,8 @@ function workspaceNav(nav,market=false){
     <div class="brand"><span class="logo"><img src="/logo-mark.svg" alt=""></span>
       <span class="brand-t">${lb('أملاكي||Amlaki')}<small>${title}</small></span></div>
     <nav class="sections" aria-label="${lb('القائمة الرئيسية||Main navigation')}">
-      <div class="slabel">${market?lb('مساحة العمل||Workspace'):lb('التشغيل||Operations')}</div>
-      ${nav.slice(0,4).map(link).join('')}
-      ${nav.length>4?`<div class="sidediv"></div><div class="slabel">${lb('الإدارة||Management')}</div>
-        ${nav.slice(4).map((n,i)=>link(n,i+4)).join('')}`:''}
-      <button class="nbtn more-nav ${nav.slice(0,3).some(n=>n[0]===current)?'':'active'}" onclick="openWorkspaceMenu()" aria-haspopup="dialog">
-        <span class="ic">${ic('menu',20)}</span><span class="nt">${lb('المزيد||More')}</span></button>
+      ${nav.length>4?`<div class="slabel">${lb('التشغيل||Operations')}</div>`:''}${nav.slice(0,4).map(link).join('')}
+      ${nav.length>4?`<div class="sidediv"></div><div class="slabel">${lb('الإدارة||Management')}</div>${nav.slice(4).map(link).join('')}`:''}
     </nav>
     <button class="ucard" aria-haspopup="dialog" title="${lb('الحساب والإعدادات||Account & settings')}" onclick="openWorkspaceMenu()">
       <span class="av">${esc(initials)}</span>
@@ -4153,11 +4113,11 @@ function workspaceNav(nav,market=false){
       ${ic('chev',16)}
     </button>
   </aside>
+  ${phoneBar(nav,market)}
   <dialog id="workspaceMenu" aria-labelledby="menuTitle">
-    <header><h2 id="menuTitle">${esc(user.name)}</h2>
-      <button autofocus aria-label="${lb('إغلاق||Close')}" onclick="this.closest('dialog').close()">×</button></header>
-    <nav class="menu-sections" aria-label="${lb('كل الأقسام||All sections')}">${nav.map(link).join('')}</nav>
-    <h3>${lb('الحساب والإعدادات||Account & settings')}</h3>
+    <header><div><h2 id="menuTitle">${esc(user.name)}</h2><p>${esc(ROLES[user.role]||user.role)}</p></div>
+      <button autofocus aria-label="${lb('إغلاق||Close')}" onclick="this.closest('dialog').close()">${ic('x',18)}</button></header>
+    <nav class="menu-sections" aria-label="${lb('بقية الأقسام||Other sections')}">${nav.map(link).join('')}</nav>
     <div class="menu-options">
       ${action('globe',lb('English||العربية'),'toggleLang()')}
       ${action(dark?'sun':'moon',dark?lb('الوضع النهاري||Light mode'):lb('الوضع الليلي||Dark mode'),'toggleTheme()')}
@@ -4194,55 +4154,39 @@ function openLink(){
   if(w){if(w.compoundId!==activeCmp()){me.activeCmp=w.compoundId;render();}return goWO(w.no);}
   if(tab!==TAB&&tabAllowed(tab))goTab(tab);
 }
+/* رأس الصفحة: اسم القسم، وتحته المجمع الذي تعمل عليه (زر تبديل لمن عنده أكثر من مجمع) */
+function pageHead(title,place,actions){
+  return `<header class="topbar"><div class="tb-t"><h1 class="ttl">${title}</h1>${place}</div>${actions}</header>`;
+}
 function shell(){
-  const uc=unreadCount();
-  const nav=navItems();
-  const act=activeCmp();
-  const dm=domainNow();
-  /* مبدّل الأصل — عنصر مدمج ودائم في الهيدر (بدل قوائم العقارات داخل الشاشة) */
-  const asw=`<button class="asw" onclick="assetSwitcher()" title="${lb('تبديل الأصل||Switch asset')}" aria-label="${lb('تبديل الأصل||Switch asset')}">
-      <span class="asw-ic" style="background:${dm.col}">${ic(dm.ic,15)}</span>
-      <span class="asw-tx"><b>${esc(cmpName(act))}</b><small>${dm.t}</small></span>${ic('chev',14)}</button>`;
+  const uc=unreadCount(),nav=navItems(),act=activeCmp(),name=esc(cmpName(act)),c=nav.find(n=>n[0]===TAB);
+  const place=myCmps().length>1||isAdmin()?`<button type="button" class="asw" onclick="assetSwitcher()" title="${lb('تبديل الأصل||Switch asset')}" aria-label="${lb('تبديل الأصل، الحالي ||Switch asset, now ')}${name}"><span>${name}</span>${ic('chev',14)}</button>`:`<span class="asw">${name}</span>`;
+  const bell=lb('الإشعارات||Notifications')+(uc?`، ${lb('غير مقروءة ||unread ')}${uc}`:'');
   return `
   <div class="layout">
     ${workspaceNav(nav)}
     <div class="content">
-      <div class="topbar">
-        <span class="ttl"><span class="pname">${lb('أملاكي||Amlaki')}</span>${(()=>{const c=nav.find(n=>n[0]===TAB);return c?c[2]:navDef(TAB)[1]})()}</span>
-        <button class="topbar-search" onclick="openGlobalSearch()" title="${lb('بحث شامل (Ctrl + K)||Global Search (Ctrl + K)')}">
-          ${ic('search',15)}
-          <span class="tbs-text">${lb('بحث في كل النظام...||Search workspace…')}</span>
-          <kbd class="tbs-kbd">Ctrl K</kbd>
-        </button>
-        <span class="meta">
-          ${asw}
-          <span id="saveStat" style="display:inline-flex;align-items:center;max-width:230px"></span>
-          <span> ${fmtD(todayISO())}</span>
-          <button class="bell" title="${lb('الإشعارات||Notifications')}" onclick="notifModal()">${ic('bell',16)}${uc?`<span class="bellb">${uc}</span>`:''}</button>
-        </span>
-      </div>
-      <div class="printhead">${lb('أملاكي||Amlaki')} — ${esc(cmpName(act))} — ${fmtD(todayISO())}</div>
+      ${pageHead(c?c[2]:navDef(TAB)[1],place,`
+        <button type="button" class="topbar-search" onclick="openGlobalSearch()" title="${lb('بحث في كل النظام (Ctrl + K)||Search everything (Ctrl + K)')}" aria-label="${lb('بحث في كل النظام||Search everything')}">
+          ${ic('search',18)}<span class="tbs-text">${lb('ابحث عن أمر أو فيلا أو أصل||Find an order, villa or asset')}</span><kbd class="tbs-kbd">Ctrl K</kbd></button>
+        <span id="saveStat" role="status"></span>
+        <span class="tb-date">${fmtD(todayISO())}</span>
+        <button type="button" class="bell" title="${bell}" aria-label="${bell}" onclick="notifModal()">${ic('bell',22)}${uc?`<span class="bellb">${uc>99?'99+':uc}</span>`:''}</button>`)}
+      <div class="printhead">${lb('أملاكي||Amlaki')}، ${name}، ${fmtD(todayISO())}</div>
       <main id="view"></main>
-      <footer>${lb('أملاكي||Amlaki')} · ${lb('أملاك متعددة · فواتير · مصروفات ومداخيل · واتساب||Multi-property · Billing · Income & expenses · WhatsApp')}</footer>
     </div>
   </div>`;
 }
-/* نافذة تبديل الأصل — مدمجة في الهيدر، بلا قوائم أصول مزاحمة داخل الشاشة */
+/* تبديل الأصل من رأس الصفحة */
 function assetSwitcher(){
-  const list=myCmps();const act=activeCmp();
-  const row=c=>{
-    const dm=domainMeta(domainOf(c.id));
-    const open=db.wos.filter(w=>w.compoundId===c.id&&w.status!=='closed').length;
-    return `<button class="swrow ${c.id===act?'on':''}" onclick="switchAsset('${c.id}')">
-      <span class="swic" style="background:${dm.col}">${ic(dm.ic,15)}</span>
-      <span class="swtx"><b>${esc(c.name)}</b><small>${dm.t}${c.loc?' · '+esc(c.loc):''}${open?' · '+open+' '+lb('مفتوح||open'):''}</small></span>
-      ${c.id===act?`<span class="badge b-ok">${lb('الحالي||Active')}</span>`:''}</button>`;};
+  const act=activeCmp();
+  const row=c=>{const dm=domainMeta(domainOf(c.id)),open=db.wos.filter(w=>w.compoundId===c.id&&w.status!=='closed').length;
+    return `<li><button type="button" class="${c.id===act?'on':''}" ${c.id===act?'aria-current="true"':''} onclick="${c.id===act?'closeModal()':`switchAsset('${c.id}')`}">${ic(dm.ic,20)}<span><b>${esc(c.name)}</b><small>${dm.t}${c.loc?'، '+esc(c.loc):''}</small></span><em>${open?ordTxt(open)+lb(' مفتوح|| open'):lb('لا أوامر مفتوحة||No open orders')}</em>${c.id===act?ic('check',18):''}</button></li>`;};
   modal(`<h3>${lb('تبديل الأصل||Switch asset')}</h3>
-  <p class="muted">${lb('كل الشاشات معزولة على الأصل المختار فقط — لا تظهر بيانات أصل آخر داخل لوحته.||Every screen is scoped to the selected asset only — no other asset data appears inside its dashboard.')}</p>
-  <div class="swlist">${list.map(row).join('')}</div>
-  <div class="ma">
-    ${isAdmin()?`<button class="btn ghost" onclick="newAssetPicker()">＋ ${lb('أصل جديد||New asset')}</button>`:''}
-    <button class="btn ghost" onclick="closeModal()">${lb('إغلاق||Close')}</button></div>`);
+  <p class="muted">${lb('كل الصفحات تعرض بيانات الأصل المختار وحده.||Every page shows only the asset you pick.')}</p>
+  <ul class="pick">${myCmps().map(row).join('')}</ul>
+  <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('إغلاق||Close')}</button>
+    ${isAdmin()?`<button class="btn ghost" onclick="newAssetPicker()">${ic('plus',16)}${lb('أصل جديد||New asset')}</button>`:''}</div>`);
 }
 function switchAsset(id){closeModal();setCmp(id);toast(lb('تم تبديل الأصل||Asset switched'),'ok');}
 function paintTab(){
@@ -11359,10 +11303,8 @@ function marketShell(){
   return `<div class="layout">
     ${workspaceNav(nav,true)}
     <div class="content">
-      <div class="topbar"><span class="ttl"><span class="pname">${lb('أملاكي||Amlaki')}</span>${cur[2]}${roleBadge}</span>
-        <span class="meta"><span>${fmtD(todayISO())}</span></span></div>
+      ${pageHead(cur[2],roleBadge||`<span class="asw">${lb('سوق الأملاك والمقدّمين||Property & provider market')}</span>`,`<span class="tb-date">${fmtD(todayISO())}</span>`)}
       <main id="view"></main>
-      <footer>${lb('أملاكي||Amlaki')} — ${lb('سوق الأملاك والمقدّمين||Property & Provider Market')}</footer>
     </div>
   </div>`;
 }
