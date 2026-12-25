@@ -76,5 +76,8 @@
     }
     return out.length <= 5 ? out : '';
   }
-  return { index, resolve, inText, of, toks, plate };
+  /* نفس الباب باسمين: «فيلا 14» و«villa 14» و«فلة رقم 14» لها مفتاح واحد */
+  const SAME = { 'فله': 'فيلا', 'فيله': 'فيلا', 'فلا': 'فيلا', villa: 'فيلا', 'عماره': 'مبني', 'بنايه': 'مبني', building: 'مبني', bldg: 'مبني', tower: 'برج', block: 'بلوك' };
+  const key = name => toks(name).map(t => SAME[t] || t).join(' ');
+  return { index, resolve, inText, of, toks, plate, key };
 });

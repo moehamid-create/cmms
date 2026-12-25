@@ -1678,28 +1678,90 @@ button.btn.sm.icb{width:34px;min-width:34px;min-height:34px}
 .wo-results.mini{border-radius:0}
 .wo-results.mini td:first-child{padding-inline-start:0}.wo-results.mini td:last-child{padding-inline-end:0}
 .b-calm{background:var(--s3);color:var(--ink-2)}
+/* الصف يتبع عرض مكانه: جدول كامل، ثم سطر واحد في بطاقة الرئيسية، ثم سطران على الجوال */
+.wo-results{container:wo/inline-size}
+.wo-results.mini{overflow:visible}
+.wo-row .c-act .btn{white-space:nowrap}
+@media screen{
+  @container wo (max-width:720px){
+    .wo-results table,.wo-results tbody{display:block}
+    .wo-results thead{display:none}
+    .wo-results .wo-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:0 12px;padding:10px 14px;border-bottom:1px solid var(--line-soft)}
+    .wo-results .wo-row:last-child{border-bottom:0}
+    .wo-results .wo-row td,.wo-results .wo-row:hover td{display:block;padding:0;border:0;background:none;width:auto}
+    .wo-results .wo-row .c-st,.wo-results .wo-row .c-who,.wo-results .wo-row .c-due{display:none}
+    .wo-results .wo-row .c-m{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 8px;max-width:190px;font-size:13px;color:var(--ink-2)}
+    .wo-row .c-act{min-width:104px}
+    .wo-results.mini .wo-row{padding-inline:0}
+  }
+  @container wo (max-width:520px){
+    .wo-results .wo-row{grid-template-columns:auto minmax(0,1fr) auto;padding-block:12px}
+    .wo-row .c-pl{grid-area:1/1/3/2;align-self:start}
+    .wo-row .c-t{grid-area:1/2/2/4}
+    .wo-results .wo-row .c-m{grid-area:2/2;justify-content:flex-start;max-width:none;gap:4px 8px;padding-top:4px}
+    .wo-row .c-act{grid-area:2/3;align-self:end;min-width:0}
+    .wo-row .c-act button.btn.sm{min-height:40px}
+    .wo-row .c-act button.btn.sm.icb{width:36px;min-width:36px;margin-inline-end:-8px}
+  }
+}
 @media screen and (max-width:760px){
-  .wo-bar .wo-new{display:none}
+  .wo-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto}.wo-bar .wo-new{order:9;grid-column:1/-1;margin:0;justify-content:center}
   .wo-q{max-width:none}
   .wo-q .searchbar{font-size:16px;min-height:46px}
   .wo-bar button.btn{min-height:46px}.wo-bar button.btn.icb{width:46px}
   .wo-fb>span{display:none}.wo-fb{padding-inline:14px}
   .vtabs{margin-inline:-12px;padding-inline:12px}
   .vtab{min-height:46px}
-  .wo-results table,.wo-results tbody{display:block}
-  .wo-results thead{display:none}
-  .wo-results .wo-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;padding:12px 14px;border-bottom:1px solid var(--line-soft)}
-  .wo-results .wo-row:last-child{border-bottom:0}
-  .wo-results .wo-row td,.wo-results .wo-row:hover td{display:block;padding:0;border:0;background:none;width:auto}
-  .wo-row .c-pl{grid-area:1/1/3/2}
-  .wo-row .c-t{grid-area:1/2/2/4}
-  .wo-results .wo-row .c-st,.wo-results .wo-row .c-who,.wo-results .wo-row .c-due{display:none}
-  .wo-results .wo-row .c-m{grid-area:2/2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--ink-2)}
-  .wo-row .c-act{grid-area:2/3;align-self:end}
-  .wo-row .c-act button.btn.sm{min-height:40px}
-  .wo-row .c-act button.btn.sm.icb{width:36px;min-width:36px;margin-inline-end:-8px}
-  .wo-results.mini .wo-row{padding-inline:0}
   .wo-moreb{min-height:44px}
+}
+
+/* ===== الرئيسية ===== */
+.home-bar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.hns{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0;margin-inline-start:-10px}
+.hn{display:inline-flex;align-items:baseline;gap:7px;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--ink-2);font:500 14px/1.4 var(--font-ui);cursor:pointer}
+.hn b{color:var(--ink);font:600 21px/1 var(--font-display)}
+.hn.bad b{color:var(--red)}
+.hn:hover{background:var(--s3);color:var(--ink)}
+.home-h{flex:1;margin:0;font:600 18px/1.5 var(--font-display);color:var(--ink)}
+.home-bar button.btn{min-height:42px}.home-bar button.btn.icb{width:42px}
+.home-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}
+.home-grid.one{grid-template-columns:minmax(0,1fr)}
+.home-c h2 .cnt{margin-inline-end:auto;min-width:24px;padding:0 7px;border-radius:99px;background:var(--brand-soft);color:var(--brand);font:600 13px/24px var(--font-display);text-align:center}
+.need .wo-results .wo-row:first-child{padding-top:2px}
+.need .wo-moreb{margin:12px auto 0}
+.rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:9px 8px}
+.rack .plate{min-width:0;padding:0 4px}
+.rack.w{display:flex;flex-wrap:wrap}
+.rack+.rack.w{margin-top:12px}
+.rack.w .plate{height:38px;padding:0 14px;font:600 13.5px/1.2 var(--font-ui);direction:inherit}
+.plate .pn{position:absolute;bottom:-5px;inset-inline-end:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1.5px var(--p);font:600 11.5px/18px var(--font-display);text-align:center}
+.rack-k{display:flex;flex-wrap:wrap;gap:4px 14px;font:500 12.5px/1.6 var(--font-ui);color:var(--muted)}
+.rack-k span{display:inline-flex;align-items:center;gap:6px}
+.rack-k i{width:12px;height:12px;border-radius:4px;background:var(--enamel)}
+.rack-k .s-urgent{background:var(--enamel-red)}.rack-k .s-wait{background:var(--enamel-amber)}
+.rack-k .s-planned{background:none;border:1.5px dashed var(--brand)}
+.crew,.fyi{list-style:none;margin:-6px 0;padding:0}
+.crew li+li,.fyi li+li{border-top:1px solid var(--line-soft)}
+.crew button,.fyi button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 0;border:0;background:none;color:var(--ink);font:400 14px/1.6 var(--font-ui);text-align:start;cursor:pointer}
+.crew button:hover b,.fyi button:hover b{color:var(--brand)}
+.crew i{flex:none;width:10px;height:10px;border-radius:99px;box-shadow:inset 0 0 0 2px var(--line-strong)}
+.crew i.on{background:var(--green);box-shadow:none}
+.crew span{flex:1;min-width:0}
+.crew b,.fyi b{font-weight:600}
+.crew small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.fyi svg{flex:none;color:var(--muted)}
+.fyi b{flex:none}.fyi b.bad{color:var(--red)}
+.fyi em{flex:none;min-width:24px;padding:0 7px;border-radius:99px;background:var(--s3);color:var(--ink-2);font:600 13px/24px var(--font-display);text-align:center}
+.fyi span{flex:1;min-width:0;color:var(--muted);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1080px){.home-grid{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:760px){
+  .home-bar{flex-wrap:wrap}.home-bar .wo-new{order:3;flex:1 1 100%;justify-content:center}
+  .hns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:0}
+  .hn{flex-direction:column;align-items:center;gap:4px;padding:8px 2px;font-size:13px}
+  .hn b{font-size:23px}
+  .rack{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+  .fyi button{flex-wrap:wrap;gap:2px 10px}
+  .fyi span{flex:1 1 100%;padding-inline-start:28px}
 }
 
 /* ===== القائمة المنبثقة «المزيد» ===== */
@@ -1907,6 +1969,7 @@ button.btn.sm.icb{width:34px;min-width:34px;min-height:34px}
 .tbar b{display:block;font-weight:600;overflow-wrap:anywhere}
 .tbar small{color:var(--ink-2);font-size:12.5px}
 .tbar>div{display:flex;gap:8px}
+.tbar.bad{border-color:color-mix(in srgb,var(--red) 40%,var(--line))!important;background:var(--redbg)}.tbar.bad>svg{color:var(--red)}
 .doc h3{font-size:20px}
 .doc dl{margin:14px 0;border-top:1px solid var(--line)}
 .doc dl>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line-soft)}
@@ -5374,25 +5437,6 @@ function auditModal(filter){
 /* ===== DASHBOARD ===== */
 function monthKey(msOrIso){const d=(typeof msOrIso==='string'&&msOrIso.length===10)?new Date(msOrIso+'T00:00:00'):new Date(msOrIso);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
-function pmSoonCard(pmSoon){
-  if(!pmSoon.length)return `<div class="empty"> ${lb('لا صيانة مستحقة قريباً||Nothing due soon')}</div>`;
-  return pmSoon.slice(0,5).map(p=>{
-    const du=daysUntil(nextDueOf(p));
-    return `<div class="pmrow ${du<0?'overdue':''}">
-      <div style="flex:1;min-width:0"><b>${esc(p.name)}</b><br>
-      <span class="muted">${du<0?`<span class="badge b-urgent">${lb('متأخرة||OVERDUE')} ${-du} ${lb('يوم||d')}</span>`
-        :du<=3?`<span class="badge b-maint">${lb('بعد||in')} ${du} ${lb('يوم||d')}</span>`:fmtD(nextDueOf(p))}</span>
-      ${p.assigneeName?` <span class="muted">·  ${esc(p.assigneeName)}</span>`:''}</div>
-      ${isEng()?`<button class="btn sm" style="background:linear-gradient(135deg,#159957,#22c55e)" title="${lb('تسجيل إنجاز||Log done')}" onclick="pmDone('${p.id}')">${ic('check',14)}</button>`:''}
-    </div>`;}).join('');
-}
-function kpi(icon,num,label,tab,warn,filter=''){
-  const enabled=tabAllowed(tab);
-  return `<div class="stat ${enabled?'kpi':'read-only'} ${warn?'warn':''}" data-group="${tab}"
-    ${enabled?`onclick="openMetric('${tab}','${filter}')"`:''} title="${label}">
-    <div class="khead"><span class="kico">${icon}</span></div>
-    <div class="num">${num}</div><div class="lbl">${label}</div></div>`;
-}
 function openMetric(tab,filter){
   if(tab==='wos'){resetWOFilters();if(filter)FILT.woPreset=filter;}
   if(tab==='inv')Object.assign(FILT,{inv:'',invCat:'all',invLowOnly:true});
@@ -5400,22 +5444,8 @@ function openMetric(tab,filter){
   if(tab==='pm')Object.assign(FILT,{pmView:'plans',pmGroup:'time',pmDisc:'all',pmCritF:'all',pmBld:'all'});
   openSection(tab);
 }
-document.addEventListener('click',event=>{
-  const menu=document.querySelector('.dash-actions[open]');
-  if(menu&&!menu.contains(event.target))menu.open=false;
-});
 /* متأخرة؟ وقتاً أو عدّاداً */
 function pmIsLate(p){ if(!pmActive(p)||!pmInWindow(p))return false; if(daysUntil(nextDueOf(p))+pmGrace(p)<=0)return true; const md=meterDueIn(p); return md!=null&&md<=0; }
-function goAlert(i){
-  const a=(window._alerts||[])[i];if(!a)return;
-  if(a.tab==='wos'&&a.q&&woByNo(a.q))return goWO(a.q);
-  TAB=a.tab;
-  if(a.tab==='wos'){resetWOFilters();FILT.woStatus=a.ws||'all';}
-  else if(a.tab==='inv')FILT.inv=a.q||'';
-  else if(a.tab==='assets')FILT.assets=a.q||'';
-  else if(a.tab==='proc')FILT.procTab='pr';
-  render();
-}
 /* من تنبيه أو قائمة مختصرة: تُفتح صفحة الأمر مباشرة فوق الشاشة الحالية */
 function goWO(no){if(!woByNo(no))return toast(lb('لم يعد هذا الأمر موجوداً||This order no longer exists'),'err');WO_BACK='';woView(no);}
 /* ===== AMLAKI MODULE HUB — محفظة العقارات · الصيانة والمقاولون · المتتبع المالي ===== */
@@ -5489,45 +5519,6 @@ function hubPortfolioCard(){
       ${isAdmin()?`<button class="btn ghost sm" onclick="goTab('cmps')">${lb('العقارات||Properties')}</button>`:''}
       <button class="btn ghost sm" onclick="goTab('assets')">${lb('الأصول||Assets')}</button>
       <button class="btn ghost sm" onclick="goTab('units')">${lb('الوحدات والمستأجرون||Units & tenants')}</button>
-    </div></div>`;
-}
-/* --- 2) الصيانة والمقاولون: أوامر الشغل والفنيون وعقود الخدمات --- */
-function hubMaintenanceCard(){
-  const act=activeCmp();
-  const scope=(isTech()?db.wos.filter(w=>w.assigneeId===me.id):db.wos).filter(w=>w.compoundId===act);
-  const open=scope.filter(w=>w.status!=='closed');
-  const urgent=open.filter(w=>w.priority==='urgent').length;
-  const overdue=open.filter(w=>w.dueDate&&daysUntil(w.dueDate)<0).length;
-  const ctrs=db.contracts.filter(c=>c.compoundId===act);
-  const actCtr=ctrs.filter(c=>daysUntil(c.end)>=0).length;
-  const soonCtr=ctrs.filter(c=>{const d=daysUntil(c.end);return d>=0&&d<=30;}).length;
-  const ctrVal=ctrs.filter(c=>daysUntil(c.end)>=0).reduce((s,c)=>s+Number(c.cost||0),0);
-  const pal=['#3a5cf7','#f59e0b','#7c3aed','#159957'];
-  const stRows=Object.keys(WSTAT).map((k,i)=>({k,n:scope.filter(w=>w.status===k).length,c:pal[i%pal.length]}));
-  const maxS=Math.max(1,...stRows.map(r=>r.n));
-  const techs=isTech()?[]:perfByTech(scope).slice(0,4);
-  const maxT=techs.length?Math.max(...techs.map(t=>t[1].c)):1;
-  return `<div class="pillar">
-    <div class="pillar-head"><span class="pillar-ic ic-tool">${ic('tool',19)}</span>
-      <span><span class="pt">${lb('الصيانة والمقاولون||Maintenance & Contractors')}</span>
-      <span class="ps">${lb('أوامر الشغل · الفنيون · عقود الخدمات||Work orders · technicians · service contracts')}</span></span>
-      <button class="btn ghost sm pgo" onclick="goTab('wos')">${lb('فتح||Open')}</button></div>
-    <div class="pkpis">
-      ${hubKpi(open.length,lb('بلاغات مفتوحة||Open reports'))}
-      ${hubKpi(urgent,lb('عاجلة||Urgent'),urgent?'warn':'')}
-      ${hubKpi(overdue,lb('متجاوزة الاستحقاق||Overdue'),overdue?'warn':'')}
-      ${hubKpi(actCtr,lb('عقود سارية||Active contracts'))}
-      ${hubKpi(supQ().length,lb('مقاولون وموردون||Contractors'))}
-      ${hubKpi(moneyK(ctrVal)+' <small>'+lb('ر.س||SAR')+'</small>',lb('قيمة العقود||Contracts value'))}
-    </div>
-    ${soonCtr?`<div class="alert-li alrow" onclick="goTab('contracts')">${lb('عقود تنتهي خلال 30 يوماً:||Contracts ending within 30 days:')} <b>${soonCtr}</b></div>`:''}
-    ${stRows.map(r=>hubBar(WSTAT[r.k][0],r.n,maxS,r.c,`dashStatus('${r.k}')`,r.n)).join('')}
-    ${techs.length?`<div class="psub">${lb('أعلى الفنيين إنجازاً||Top technicians')}</div>
-      ${techs.map(t=>hubBar(t[0],t[1].c,maxT,'linear-gradient(90deg,#b45309,#fbbf24)',"goTab('rep')",t[1].c)).join('')}`:''}
-    <div class="pillar-foot">
-      <button class="btn ghost sm" onclick="goTab('wos')">${lb('أوامر الشغل||Work orders')}</button>
-      <button class="btn ghost sm" onclick="goTab('pm')">${lb('الصيانة الدورية||Preventive')}</button>
-      <button class="btn ghost sm" onclick="goTab('contracts')">${lb('العقود والموردون||Contracts')}</button>
     </div></div>`;
 }
 /* --- 3) المتتبع المالي: الإيرادات والفواتير والمصروفات --- */
@@ -5781,23 +5772,13 @@ function hubOnboarding(){
     <div class="onb-steps">${steps.map((s,i)=>`<button class="onb-step" onclick="goTab('${s[1]}')"><span class="n">${i+1}</span>${s[0]}</button>`).join('')}</div>
   </div>`;
 }
-/* الأركان تتغيّر حسب نوع الأصل — والصلاحيات تحدد ما يظهر لكل دور */
+/* المال والإشغال أسفل الرئيسية، لمن يحق له قسم الوحدات أو التقارير */
 function vHub(){
-  const dom=domainOf();
-  const cards=[];
-  if(isTech()){
-    cards.push(hubMaintenanceCard());
-  }else{
-    if(dom==='realestate')cards.push(hubPortfolioCard());
-    else if(dom==='fleet')cards.push(hubFleetCard());
-    else if(dom==='industrial')cards.push(hubFacilityCard());
-    else cards.push(hubAssetsCard());
-    cards.push(hubMaintenanceCard());
-    if(isEng()||me.role==='sitemgr')cards.push(hubFinance());
-  }
-  const empty=cmpIsEmpty(activeCmp());
-  return `  ${empty?hubOnboarding():''}
-  <div class="hub">${cards.join('')}</div>`;
+  const dom=domainOf(),cards=[];
+  if(dom==='realestate'){if(tabAllowed('units'))cards.push(hubPortfolioCard());}
+  else if(tabAllowed('assets'))cards.push(dom==='fleet'?hubFleetCard():dom==='industrial'?hubFacilityCard():hubAssetsCard());
+  if(isEng()||me.role==='sitemgr')cards.push(hubFinance());
+  return cards.length?`<div class="hub">${cards.join('')}</div>`:'';
 }
 /* تقرير فصل الحسابات القديمة (يظهر للمدير مرة واحدة بعد الترحيل) */
 function splitReportCard(){
@@ -5809,127 +5790,110 @@ function splitReportCard(){
     ${rep.map(r=>`<tr><td>${esc(r.name)}</td><td><b dir="ltr">${esc(r.user)}</b></td><td>${esc(r.cmp)}</td></tr>`).join('')}</table></div>
     <div class="ma"><button class="btn ghost sm" onclick="db.splitReport=null;persist();paintTab()">${lb('تم الاطلاع||Dismiss')}</button></div></div>`;
 }
+/* ===== الرئيسية: ما ينتظر قرارك أولاً، وبجانبه لوحة أبواب المجمع ===== */
+/* «أمر واحد، أمران، 3 أوامر، 11 أمراً» */
+const ordTxt=n=>db.lang==='ar'?(n===1?'أمر واحد':n===2?'أمران':n%100>=3&&n%100<=10?n+' أوامر':n%100>=11?n+' أمراً':n+' أمر'):n+(n===1?' order':' orders');
+/* صف في الرئيسية بنفس شكل صف الأمر، لما ليس أمر شغل (طلب شراء، مؤشر خارج حده) */
+const homeRow=(plate,title,sub,badge,label,go)=>`<tr class="wo-row"><td class="c-pl">${plate}</td>
+  <td class="c-t"><button type="button" class="wo-open" onclick="${go}">${title}</button><div class="wo-sub">${sub}</div></td>
+  <td class="c-st"><div>${badge}</div></td><td class="c-who"></td><td class="c-due"></td><td class="c-m">${badge}</td>
+  <td class="c-act"><div><button type="button" class="btn sm soft" onclick="${go}">${label}</button></div></td></tr>`;
+const icPlate=(icon,st)=>`<span class="plate s-${st||'calm'}" aria-hidden="true">${ic(icon,20)}</span>`;
 function vDash(){
-  const act=activeCmp();
-  const scope=(isTech()?db.wos.filter(w=>w.assigneeId===me.id):db.wos).filter(w=>w.compoundId===act);
-  const unclosed=scope.filter(w=>w.status!=='closed');
-  const openN=unclosed.length;
-  const urgN=unclosed.filter(w=>w.priority==='urgent').length;
-  const down=db.assets.filter(a=>a.status==='down'&&a.compoundId===act);
-  const low=invQ().filter(i=>Number(i.qty)<=Number(i.minQty));
-  const pmAll=isTech()?[]:db.pms.filter(p=>p.compoundId===act);
-  const pmLateN=isTech()?0:pmAll.filter(p=>pmIsLate(p)).length;
-  const pmSoonList=isTech()?[]:pmAll.filter(p=>daysUntil(nextDueOf(p))<=14)
-    .sort((a,b)=>daysUntil(nextDueOf(a))-daysUntil(nextDueOf(b)));
-  /* --- مؤشرات الأداء: متجاوز الاستحقاق + MTTR (آخر 90 يوم) + التزام الصيانة الدورية --- */
-  const odN=unclosed.filter(w=>w.dueDate&&daysUntil(w.dueDate)<0).length;
-  const cut90=Date.now()-90*864e5;
-  const closedW=scope.filter(w=>w.status==='closed'&&w.closedAt&&w.closedAt>=cut90);
-  const mttrH=closedW.length?closedW.reduce((s,w)=>s+Math.max(0,(w.closedAt-(w.startedAt||w.createdAt||w.closedAt))/36e5),0)/closedW.length:0;
-  const pmOkN=pmAll.filter(p=>!pmIsLate(p)).length;
-  const pmComp=pmAll.length?Math.round(pmOkN/pmAll.length*100):100;
-  /* التوافرية وMTBF من فترات التوقف المسجّلة (آخر 90 يوم) */
-  const rel=reliabilityOf(db.assets.filter(a=>a.compoundId===act).map(a=>a.id),90);
-  const hasDt=(db.downtime||[]).some(p=>p.compoundId===act);
-  const relTxt=h=>h==null?'—':(h>=48?Math.round(h/24)+' '+lb('يوم||d'):Math.round(h)+' '+lb('ساعة||h'));
-
-  /* --- التنبيهات المهمة والطارئة فقط (كل تنبيه يقفز لسجله المصفّى) --- */
-  const alerts=[];
-  /* مؤشرات حالة خارج حدودها (آخر قراءة) */
-  if(!isTech())db.assets.filter(a=>a.compoundId===act).forEach(a=>assetGaugesOut(a).forEach(g=>{const ow=gaugeOpenWo(g.id);
-    alerts.push({ic:'',h:`${lb('مؤشر خارج الحد:||Gauge out of limits:')} <b>${esc(a.name)} — ${esc(g.name)}</b> = ${g.value} ${esc(g.unit||'')} (${esc(gaugeLimitTxt(g))})${ow?' · '+esc(ow.no):''}`,
-      tab:ow?'wos':'assets',q:ow?ow.no:a.name});}));
-  unclosed.filter(w=>w.priority==='urgent')
-   .forEach(w=>alerts.push({ic:'',h:`<b>${PRIO[w.priority]}</b>: ${esc(w.title)} — ${esc(w.assetName||w.bname||'')}`,tab:'wos',q:w.no}));
-  if(canAppr())unclosed.filter(w=>w.status==='planned')
-   .forEach(w=>alerts.push({ic:'',h:`${lb('أمر مخطّط بانتظار الاعتماد:||Planned WO awaiting approval:')} <b>${esc(w.no)}</b> — ${esc(w.title)}`,tab:'wos',ws:'planned'}));
-  if(canAppr())scope.filter(w=>w.status==='closed'&&w.review==='pending')
-   .forEach(w=>alerts.push({ic:'',h:`${lb('بانتظار المراجعة:||Awaiting review:')} <b>${esc(w.no)}</b> — ${esc(w.title)}`,tab:'wos',ws:'closed'}));
-  pmAll.filter(p=>pmIsLate(p))
-   .forEach(p=>alerts.push({ic:'',h:`${lb('صيانة دورية متأخرة:||Overdue PM:')} <b>${esc(p.name)}</b>`,tab:'pm'}));
-  pmAll.filter(p=>{const d=daysUntil(nextDueOf(p));return d>0&&d<=3;})
-   .forEach(p=>alerts.push({ic:'',h:`${lb('صيانة قريبة:||PM soon:')} <b>${esc(p.name)}</b> (${fmtD(nextDueOf(p))})`,tab:'pm'}));
-  if(canAppr())db.prs.filter(pr=>pr.status==='pending'&&pr.compoundId===act)
-   .forEach(pr=>alerts.push({ic:'',h:`${lb('طلب شراء بانتظار الموافقة:||PR awaiting approval:')} <b>${esc(pr.title)}</b> (${pr.no})`,tab:'proc'}));
-  if(!isTech()){
-    db.contracts.filter(c=>c.compoundId===act).forEach(c=>{const dd=daysUntil(c.end);
-      if(dd<=30)alerts.push({ic:'',h:`${dd<0?lb('عقد منتهٍ:||Expired contract:'):lb('عقد ينتهي قريباً:||Contract ending:')} <b>${esc(c.vendor)}</b> (${fmtD(c.end)})`,tab:'contracts'});});
-    db.tenants.forEach(x=>{const u=db.units.find(y=>y.id===x.unitId);
-      const b=u?db.buildings.find(y=>y.id===u.buildingId):null;
-      if(!b||b.compoundId!==act)return;
-      const dd=daysUntil(x.leaseEnd);
-      if(dd<=45)alerts.push({ic:'',h:`${dd<0?lb('إيجار منتهٍ:||Expired lease:'):lb('إيجار ينتهي قريباً:||Lease ending:')} <b>${esc(x.name)}</b> (${fmtD(x.leaseEnd)})`,tab:'units'});});
-  }
-  /* انتهاء وثائق المركبات وشهادات الامتثال */
-  db.assets.filter(a=>a.compoundId===act).forEach(a=>{
-    [['insExp',lb('تأمين مركبة||Vehicle insurance')],['regExp',lb('استمارة مركبة||Vehicle registration')]].forEach(kv=>{
-      const d=a[kv[0]];if(!d)return;const dd=daysUntil(d);
-      if(dd<=45)alerts.push({ic:'',h:`${dd<0?lb('منتهٍ:||Expired:'):lb('ينتهي قريباً:||Expiring soon:')} <b>${esc(kv[1])}</b> — ${esc(a.name)} (${fmtD(d)})`,tab:'assets',q:a.name});});});
-  certsQ().forEach(c=>{if(!c.expires)return;const dd=daysUntil(c.expires);
-    if(dd<=45)alerts.push({ic:'',h:`${dd<0?lb('شهادة منتهية:||Expired certificate:'):lb('شهادة تنتهي قريباً:||Certificate expiring:')} <b>${CERTTL()[c.type||'other']}</b> (${fmtD(c.expires)})`,tab:'certs'});});
-  low.forEach(i=>alerts.push({ic:'',h:`${lb('مخزون تحت الحد:||Low stock:')} <b>${esc(i.name)}</b> (${i.qty} ${esc(i.unit)})`,tab:'inv',q:i.name}));
-  down.forEach(a=>alerts.push({ic:'',h:`${esc(a.name)} — ${lb('متوقف||Down')}`,tab:'assets',q:a.name}));
-  window._alerts=alerts;
-  const showAll=!!window._alx;
-  const visA=showAll?alerts:alerts.slice(0,8);
-
-  const actions=[];
-  const action=(icon,title,handler)=>actions.push(`<button class="btn ghost" onclick="this.closest('details').open=false;${handler}">${ic(icon)}${lb(title)}</button>`);
-  if(isEng())action('cal','تشغيل الجدولة||Run scheduler','runScheduler()');
-  if(canInv())action('box','وارد مخزون||Receive stock',"TAB='inv';render();moveForm('in')");
-  if(canProc())action('cart','طلب شراء||New purchase request',"TAB='proc';FILT.procTab='pr';render();prForm()");
-  if(isEng())action('homes','رابط بوابة المستأجرين||Copy tenant portal link','copyPortal()');
-  if(isEng()&&!db.seeded&&!db.assets.length&&!db.wos.length)action('layers','بيانات تجريبية||Demo data','loadDemo()');
-  const heading=`<div class="dash-heading">
-    <h1>${lb('نظرة عامة||Overview')}</h1>
-    <div class="qa">
-      ${!isViewer()?`<button class="btn" onclick="woForm()">${ic('plus')}${lb('بلاغ عطل جديد||New fault report')}</button>`:''}
-      ${actions.length?`<details class="dash-actions">
-        <summary>${lb('إجراءات أخرى||More actions')}${ic('chev',16)}</summary>
-        <div>${actions.join('')}</div>
-      </details>`:''}
-    </div>
-  </div>`;
-  const alertsCard=`<div class="card ${isTech()?'dg-6':'dg-7'}"><h2> ${lb('يحتاج انتباهك (اضغط للمعالجة)||Needs Attention (click to act)')}</h2>
-    ${alerts.length?visA.map(a=>{const gi=alerts.indexOf(a);return `<div class="alert-li alrow" onclick="goAlert(${gi})">${a.ic} ${a.h}</div>`;}).join('')
-      +(alerts.length>8?`<div style="text-align:center;margin-top:8px"><button class="btn ghost sm" onclick="window._alx=${showAll?'false':'true'};paintTab()">${showAll?lb('عرض أقل||Show less'):lb('عرض الكل||Show all')+' ('+alerts.length+')'}</button></div>`:'')
-      :`<div class="empty"> ${lb('كل شيء تحت السيطرة||All clear')}</div>`}</div>`;
-
-  const stats=`
-    ${kpi(ic('file',19),openN,lb('بلاغات مفتوحة||Open reports'),'wos',false,'unclosed')}
-    ${kpi(ic('alert',19),urgN,lb('بلاغات عاجلة مفتوحة||Urgent reports'),'wos',urgN>0,'urgent')}
-    ${kpi(ic('clock',19),odN,lb('متجاوزة الاستحقاق||Overdue'),'wos',odN>0,'overdue')}
-    ${kpi(ic('clock',19),closedW.length?(mttrH>=10?Math.round(mttrH):mttrH.toFixed(1))+' '+lb('ساعة||h'):'—',lb('متوسط زمن الإصلاح MTTR||Avg Repair Time'),'wos')}
-    ${isTech()?'':kpi(ic('cal',19),pmLateN,lb('صيانة دورية متأخرة||Overdue PM'),'pm',pmLateN>0)}
-    ${isTech()?'':kpi(ic('check',19),pmAll.length?pmComp+'%':'—',lb('التزام الصيانة الدورية||PM compliance'),'pm',pmComp<80)}
-    ${kpi(ic('gear',19),down.length,lb('أصول متوقفة||Assets down'),'assets',down.length>0,'down')}
-    ${kpi(ic('box',19),low.length,lb('أصناف تحت الحد||Low Stock'),'inv',low.length>0)}
-    ${isTech()||!hasDt?'':kpi(ic('check',19),(rel.avail*100).toFixed(1)+'%',lb('توافرية الأصول (90 يوم)||Asset Availability (90d)'),'assets',rel.avail<0.95)}
-    ${isTech()||!hasDt?'':kpi(ic('clock',19),relTxt(rel.mtbfH),lb('متوسط الوقت بين الأعطال MTBF||Mean Time Between Failures'),'assets')}`;
-  /* عدد أعمدة يقسم عدد المؤشرات بالتساوي (8 → 4×2، 10 → 5×2، 6 → 3×2) بدل صف أخير ناقص */
-  const kN=(stats.match(/class="stat /g)||[]).length;
-  const statsWrap=s=>`<div class="stats kpis" style="--cols:${kN%5===0?5:kN%4===0?4:kN%3===0?3:4}">${s}</div>`;
-
-  /* تنبيه غير حاجب: غير المدير لا يستطيع تغيير كلمة مروره من الواجهة (يحتاج نقطة خادم مخصّصة) */
-  const pwBanner=(!isAdmin()&&((me&&me.defaultPw)||AUTH.mustChange))?`<div class="card" style="border:1.5px solid var(--red)"><b>${lb('حسابك يستخدم كلمة المرور الافتراضية — غيّرها الآن لحماية النظام||Your account uses the default password — change it now to secure the system')}</b> <button class="btn sm" onclick="myPwForm()">${lb('تغيير كلمة المرور||Change password')}</button></div>`:'';
-
-  if(isTech()){
-    return `${heading}${statsWrap(stats)}
-    ${pwBanner}${timerBanner()}${splitReportCard()}
-    ${vHub()}
-    <div class="dash-grid">
-      <div class="card dg-6"><h2> ${lb('مهامي المفتوحة||My Open Tasks')}</h2>
-        ${miniWoTable(scope.filter(w=>w.assigneeId===me.id&&w.status!=='closed'))}</div>
-      ${alertsCard}
-    </div>`;
-  }
-  return `${heading}${statsWrap(stats)}
-  ${pwBanner}${timerBanner()}${splitReportCard()}
-  ${vHub()}
-  <div class="dash-grid">
-    ${alertsCard}
-    <div class="card dg-5"><h2> ${lb('صيانة قادمة خلال أسبوعين||Upcoming PM (≤2 weeks)')}</h2>${pmSoonCard(pmSoonList)}</div>
-  </div>`;
+  const act=activeCmp(),raw=woRaw(),wosOk=tabAllowed('wos');
+  const pw=(!isAdmin()&&((me&&me.defaultPw)||AUTH.mustChange))?`<div class="tbar bad" role="status">${ic('shield',20)}<span><b>${lb('كلمة مرورك ما زالت الافتراضية||You are still using the default password')}</b><small>${lb('غيّرها حتى لا يدخل أحد بحسابك||Change it so nobody else can use your account')}</small></span><div><button type="button" class="btn sm" onclick="myPwForm()">${lb('تغيير كلمة المرور||Change password')}</button></div></div>`:'';
+  const top=pw+timerBanner()+splitReportCard()+(cmpIsEmpty(act)?hubOnboarding():'');
+  if(isTech())return top+homeTech(raw);
+  const need=homeNeed(raw),rack=wosOk?homeRack(raw):'',crew=wosOk?homeCrew(raw):'',fyi=homeFyi(),side=rack+crew;
+  return `${homeBar(raw)}${top}
+  <div class="home-grid ${side&&need?'':'one'}">${need}${side?`<div class="home-side">${side}</div>`:''}</div>
+  ${fyi}${vHub()}`;
+}
+/* سطر أرقام: كل رقم رابط لقائمته */
+function homeBar(raw){
+  const V=woViews(),num=(n,l,go,bad)=>`<button type="button" class="hn ${n&&bad?'bad':''}" onclick="${go}"><b>${n}</b><span>${l}</span></button>`;
+  const nums=tabAllowed('wos')?[['unclosed'],['unassigned'],['urgent',1],['overdue',1]].map(([k,bad])=>num(raw.filter(V[k][1]).length,V[k][0],`openMetric('wos','${k}')`,bad)):[];
+  const it=[],a=(show,icon,label,run)=>{if(show)it.push({icon,label:lb(label),run});};
+  a(isEng(),'cal','إصدار أوامر الصيانة المستحقة||Issue due maintenance orders',()=>runScheduler());
+  a(canInv(),'box','استلام بضاعة للمخزون||Receive stock',()=>{TAB='inv';render();moveForm('in');});
+  a(canProc(),'cart','طلب شراء جديد||New purchase request',()=>{TAB='proc';FILT.procTab='pr';render();prForm();});
+  a(isEng(),'homes','نسخ رابط بلاغات السكان||Copy the residents’ report link',()=>copyPortal());
+  a(isEng()&&!db.seeded&&!db.assets.length&&!db.wos.length,'layers','تعبئة بيانات تجريبية||Fill with demo data',()=>loadDemo());
+  window._homeActs=it;
+  return `<div class="home-bar"><div class="hns" role="group" aria-label="${lb('أوامر الشغل الآن||Work orders now')}">${nums.join('')}</div>
+    ${it.length?`<button type="button" class="btn ghost icb" aria-haspopup="menu" title="${lb('إجراءات أخرى||More actions')}" onclick="popMenu(this,window._homeActs)">${ic('dots',18)}</button>`:''}
+    ${isViewer()||!tabAllowed('wos')?'':`<button type="button" class="btn wo-new" onclick="woForm()">${ic('plus',16)}${lb('بلاغ جديد||New report')}</button>`}</div>`;
+}
+function homeNeed(raw){
+  const act=activeCmp(),who=woWho(),t=todayISO(),rows=[];
+  /* قراءة خارج حدها ولا يوجد أمر يعالجها */
+  if(isEng())db.assets.filter(a=>a.compoundId===act).forEach(a=>assetGaugesOut(a).forEach(g=>{if(!gaugeOpenWo(g.id))
+    rows.push([1,homeRow(icPlate('gear','urgent'),`${esc(a.name)}: ${esc(g.name)}`,`<span>${lb('القراءة ||Reading ')}<bdi>${esc(String(g.value))} ${esc(g.unit||'')}</bdi></span><span>${lb('المسموح ||Allowed ')}<bdi>${esc(gaugeLimitTxt(g))}</bdi></span>`,`<span class="badge b-urgent">${lb('خارج الحد||Out of range')}</span>`,lb('فتح بلاغ||Report it'),`woForm('',${jsq(a.id)})`)]);}));
+  const dec=canAppr()?raw.map(w=>({w,d:WoRules.decision(w,who,t)})).filter(x=>x.d).sort((a,b)=>a.d.rank-b.d.rank||WoRules.compare(a.w,b.w)):[];
+  dec.forEach(x=>rows.push([x.d.rank,woRow(x.w)]));
+  db.prs.forEach((pr,i)=>{
+    if(pr.compoundId!==act)return;const tot=(pr.items||[]).reduce((s,x)=>s+x.qty*x.price,0),sub=`<span>${lb('طلب شراء||Purchase request')}</span><span>${esc(pr.by||'')}</span><span>${money(tot)}</span>`;
+    if(pr.status==='pending'&&canAppr())rows.push([3,homeRow(icPlate('cart'),esc(pr.title),sub,`<span class="badge b-wait">${PRSTAT.pending[0]}</span>`,lb('مراجعة||Review'),`prView(${i})`)]);
+    else if(pr.status==='approved'&&canProc())rows.push([5,homeRow(icPlate('cart'),esc(pr.title),sub,`<span class="badge b-ok">${PRSTAT.approved[0]}</span>`,lb('أمر شراء||Order it'),`prView(${i})`)]);
+  });
+  if(me.role==='store'||me.role==='proc')invQ().filter(x=>Number(x.qty)<=Number(x.minQty)).forEach(x=>rows.push([4,homeRow(icPlate('box','wait'),esc(x.name),`<span>${lb('المتبقي ||Left ')}${esc(String(x.qty))}</span><span>${lb('الحد الأدنى ||Minimum ')}${esc(String(x.minQty))}</span>`,`<span class="badge b-wait">${lb('وصل الحد الأدنى||At minimum')}</span>`,lb('طلب شراء||Request'),`prFromLow(${jsq(x.id)})`)]));
+  rows.sort((a,b)=>a[0]-b[0]);
+  const decides=canAppr()||!tabAllowed('wos');
+  /* من لا يعتمد ولا يُسند (المخطط والمشاهد) يرى أهم الأوامر المفتوحة */
+  if(!decides)raw.filter(w=>w.status!=='closed').sort(WoRules.compare).forEach(w=>rows.push([9,woRow(w)]));
+  const max=innerWidth>760?8:5,open=raw.filter(w=>w.status!=='closed').length;
+  const title=decides?lb('يحتاج قرارك||Needs your decision'):lb('الأوامر المفتوحة||Open orders');
+  const more=rows.length>max?`<button type="button" class="btn ghost wo-moreb" onclick="${window._needAll?'window._needAll=0':'window._needAll=1'};paintTab()">${window._needAll?lb('عرض أقل||Show less'):lb('عرض الكل||Show all')+' ('+rows.length+')'}</button>`:'';
+  return `<section class="card home-c need"><h2>${title}${rows.length?`<b class="cnt">${rows.length}</b>`:''}</h2>
+    ${rows.length?`<div class="wo-results mini"><table>${rows.slice(0,window._needAll?200:max).map(r=>r[1]).join('')}</table></div>${more}`
+    :`<div class="wo-empty"><p>${decides?lb('لا يوجد شيء ينتظر قرارك الآن||Nothing is waiting for your decision'):lb('لا توجد أوامر مفتوحة||No open orders')}</p>${open?`<div><button type="button" class="btn ghost" onclick="openMetric('wos','unclosed')">${lb('الأوامر المفتوحة||Open orders')} (${open})</button></div>`:''}</div>`}</section>`;
+}
+/* كل باب في المجمع بلوحته، ولونها أهم بلاغ مفتوح فيه */
+function homeRack(raw){
+  const blds=placeBlds();if(!blds.length)return '';
+  const RANK={calm:0,planned:1,open:2,wait:3,urgent:4},G=new Map(),of=new Map();
+  blds.forEach(b=>{const k=Place.key(b.name)||b.id;let g=G.get(k);if(!g)G.set(k,g={ids:[],b,n:0,st:'calm'});g.ids.push(b.id);of.set(b.id,g);});
+  raw.forEach(w=>{if(w.status==='closed')return;const g=of.get(woPlace(w).buildingId);if(!g)return;const s=woPlateState(w);if(s!=='planned')g.n++;if(RANK[s]>RANK[g.st])g.st=s;});
+  const all=[...G.values()].map(g=>({g,c:Place.plate(g.b.name)})),dup=c=>all.filter(x=>x.c===c).length>1,wide=x=>!x.c||dup(x.c);
+  const one=x=>`<button type="button" class="plate s-${x.g.st} ${wide(x)?'wide':''}" title="${esc(x.g.b.name)}، ${x.g.n?ordTxt(x.g.n)+lb(' مفتوح|| open'):lb('لا بلاغات||no open orders')}" aria-label="${esc(x.g.b.name)}، ${x.g.n?ordTxt(x.g.n):lb('لا بلاغات||no open orders')}" onclick="placeHistory('${esc(x.g.ids.join(','))}')"><span>${esc(wide(x)?x.g.b.name:x.c)}</span>${x.g.n>1?`<i class="pn">${x.g.n}</i>`:''}</button>`;
+  const a=all.filter(x=>!wide(x)),b=all.filter(wide),used=new Set(all.map(x=>x.g.st));
+  const key=[['urgent',lb('عاجل||Urgent')],['wait',lb('مؤجل||On hold')],['open',lb('مفتوح||Open')],['planned',lb('بانتظار الاعتماد||To approve')]].filter(k=>used.has(k[0]));
+  return `<section class="card home-c"><h2>${lb('لوحة المجمع||Compound board')}${key.length?`<span class="rack-k">${key.map(k=>`<span><i class="s-${k[0]}"></i>${k[1]}</span>`).join('')}</span>`:''}</h2>
+    ${a.length?`<div class="rack">${a.map(one).join('')}</div>`:''}${b.length?`<div class="rack w">${b.map(one).join('')}</div>`:''}</section>`;
+}
+/* من يعمل على ماذا الآن */
+function homeCrew(raw){
+  const act=activeCmp(),live=raw.filter(w=>w.status!=='closed'&&w.status!=='planned'),techs=db.users.filter(u=>u.role==='tech'&&(u.cmpIds||[]).includes(act));
+  if(!techs.length)return '';
+  const rows=techs.map(u=>{const mine=live.filter(w=>w.assigneeId===u.id);let e=null;const run=live.find(w=>(e=woLabor(w).find(x=>x.userId===u.id&&!x.end)));return {u,run,e,n:mine.length};}).sort((a,b)=>!!b.run-!!a.run||b.n-a.n);
+  return `<section class="card home-c"><h2>${lb('الفنيون الآن||Technicians now')}</h2><ul class="crew">${rows.slice(0,8).map(r=>`<li><button type="button" onclick="${r.run?`goWO(${jsq(r.run.no)})`:`resetWOFilters();FILT.woTech='${esc(r.u.id)}';goTab('wos')`}">
+    <i class="${r.run?'on':''}"></i><span><b>${esc(r.u.name)}</b><small>${r.run?esc(woTitle(r.run))+(woPlaceTxt(r.run)?'، '+esc(woPlaceTxt(r.run)):'')+lb('، منذ ||, for ')+minsTxt(laborMins(r.e)):r.n?ordTxt(r.n)+lb('، ولا يعمل على شيء الآن||, not working on one now'):lb('بلا أوامر الآن||No orders now')}</small></span></button></li>`).join('')}</ul></section>`;
+}
+/* ما يستحق المتابعة ولا يحتاج قراراً اليوم: سطر لكل نوع */
+function homeFyi(){
+  const act=activeCmp(),L=[],in_=(d,n)=>!!d&&daysUntil(d)<=n;
+  const add=(tab,icon,label,list,go,bad)=>{if(list.length&&tabAllowed(tab))L.push(`<li><button type="button" onclick="${go}">${ic(icon,18)}<b class="${bad?'bad':''}">${lb(label)}</b><em>${list.length}</em><span>${esc(list.slice(0,6).join('، '))}</span></button></li>`);};
+  const pm=db.pms.filter(p=>p.compoundId===act&&pmActive(p)),late=pm.filter(p=>pmIsLate(p)),as=db.assets.filter(a=>a.compoundId===act);
+  const next=pm.filter(p=>!late.includes(p)&&in_(nextDueOf(p),14)).sort((a,b)=>daysUntil(nextDueOf(a))-daysUntil(nextDueOf(b)));
+  add('pm','cal','صيانة دورية متأخرة||Overdue maintenance',late.map(p=>p.name),"openMetric('pm')",true);
+  add('pm','cal','صيانة دورية خلال أسبوعين||Maintenance due in two weeks',next.map(p=>p.name+' ('+dayTxt(nextDueOf(p))+')'),"openMetric('pm')");
+  add('assets','gear','أصول متوقفة||Assets down',as.filter(a=>a.status==='down').map(a=>a.name),"openMetric('assets','down')",true);
+  if(me.role!=='store'&&me.role!=='proc')add('inv','box','أصناف تحت الحد الأدنى||Items below minimum',invQ().filter(i=>Number(i.qty)<=Number(i.minQty)).map(i=>i.name+' ('+i.qty+')'),"openMetric('inv')",true);
+  add('contracts','file','عقود تنتهي خلال شهر||Contracts ending within a month',db.contracts.filter(c=>c.compoundId===act&&in_(c.end,30)).map(c=>c.vendor+' ('+dayTxt(c.end)+')'),"goTab('contracts')");
+  const ub=id=>{const u=db.units.find(y=>y.id===id);return u&&db.buildings.find(y=>y.id===u.buildingId);};
+  add('units','homes','إيجارات تنتهي خلال 45 يوماً||Leases ending within 45 days',db.tenants.filter(x=>in_(x.leaseEnd,45)&&(ub(x.unitId)||{}).compoundId===act).map(x=>x.name+' ('+dayTxt(x.leaseEnd)+')'),"goTab('units')");
+  add('assets','truck','وثائق مركبات تنتهي قريباً||Vehicle documents expiring',as.filter(a=>in_(a.insExp,45)||in_(a.regExp,45)).map(a=>a.name),"goTab('assets')");
+  add('certs','shield','شهادات تنتهي قريباً||Certificates expiring',certsQ().filter(c=>in_(c.expires,45)).map(c=>CERTTL()[c.type||'other']+' ('+dayTxt(c.expires)+')'),"goTab('certs')");
+  return L.length?`<section class="card home-c"><h2>${lb('للمتابعة||To keep an eye on')}</h2><ul class="fyi">${L.join('')}</ul></section>`:'';
+}
+/* رئيسية الفني: أوامره، وما ينتظر من يستلمه من فريقه — لا أرقام مالية ولا مؤشرات */
+function homeTech(raw){
+  const who=woWho(),t=todayISO(),live=raw.filter(w=>w.status!=='closed'&&w.status!=='planned'),mine=live.filter(w=>w.assigneeId===me.id),take=live.filter(w=>WoRules.can('claim',w,who)),late=mine.filter(w=>WoRules.isLate(w,t)).length;
+  const table=l=>`<div class="wo-results mini"><table>${l.slice().sort(WoRules.compare).map(woRow).join('')}</table></div>`;
+  return `<div class="home-bar"><p class="home-h">${mine.length?lb('عليك ||You have ')+ordTxt(mine.length)+(late?lb('، منها متأخر: ||, late: ')+late:''):lb('لا يوجد عليك شيء الآن||You have nothing to do right now')}</p>
+    <button type="button" class="btn wo-new" onclick="woForm()">${ic('plus',16)}${lb('بلاغ جديد||New report')}</button></div>
+  ${take.length?`<section class="card home-c"><h2>${lb('لفريقك، ولم يستلمها أحد||For your team, nobody took them yet')}<b class="cnt">${take.length}</b></h2>${table(take)}</section>`:''}
+  ${mine.length?`<section class="card home-c"><h2>${lb('أوامرك||Your orders')}</h2>${table(mine)}</section>`:''}`;
 }
 
 /* قائمة أوامر مختصرة بنفس صفوف صفحة الأوامر */
@@ -5988,14 +5952,20 @@ function woPlaceSave(no,general){const w=woByNo(no);if(!w)return;
   else{const bid=$('wp_b').value,us=plUnits(bid),u=db.units.find(x=>x.id===(us.length===1?us[0].id:$('wp_u')?$('wp_u').value:''));if(!bid)return toast(lb('اختر الفيلا أو المبنى||Pick a villa or building'),'err');
     w.placeGeneral=false;w.buildingId=bid;w.unitId=u?u.id:'';if(u)w.unitCode=u.code;w.bname=bName(bid);}
   w.updatedAt=Date.now();_plx=null;auditLog('update','wo',w.no,'place');woAfter(no,lb('حُفظ المكان||Location saved'));}
-/* سجل فيلا/مبنى: بلاغاته وفواتيره */
-function placeHistory(bid){
-  const c=activeCmp(),ws=db.wos.filter(w=>w.compoundId===c&&woPlace(w).buildingId===bid),rs=rcptQ().filter(r=>rcptPlace(r)===bid),op=ws.filter(w=>w.status!=='closed').length;
-  const num=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
-  modal(`<header class="wp-head">${plateHtml(bid,op?'open':'closed',{cls:'big'})}<div><h3>${esc(bName(bid))}</h3></div></header>
-  <dl class="wp-nums">${num(lb('أوامر مفتوحة||Open orders'),op)}${num(lb('كل الأوامر||All orders'),ws.length)}${isTech()?'':num(lb('تكلفة الأوامر||Order cost'),money(ws.reduce((s,w)=>s+woTotalCost(w),0)))+num(lb('الفواتير||Invoices'),money(rs.reduce((s,r)=>s+(Number(r.amount)||0),0)))}</dl>
+/* سجل فيلا أو مبنى: ساكنه وبلاغاته وفواتيره. الباب المسجّل باسمين يُعرض مرة واحدة */
+function placeHistory(ids){
+  ids=String(ids||'').split(',');
+  if(ids.length===1){const k=Place.key(bName(ids[0]));ids=[ids[0],...placeBlds().filter(b=>b.id!==ids[0]&&k&&Place.key(b.name)===k).map(b=>b.id)];}
+  const c=activeCmp(),has=id=>ids.includes(id),ws=db.wos.filter(w=>w.compoundId===c&&has(woPlace(w).buildingId)),rs=rcptQ().filter(r=>has(rcptPlace(r))),op=ws.filter(w=>w.status!=='closed');
+  const num=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`,names=ids.map(bName),st=['urgent','wait','open','planned'].find(s=>op.some(w=>woPlateState(w)===s))||'calm';
+  const who=tabAllowed('units')?db.tenants.filter(x=>{const u=db.units.find(y=>y.id===x.unitId);return u&&has(u.buildingId);}).slice(0,6):[];
+  modal(`<header class="wp-head">${plateHtml(ids[0],st,{cls:'big'})}<div><h3>${esc(names[0])}</h3><p>${op.length?ordTxt(op.length)+lb(' مفتوح|| open'):lb('لا بلاغات مفتوحة||No open orders')}</p></div></header>
+  ${names.length>1&&isEng()?`<div class="wp-note warn">${ic('alert',18)}<div><b>${lb('هذا المكان مسجّل بأكثر من اسم||This place is registered under more than one name')}</b><p>${esc(names.join('، '))}. ${lb('احذف المكرر من صفحة الوحدات بعد نقل ما يخصه.||Remove the duplicate from the units page after moving what belongs to it.')}</p></div></div>`:''}
+  ${who.length?`<ul class="wp-rows">${who.map(x=>{const ph=normPhone(x.phone);return `<li><span><b>${esc(x.name)}</b><small>${lb('الساكن||Resident')}</small></span>${ph.length>=10?`<span class="ra"><a class="btn sm ghost" href="tel:+${ph}">${lb('اتصال||Call')}</a><a class="btn sm ghost" href="https://wa.me/${ph}" target="_blank" rel="noopener">${lb('واتساب||WhatsApp')}</a></span>`:''}</li>`;}).join('')}</ul>`:''}
+  <dl class="wp-nums">${num(lb('كل الأوامر||All orders'),ws.length)}${isTech()?'':num(lb('تكلفة الأوامر||Order cost'),money(ws.reduce((s,w)=>s+woTotalCost(w),0)))+num(lb('الفواتير||Invoices'),money(rs.reduce((s,r)=>s+(Number(r.amount)||0),0)))}</dl>
   ${ws.length?miniWoTable(ws.sort(WoRules.compare).slice(0,60)):`<div class="empty">${lb('لا توجد بلاغات لهذا المكان||No reports for this place')}</div>`}
-  ${rs.length?`<h4>${lb('الفواتير||Invoices')}</h4>${rcptMiniTable(rs)}`:''}`,'wo-page');
+  ${rs.length?`<h4>${lb('الفواتير||Invoices')}</h4>${rcptMiniTable(rs)}`:''}
+  ${isViewer()?'':`<div class="wp-foot"><button type="button" class="btn" onclick="woForm('','','',${jsq(ids[0])})">${ic('plus',16)}${lb('بلاغ جديد لهذا المكان||New report for this place')}</button></div>`}`,'wo-page');
 }
 function rcptMiniTable(rs){const ix=new Map(rcptQ().map((r,i)=>[r,i]));return `<div class="tbl-wrap"><table><tr><th>${lb('التاريخ||Date')}</th><th>${lb('المورّد||Vendor')}</th><th>${lb('الرقم||No.')}</th><th>${lb('المبلغ||Amount')}</th><th></th></tr>${rs.slice(0,100).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${esc(r.vendor||'—')}${r.notes?`<br><span class="muted">${esc(r.notes.slice(0,60))}</span>`:''}</td><td dir="ltr">${esc(r.receiptNo||'—')}</td><td>${esc(rcptMoney(r))}</td><td><button class="btn sm ghost" title="${lb('عرض||View')}" onclick="rcptView(${ix.get(r)})">${ic('view',13)}</button></td></tr>`).join('')||`<tr><td colspan="5"><div class="empty">${lb('لا فواتير مرتبطة||No linked invoices')}</div></td></tr>`}</table></div>`;}
 /* تكلفة كل مكان: أوامر مغلقة + الفواتير المرتبطة به (في عمودين منفصلين حتى لا يُحسب المبلغ مرتين) */
@@ -6792,8 +6762,6 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(e.key==='Escape'){
-    const actions=document.querySelector('.dash-actions[open]');
-    if(actions&&!$('gsOverlay')&&!$('mbg')){actions.open=false;actions.querySelector('summary').focus();return;}
     if($('gsOverlay')){ closeGlobalSearch(); return; }
     if(document.querySelector('#mbg .modal.sticky'))return;
     modalLeave();
@@ -8072,12 +8040,12 @@ function drawWoList(){
 }
 function woClearFilters(search){WO_FACETS().forEach(f=>{FILT[f[0]]='all';if($(f[0]))$(f[0]).value='all';});if(search){FILT.wos='';$('woQ').value='';}drawWoList();}
 const woPhBox=(k,label,hint)=>`<div class="phbox"><div id="wpg_${k}" class="pgrid"></div><button type="button" class="addph" onclick="woAddPhotos('${k}')">${ic('cam',20)}<span>${label}</span>${hint?`<small>${hint}</small>`:''}</button></div>`;
-function woForm(no,presetAsset,presetTeam){
+function woForm(no,presetAsset,presetTeam,presetPlace){
   const w=(no&&woByNo(no))||{},isNew=!w.no,act=activeCmp(),tech=isTech();
   const assets=db.assets.filter(a=>a.compoundId===act).slice().sort((x,y)=>String(x.name||'').localeCompare(String(y.name||''),'ar'));
   const curAsset=(w.assetId||presetAsset)?assets.find(a=>a.id===(w.assetId||presetAsset))||null:null;
   const teams=(db.teams||[]).filter(t=>!t.compoundId||t.compoundId===act),prjs=db.projects.filter(p=>p.compoundId===act);
-  const plc=w.no?woPlace(w):{buildingId:curAsset?curAsset.building||'':'',unitId:''},blds=placeBlds(),us=plUnits(plc.buildingId);
+  const plc=w.no?woPlace(w):{buildingId:curAsset?curAsset.building||'':presetPlace||'',unitId:''},blds=placeBlds(),us=plUnits(plc.buildingId);
   const team0=w.teamId||presetTeam||(isNew&&curAsset?curAsset.teamId:'')||'',as0=w.assigneeId||(isNew&&tech?me.id:'');
   const prio=PRIO[w.priority]?w.priority:'normal';
   window._woPhN=[];
@@ -9703,8 +9671,8 @@ function savePr(iStr){
   persist();closeModal();paintTab();toast(lb(' حُفظ الطلب|| Saved'),'ok');
 }
 /* طلب تعويض تلقائي: يفتح طلب شراء جاهز بالأصناف تحت الحد (الكمية المقترحة ترفع الرصيد لضعف الحد) */
-function prFromLow(){
-  const low=invQ().filter(it=>Number(it.qty)<=Number(it.minQty));
+function prFromLow(id){
+  const low=invQ().filter(it=>id?it.id===id:Number(it.qty)<=Number(it.minQty));
   if(!low.length)return toast(lb(' لا توجد أصناف تحت الحد|| Nothing below minimum'),'ok');
   prForm();
   $('fpr_t').value=lb('تعويض مخزون تحت الحد||Restock below-minimum items');
@@ -9740,7 +9708,7 @@ function prView(i){
   ${body}<tr><td colspan="3" style="text-align:end"><b>${lb('الإجمالي||Total')}</b></td><td><b>${money(tot)}</b></td></tr></table>
   ${pr.notes?`<label>${lb('ملاحظات||Notes')}</label><p>${esc(pr.notes)}</p>`:''}
   ${canQ?`<button class="btn ghost sm" onclick="qApplyMinAll(${i})"> ${lb('اعتماد الأرخص لكل الأصناف||Apply Cheapest Everywhere')}</button>`:''}
-  <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('رجوع||Back')}</button></div>`);
+  <div class="ma"><button class="btn ghost" onclick="closeModal()">${lb('رجوع||Back')}</button>${pr.status==='pending'&&canAppr()?`<button class="btn danger" onclick="closeModal();prReject(${i})">${lb('رفض الطلب||Reject request')}</button><button class="btn ok" onclick="closeModal();prApprove(${i})">${ic('check',16)}${lb('اعتماد الطلب||Approve request')}</button>`:pr.status==='approved'&&canProc()?`<button class="btn" onclick="poFromPr(${i})">${lb('إصدار أمر شراء||Issue purchase order')}</button>`:''}</div>`);
 }
 function quoteForm(pi,ii){
   const it=db.prs[pi].items[ii];
@@ -10335,6 +10303,10 @@ function maintPerf(scope,act){
 function maintPerfCard(act){
   const m=maintPerf(db.wos.filter(w=>w.compoundId===act),act);
   const pct=m.onTimePct==null?'—':m.onTimePct+'%';
+  /* آخر 90 يوماً: زمن الإصلاح، والتزام الصيانة الدورية، وتوفر الأصول */
+  const since=Date.now()-90*864e5,cl=db.wos.filter(w=>w.compoundId===act&&w.status==='closed'&&w.approval!=='rejected'&&w.closedAt>=since),hrs=cl.length?cl.reduce((s,w)=>s+Math.max(0,w.closedAt-(w.startedAt||w.createdAt||w.closedAt)),0)/cl.length/36e5:null;
+  const pms=db.pms.filter(p=>p.compoundId===act),ok=pms.length?Math.round(pms.filter(p=>!pmIsLate(p)).length/pms.length*100):null,hasDt=(db.downtime||[]).some(p=>p.compoundId===act),rel=hasDt?reliabilityOf(db.assets.filter(a=>a.compoundId===act).map(a=>a.id),90):null;
+  const span=h=>h==null?'—':h>=48?daysTxt(h/24):(h>=10?Math.round(h):h.toFixed(1))+' '+lb('ساعة||h'),cell=(v,l,bad)=>`<div class="stat ${bad?'warn':''}"><div class="num">${v}</div><div class="lbl">${l}</div></div>`;
   return `<div class="card"><h2> ${lb('أداء الصيانة||Maintenance Performance')}</h2>
   <div class="stats">
     <div class="stat"><div class="num">${m.pmN}</div><div class="lbl">${lb('أوامر وقائية||Preventive')}</div></div>
@@ -10343,6 +10315,9 @@ function maintPerfCard(act){
     <div class="stat ${m.overdue?'warn':''}"><div class="num">${m.overdue}</div><div class="lbl">${lb('متأخرة||Overdue')}</div></div>
     <div class="stat"><div class="num">${m.deferred}</div><div class="lbl">${lb('مؤجّلة/معلّقة||Deferred/blocked')}</div></div>
     <div class="stat"><div class="num">${m.planned}</div><div class="lbl">${lb('مخطّطة بانتظار الاعتماد||Planned')}</div></div>
+    ${cell(span(hrs),lb('متوسط زمن الإصلاح، آخر 90 يوماً||Average repair time, last 90 days'))}
+    ${cell(ok==null?'—':ok+'%',lb('خطط الصيانة الدورية غير المتأخرة||Maintenance plans on schedule'),ok!=null&&ok<80)}
+    ${rel?cell((rel.avail*100).toFixed(1)+'%',lb('توفر الأصول، آخر 90 يوماً||Asset availability, last 90 days'),rel.avail<.95)+cell(span(rel.mtbfH),lb('متوسط الوقت بين الأعطال||Average time between failures')):''}
   </div>
   <div class="tbl-wrap" style="margin-top:10px"><table>
     <tr><th>${lb('النوع||Type')}</th><th>${lb('العدد||Count')}</th><th>${lb('التكلفة||Cost')}</th></tr>
