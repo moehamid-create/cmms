@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+/* الموقع الذي يفتحه التطبيق. عند الانتقال إلى نطاق جديد: غيّره هنا، وارفع versionCode، ثم ابنِ ووقّع من جديد */
+def site = 'cmms-pmar.onrender.com'
+
+android {
+    namespace = 'com.amlaki.maintenance'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'com.amlaki.maintenance'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+        resValue 'string', 'host', site
+        resValue 'string', 'launch_url', "https://${site}/app"
+        resValue 'string', 'new_url', "https://${site}/app#/new"
+        /* الرابط بين التطبيق والموقع من جهة التطبيق. جهة الموقع: public/assetlinks.json */
+        resValue 'string', 'asset_statements', "[{\\\"relation\\\":[\\\"delegate_permission/common.handle_all_urls\\\"],\\\"target\\\":{\\\"namespace\\\":\\\"web\\\",\\\"site\\\":\\\"https://${site}\\\"}}]"
+    }
+
+    buildFeatures { resValues = true }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            /* بلا توقيع: التوقيع على جهاز صاحب التطبيق (android/sign.js)، والمفتاح لا يُرفع */
+        }
+        /* نسخة الاختبار في المحاكي: تفتح خادماً محلياً بدل الموقع */
+        emu {
+            initWith debug
+            applicationIdSuffix = '.emu'
+            matchingFallbacks = ['release']
+            resValue 'string', 'host', 'localhost'
+            resValue 'string', 'launch_url', 'https://localhost:3922/app'
+            resValue 'string', 'new_url', 'https://localhost:3922/app#/new'
+            resValue 'string', 'asset_statements', "[{\\\"relation\\\":[\\\"delegate_permission/common.handle_all_urls\\\"],\\\"target\\\":{\\\"namespace\\\":\\\"web\\\",\\\"site\\\":\\\"https://localhost:3922\\\"}}]"
+        }
+    }
+
+    lint { abortOnError = true; checkReleaseBuilds = true; disable += 'MissingTranslation' }   /* روابط الموقع لا تُترجم */
+    packaging { resources { excludes += ['META-INF/*.version', 'kotlin/**', 'DebugProbesKt.bin'] } }
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

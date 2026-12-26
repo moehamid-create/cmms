@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- النظام يرسم الأيقونة في مربع 288dp، والشعار 112dp: (288-112)/2/288 -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/splash" android:inset="30.56%" />

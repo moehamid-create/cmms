@@ -1,0 +1,104 @@
+name: android
+# بناء تطبيق الأندرويد وتجربته على جهاز افتراضي. التوقيع لا يتم هنا بل على جهاز صاحب التطبيق (android/README.md)
+on:
+  push:
+    paths: ['android/**', 'public/amlaki.apk', 'public/assetlinks.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - run: gradle -p android --no-daemon :app:assembleRelease :app:assembleEmu
+      - run: node android/test/names.js
+      - run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk out/amlaki-unsigned.apk
+          cp android/app/build/outputs/apk/emu/app-emu.apk out/amlaki-emu.apk
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: out
+          retention-days: 14
+
+  # الملف الموقّع الذي ينزّله الناس: يفحصه apksigner الرسمي، وبصمته يجب أن تطابق ملف الربط في الموقع
+  signature:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash android/test/signature.sh
+
+  device:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 33, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: out
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LIVE: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+          LIGHT: ${{ matrix.api < 30 && '1' || '' }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: node android/test/device.js shots/api${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-api${{ matrix.api }}
+          path: shots
+          retention-days: 14
+
+  # يحفظ الملف غير الموقّع وصور التجربة في فرع android-build ليُؤخذ منه ويُوقّع
+  keep:
+    needs: [build, device]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/in
+      - run: |
+          git checkout --orphan android-build
+          git rm -rfq .
+          cp -r "$RUNNER_TEMP"/in/*/. .
+          echo "${{ github.sha }}" > built-from.txt
+          git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "android build of ${{ github.sha }}"
+          git push -qf origin android-build

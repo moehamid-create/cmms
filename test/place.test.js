@@ -14,4 +14,8 @@ for (const [s, want] of [['تركيب لمبات فيلا 17', 'B17,'], ['صيا
 const of = w => P.of(ix, w).buildingId;
 assert.strictEqual(of({ assetId: 'S1' }), 'B9'); assert.strictEqual(of({ unitId: 'U71', buildingId: 'B1' }), 'B7'); assert.strictEqual(of({ buildingId: 'B2', unitCode: '3' }), 'B2');
 assert.strictEqual(of({ unitCode: '١٤' }), 'B14'); assert.strictEqual(of({ title: 'تسريب في فيلا 20' }), 'B20'); assert.strictEqual(of({ title: 'إضاءة الشارع' }), ''); assert.strictEqual(of({ buildingId: 'X' }), '');
+/* لوحة الباب: الرقم وحده، وفارغة عندما لا يكون للمكان رقم أو حرف قصير */
+for (const [name, want] of [['فيلا 14', '14'], ['villa 14', '14'], ['Villa 017', '17'], ['برج ب', 'ب'], ['Tower A', 'A'], ['بلوك 3 فيلا 12', '3/12'], ['فيلا 14 أ', '14أ'],
+  ['فيلا رقم ٧', '7'], ['B-2', 'B2'], ['مبنى الإدارة', ''], ['عمارة 12345678', ''], ['', '']]) assert.strictEqual(P.plate(name), want, 'plate ' + name);
+for (const [a, b, same] of [['فيلا 14', 'villa 14', true], ['فلة رقم ١٤', 'Villa 014', true], ['فيلا 14', 'عمارة 14', false], ['فيلا 14', '14', false], ['برج أ', 'Tower أ', true]]) assert.strictEqual(P.key(a) === P.key(b), same, 'key ' + a);
 console.log('place: ok');

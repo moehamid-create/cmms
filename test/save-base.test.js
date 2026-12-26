@@ -26,7 +26,7 @@ let fail = 0;
 function ok(name, cond, extra) { if (cond) console.log('ok  ', name); else { fail++; console.log('FAIL', name, extra !== undefined ? JSON.stringify(extra).slice(0, 600) : ''); } }
 
 const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-  env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: '',
+  env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: process.env.TEST_DATABASE_URL || '',
     PM_SCHEDULER: 'off', NODE_ENV: 'test', RBAC_GUARD: 'enforce' }),
   stdio: ['ignore', 'pipe', 'pipe']
 });

@@ -5,14 +5,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const PORT = 3900 + Math.floor(Math.random() * 400);
+const PORT = 7000 + Math.floor(Math.random() * 400);   /* 4045 و4190 يرفضهما fetch نفسه */
 const BASE = 'http://127.0.0.1:' + PORT;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'cmms-guard-'));
 let fail = 0;
 function ok(name, cond, extra) { if (cond) console.log('ok  ', name); else { fail++; console.log('FAIL', name, extra !== undefined ? JSON.stringify(extra) : ''); } }
 
 const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-  env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: '',
+  env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: process.env.TEST_DATABASE_URL || '',
     PM_SCHEDULER: 'on', PM_APPROVAL: 'off', NODE_ENV: 'test' }),
   stdio: ['ignore', 'pipe', 'pipe']
 });

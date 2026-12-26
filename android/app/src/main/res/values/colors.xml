@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نفس ألوان public/app.css -->
+<resources>
+    <color name="ground">#F4F6FB</color>
+    <color name="ground_dark">#070A13</color>
+    <color name="bar">#FFFFFF</color>
+    <color name="bar_dark">#0E1220</color>
+    <color name="splash_ground">#F4F6FB</color>
+    <color name="brand">#1C3FAE</color>
+</resources>

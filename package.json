@@ -4,7 +4,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/place.test.js && node test/portal-places.test.js && node test/receipts-fields.test.js && node test/rcpt-ocr.test.js && node test/receipts-excel.test.js && node test/receipts-ai.test.js && node test/receipts.test.js && node test/pdf-text.test.js && node test/checklist.test.js && node test/state-guard.test.js && node test/state-patch.test.js && node test/state-users.test.js && node test/save-base.test.js && node test/conflict.test.js && node test/tech-api.test.js && node test/portal-photos.test.js"
+    "test": "node test/place.test.js && node test/wo-rules.test.js && node test/portal-places.test.js && node test/receipts-fields.test.js && node test/rcpt-ocr.test.js && node test/receipts-excel.test.js && node test/receipts-ai.test.js && node test/receipts.test.js && node test/pdf-text.test.js && node test/checklist.test.js && node test/state-guard.test.js && node test/state-patch.test.js && node test/state-users.test.js && node test/save-base.test.js && node test/conflict.test.js && node test/app-model.test.js && node test/mobile-api.test.js && node test/push.test.js && node test/apk.test.js && node test/portal-photos.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

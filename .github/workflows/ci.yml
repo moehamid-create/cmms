@@ -14,7 +14,28 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node --check server.js
+      - run: for f in server.js mobile.js push.js push-events.js public/*.js; do node --check "$f" || exit 1; done
       - run: node -e "const fs=require('fs');for(const f of ['public/index.html','public/request.html']){const h=fs.readFileSync(f,'utf8');const m=h.match(/<script>([\s\S]*?)<\/script>/g)||[];if(!m.length)throw new Error('no script in '+f);}"
       - run: npm test
       - run: npm audit --audit-level=high
+  # الموقع الحقيقي على Postgres لا على SQLite: نفس اختبارات الخادم تمرّ عليه
+  postgres:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: |
+          docker run -d --name pg -p 5433:5432 -e POSTGRES_PASSWORD=ci postgres:17 -c ssl=on -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem -c ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+          for i in $(seq 60); do docker exec pg psql -U postgres -h 127.0.0.1 -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
+          docker exec pg psql -U postgres -h 127.0.0.1 -c 'select version()' || { docker logs pg; exit 1; }
+      - run: |
+          bad=0
+          for t in mobile-api state-guard state-patch state-users save-base portal-photos portal-places; do
+            db=$(echo "$t" | tr - _); docker exec pg createdb -U postgres -h 127.0.0.1 "$db"
+            echo "== $t"; TEST_DATABASE_URL="postgres://postgres:ci@127.0.0.1:5433/$db" node "test/$t.test.js" || bad=1
+          done
+          exit $bad
