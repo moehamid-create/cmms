@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- من أندرويد 12 يرسم النظام شاشة فتح قبل شاشتنا: الشعار نفسه بالمقاس نفسه وفي المكان نفسه، فلا يقفز -->
+<resources>
+    <style name="Theme.Amlaki" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_ground</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_ground</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+    </style>
+</resources>
