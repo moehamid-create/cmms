@@ -118,6 +118,12 @@ async function light() {
   /* 3. التنبيهات: الإذن باسم التطبيق، ثم تنبيه حقيقي عبر Google */
   const offer = () => p.until(`document.querySelector('[data-a=push]')`, 5000), allow = l => l.find(v => /permission_allow_button$/.test(v.id)), dialog = ms => until(() => { l = ui(); return allow(l); }, ms, 500);
   const onScreen = () => [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()];
+  /* يُغلق كما يغلقه الناس: زر الشاشة الرئيسية (وعنده يحفظ Chrome الجلسة على القرص)، ثم يُزال من التطبيقات المفتوحة */
+  const reopen = async chrome => {
+    await p.ev('window.old=1').catch(() => {}); sh('input keyevent 3'); await sleep(4000); sh(`am force-stop ${EMU}` + (chrome ? `; am force-stop ${CHROME}` : '')); await sleep(1500); start(EMU);
+    for (let i = 0; i < 10; i++) { const q = await page(/\/app/); if (q && await q.ev('return !window.old')) { p = q; break; } await sleep(1000); }
+    return p.until(`!window.old&&document.querySelector('.rows .row')`, 20000);
+  };
   let answer = '';
   for (let turn = 1; turn <= 3; turn++) {
     const offered = await offer(); note(turn === 1 ? 'the home page offers notifications' : 'opened again, it offers them again', offered); if (!offered) break;
@@ -130,7 +136,9 @@ async function light() {
     tap(yes);
     await until(async () => /التنبيهات|تعذّر|لم تُشغّل|شُغّلت|لا يوجد/.test(await p.ev(`return (document.querySelector('#toast.on')||{}).innerText||''`)), yes ? 45000 : 4000, 200); answer = await p.ev(`return document.querySelector('#toast').innerText`); say('answer:', answer); pic('notifications-on'); fs.writeFileSync(path.join(out, `ask-logcat-${turn}.txt`), system());
     if (!/ممنوعة|blocked/.test(answer) || !cut()) break;
-    say('the device restarted its own permission screen while it was open: open the app again'); sh(`am force-stop ${CHROME}; am force-stop ${EMU}`); await sleep(1500); start(EMU); p = await page(/\/app/); if (!ok('the app opens again', !!p && await p.until(`document.querySelector('.rows .row')`, 20000))) throw new Error('no page'); await sleep(1500);
+    say('the device restarted its own permission screen while it was open: close the app and open it again');
+    if (!ok('the app opens again, still signed in', await reopen())) throw new Error('no page');
+    if (!(await offer())) { say('chrome still remembers the answer, so it is closed too'); await reopen(true); }
   }
   if (/تعمل|are on|شُغّلت|Turned on/.test(answer)) {
     note('the test notification is under the app’s own name', await until(() => notes(EMU).length, 25000), { app: notes(EMU), chrome: notes(CHROME) });
