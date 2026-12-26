@@ -86,6 +86,7 @@ async function light() {
     const r = adb('install', '-r', '-t', file), v = `-a android.intent.action.VIEW -d '${url}/app#`; ok(pkg + ' installs', /Success/.test(r), r.slice(0, 300));
     for (const [name, extra, act] of [['icon'], ['link', v + "WO-1'"], ['shortcut', '-f 0x10008000 ' + v + "/new'", LIB + 'ShortcutTrampolineActivity']]) {
       sh('input keyevent 3'); await sleep(1500); say('start', name, start(pkg, extra, act)); ok('it opens from the ' + name, await until(() => resumed().includes(CHROME), 60000, 1000), resumed()); await sleep(3000); pic(pkg.split('.')[3] ? 'test-' + name : 'signed-' + name);
+      if (pkg === EMU && name === 'icon') { const p = await page(/\/app/, 30000); ok('a browser that is too old says what to do', p && await p.until(`document.querySelector('form[data-form=login]')||getComputedStyle(document.querySelector('.late')).visibility==='visible'`, 30000)); await sleep(800); pic('old-browser'); if (p) p.close(); }
     }
   }
   const c = crashes(); ok('nothing crashed', !c, c.slice(0, 3000));
@@ -117,11 +118,11 @@ async function light() {
   /* 3. التنبيهات: الإذن باسم التطبيق، ثم تنبيه حقيقي عبر Google */
   if (note('the home page offers notifications', await p.until(`document.querySelector('[data-a=push]')`, 5000)), await p.ev(`return !!document.querySelector('[data-a=push]')`)) {
     const allow = l => l.find(v => /permission_allow_button$/.test(v.id)), dialog = ms => until(() => { l = ui(); return allow(l); }, ms, 500);
-    p.ev(`document.querySelector('[data-a=push]').click()`).catch(() => {}); let yes = await dialog(15000); pic('ask');
+    const from = sh("date '+%m-%d %H:%M:%S.000'").trim(); p.ev(`document.querySelector('[data-a=push]').click()`).catch(() => {}); let yes = await dialog(15000); pic('ask');
     note('android asks in the name of the app', !!yes && l.some(v => /أملاكي|Amlaki/.test(v.text) && /permission/.test(v.id)), [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()]);
     if (yes) { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await sleep(2500); yes = await dialog(6000); pic('ask-turned'); ok('turning the phone keeps the question open', !!yes, [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()]); sh('settings put system user_rotation 0'); await sleep(2000); yes = await dialog(6000); }
     tap(yes);
-    await until(async () => /التنبيهات|تعذّر|لم تُشغّل|شُغّلت|لا يوجد/.test(await p.ev(`return (document.querySelector('#toast.on')||{}).innerText||''`)), 45000, 200); const answer = await p.ev(`return document.querySelector('#toast').innerText`); say('answer:', answer); pic('notifications-on');
+    await until(async () => /التنبيهات|تعذّر|لم تُشغّل|شُغّلت|لا يوجد/.test(await p.ev(`return (document.querySelector('#toast.on')||{}).innerText||''`)), 45000, 200); const answer = await p.ev(`return document.querySelector('#toast').innerText`); say('answer:', answer); pic('notifications-on'); fs.writeFileSync(path.join(out, 'ask-logcat.txt'), adb('logcat', '-d', '-v', 'time', '-T', from));
     if (/تعمل|are on/.test(answer)) {
     note('the test notification is under the app’s own name', await until(() => notes(EMU).length, 25000), { app: notes(EMU), chrome: notes(CHROME) });
     const w = (await order(eng, snap, 'المكيف يسرّب في غرفة النوم')).wo; const hit = await until(() => notes(EMU).concat(notes(CHROME)).find(t => /المكيف|عاجل|أمر/.test(t)), 25000); note('a new order arrives as a notification', !!hit, { app: notes(EMU), chrome: notes(CHROME) });

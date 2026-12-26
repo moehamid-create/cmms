@@ -4,5 +4,15 @@
         <item name="android:windowBackground">@color/splash_ground</item>
         <item name="android:windowLightStatusBar">@bool/light</item>
     </style>
+    <!-- سؤال التنبيهات يظهر فوق صفحة التطبيق نفسها، لا فوق شاشة فارغة -->
+    <style name="Theme.Amlaki.Ask" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
     <bool name="light">true</bool>
 </resources>

@@ -61,7 +61,8 @@
         <activity
             android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|locale|layoutDirection|keyboard|keyboardHidden|navigation"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.Amlaki.Ask" />
 
         <!-- التنبيهات تظهر باسم «أملاكي» وأيقونته، لا باسم Chrome -->
         <service
