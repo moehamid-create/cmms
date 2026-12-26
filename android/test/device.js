@@ -117,28 +117,23 @@ async function light() {
 
   /* 3. التنبيهات: الإذن باسم التطبيق، ثم تنبيه حقيقي عبر Google */
   const offer = () => p.until(`document.querySelector('[data-a=push]')`, 5000), allow = l => l.find(v => /permission_allow_button$/.test(v.id)), dialog = ms => until(() => { l = ui(); return allow(l); }, ms, 500);
-  const onScreen = () => [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()];
-  /* يُغلق كما يغلقه الناس: زر الشاشة الرئيسية (وعنده يحفظ Chrome الجلسة على القرص)، ثم يُزال من التطبيقات المفتوحة */
-  const reopen = async chrome => {
-    await p.ev('window.old=1').catch(() => {}); sh('input keyevent 3'); await sleep(4000); sh(`am force-stop ${EMU}` + (chrome ? `; am force-stop ${CHROME}` : '')); await sleep(1500); start(EMU);
-    for (let i = 0; i < 10; i++) { const q = await page(/\/app/); if (q && await q.ev('return !window.old')) { p = q; break; } await sleep(1000); }
-    return p.until(`!window.old&&document.querySelector('.rows .row')`, 20000);
+  const onScreen = () => [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()], reply = async ms => { await until(async () => /التنبيهات|تعذّر|لم تُشغّل|شُغّلت|لا يوجد/.test(await p.ev(`return (document.querySelector('#toast.on')||{}).innerText||''`)), ms, 200); return p.ev(`return document.querySelector('#toast').innerText`); };
+  /* يُغلق كما يغلقه الناس: زر الشاشة الرئيسية، ثم يُسحب من التطبيقات المفتوحة */
+  const reopen = async () => {
+    await p.ev('window.old=1').catch(() => {}); const task = (/ t(\d+)\}/.exec(resumed()) || [])[1]; sh('input keyevent 3'); await sleep(4000); sh('am stack remove ' + task); await sleep(1500); start(EMU);
+    for (let i = 0; i < 15; i++) { const q = await page(/\/app/, 5000); if (q && await q.ev('return !window.old')) { p = q; break; } await sleep(1000); }
+    if (!ok('closed and opened again, still signed in', await p.until(`!window.old&&document.querySelector('.rows .row')`, 20000), [task, resumed()])) throw new Error('no page');
   };
-  let answer = '';
-  for (let turn = 1; turn <= 3; turn++) {
-    const offered = await offer(); note(turn === 1 ? 'the home page offers notifications' : 'opened again, it offers them again', offered); if (!offered) break;
+  /* أندرويد نفسه قد يغلق السؤال قبل أن يجيب أحد: جهاز جديد يعيد تشغيل برنامج الأذونات في دقائقه الأولى. يجب أن يُسأل ثانية عند الفتح التالي */
+  const CUT = /(Killing \d+:\S*permissioncontroller|permissioncontroller \(pid \d+\) has died)/; let answer = '', offered = await offer(); note('the home page offers notifications', offered);
+  for (let turn = 0; turn <= 3 && offered; turn++) {
     const from = sh("date '+%m-%d %H:%M:%S.000'").trim(), system = () => adb('logcat', '-d', '-v', 'time', '-T', from);
-    /* جهاز جديد: خدمات Google تعيد تشغيل برنامج الأذونات نفسه في الدقائق الأولى، فيختفي السؤال */
-    const cut = () => /Killing \d+:\S*permissioncontroller/.test(system());
-    p.ev(`document.querySelector('[data-a=push]').click()`).catch(() => {}); let yes = await dialog(15000); pic('ask');
-    if (!cut()) note('android asks in the name of the app', !!yes && l.some(v => /أملاكي|Amlaki/.test(v.text) && /permission/.test(v.id)), onScreen());
-    if (yes) { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await sleep(2500); yes = await dialog(6000); pic('ask-turned'); if (yes || !cut()) ok('turning the phone keeps the question open', !!yes, onScreen()); sh('settings put system user_rotation 0'); await sleep(2000); yes = await dialog(6000); }
-    tap(yes);
-    await until(async () => /التنبيهات|تعذّر|لم تُشغّل|شُغّلت|لا يوجد/.test(await p.ev(`return (document.querySelector('#toast.on')||{}).innerText||''`)), yes ? 45000 : 4000, 200); answer = await p.ev(`return document.querySelector('#toast').innerText`); say('answer:', answer); pic('notifications-on'); fs.writeFileSync(path.join(out, `ask-logcat-${turn}.txt`), system());
-    if (!/ممنوعة|blocked/.test(answer) || !cut()) break;
-    say('the device restarted its own permission screen while it was open: close the app and open it again');
-    if (!ok('the app opens again, still signed in', await reopen())) throw new Error('no page');
-    if (!(await offer())) { say('chrome still remembers the answer, so it is closed too'); await reopen(true); }
+    p.ev(`document.querySelector('[data-a=push]').click()`).catch(() => {}); let yes = await dialog(15000);
+    if (!turn) { note('android asks in the name of the app', !!yes && l.some(v => /أملاكي|Amlaki/.test(v.text) && /permission/.test(v.id)), onScreen()); pic('ask'); sh('kill -9 $(pidof com.google.android.permissioncontroller com.android.permissioncontroller)'); yes = await dialog(3000); }
+    else if (yes) { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await sleep(2500); yes = await dialog(6000); pic('ask-turned'); if (yes || !CUT.test(system())) ok('turning the phone keeps the question open', !!yes, onScreen()); sh('settings put system user_rotation 0'); await sleep(2000); yes = await dialog(6000); }
+    tap(yes); answer = await reply(yes ? 45000 : 4000); say('answer:', answer); pic('answer'); fs.writeFileSync(path.join(out, `ask-logcat-${turn}.txt`), system());
+    if (!/ممنوعة|blocked/.test(answer) || !CUT.test(system())) break;
+    say('android closed the question by itself'); await reopen(); offered = await offer(); ok('and the app offers notifications again', offered);
   }
   if (/تعمل|are on|شُغّلت|Turned on/.test(answer)) {
     note('the test notification is under the app’s own name', await until(() => notes(EMU).length, 25000), { app: notes(EMU), chrome: notes(CHROME) });
