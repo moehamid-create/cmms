@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* توقيع ملف التطبيق (APK Signature Scheme v2: أندرويد 7 فما فوق) بلا Java ولا Android SDK.
    المفتاح لا يدخل المستودع: مجلده في AMLAKI_KEYS، أو Documents/amlaki-signing في حساب المستخدم.
+     node android/sign.js                                 يأخذ آخر ملف بناه GitHub (الفرع android-build) ويوقّعه في public/amlaki.apk
      node android/sign.js <unsigned.apk> <signed.apk>
      node android/sign.js --check <file.apk>
    المرجع: https://source.android.com/docs/security/features/apksigning/v2 . ويفحصه apksigner الرسمي في .github/workflows/android.yml */
@@ -52,8 +53,12 @@ function check(apk) {
 }
 module.exports = { sign, check, split };
 if (require.main === module) {
-  const a = process.argv.slice(2), dir = process.env.AMLAKI_KEYS || path.join(os.homedir(), 'Documents', 'amlaki-signing');
+  const a = process.argv.slice(2), root = path.join(__dirname, '..'), git = (...x) => require('child_process').execFileSync('git', x, { cwd: root, maxBuffer: 1 << 28 }), dir = process.env.AMLAKI_KEYS || path.join(os.homedir(), 'Documents', 'amlaki-signing');
   if (a[0] === '--check') console.log(check(fs.readFileSync(a[1])));
-  else if (a.length === 2) { const out = sign(fs.readFileSync(a[0]), fs.readFileSync(path.join(dir, 'amlaki-key.pem')), fs.readFileSync(path.join(dir, 'amlaki-cert.pem'))); const f = check(out); fs.writeFileSync(a[1], out); console.log(a[1], out.length + ' bytes', f); }
-  else { console.error('usage: node android/sign.js <unsigned.apk> <signed.apk>  |  --check <file.apk>'); process.exit(1); }
+  else if (a.length === 2 || !a.length) {
+    if (!a.length) git('fetch', '-q', 'origin', 'android-build'); const raw = a.length ? fs.readFileSync(a[0]) : git('show', 'FETCH_HEAD:amlaki-unsigned.apk'), to = a[1] || path.join(root, 'public', 'amlaki.apk');
+    const out = sign(raw, fs.readFileSync(path.join(dir, 'amlaki-key.pem')), fs.readFileSync(path.join(dir, 'amlaki-cert.pem'))); const f = check(out); fs.writeFileSync(to, out); console.log(to, out.length + ' bytes', f);
+    if (!a.length) console.log('built from', git('show', 'FETCH_HEAD:built-from.txt').toString().trim());
+  }
+  else { console.error('usage: node android/sign.js [<unsigned.apk> <signed.apk>]  |  --check <file.apk>'); process.exit(1); }
 }
