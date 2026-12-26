@@ -1,0 +1,23 @@
+{
+  "id": "/app",
+  "name": "أملاكي",
+  "short_name": "أملاكي",
+  "description": "أوامر الصيانة على الجوال: للفني والمهندس والمدير",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#f4f6fb",
+  "background_color": "#f4f6fb",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "بلاغ جديد", "url": "/app#/new", "icons": [{ "src": "/app-icon-192.png", "sizes": "192x192" }] }
+  ]
+}

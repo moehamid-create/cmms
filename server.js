@@ -8,6 +8,9 @@ const express  = require('express');
 const compression = require('compression');
 const crypto   = require('crypto');
 const fs       = require('fs');
+const { AsyncLocalStorage } = require('node:async_hooks');
+const PushEvents = require('./push-events');
+const MobileApp = require('./mobile');
 const path     = require('path');
 
 /* ---- Minimal .env loader (no dependency): reads .env from the app folder.
@@ -84,7 +87,20 @@ if (USE_PG) {
     user_id     TEXT,
     role        TEXT,
     at          BIGINT,
-    must_change INTEGER NOT NULL DEFAULT 0
+    must_change INTEGER NOT NULL DEFAULT 0,
+    ttl         BIGINT
+  )`);
+  /* قاعدة أُنشئت قبل جلسة الجوال الطويلة */
+  if (!sqlite.prepare('PRAGMA table_info(sessions)').all().some(c => c.name === 'ttl')) sqlite.exec('ALTER TABLE sessions ADD COLUMN ttl BIGINT');
+  sqlite.exec(`CREATE TABLE IF NOT EXISTS push_subs(
+    id          TEXT PRIMARY KEY,
+    user_id     TEXT,
+    skey        TEXT,
+    endpoint    TEXT,
+    p256dh      TEXT,
+    auth        TEXT,
+    lang        TEXT,
+    created     BIGINT
   )`);
   DB_LABEL = 'sqlite:' + DB_PATH;
 }
@@ -115,7 +131,19 @@ async function pgInit() {
     user_id     TEXT,
     role        TEXT,
     at          BIGINT,
-    must_change INTEGER NOT NULL DEFAULT 0
+    must_change INTEGER NOT NULL DEFAULT 0,
+    ttl         BIGINT
+  )`);
+  await pgPool.query('ALTER TABLE sessions ADD COLUMN IF NOT EXISTS ttl BIGINT');
+  await pgPool.query(`CREATE TABLE IF NOT EXISTS push_subs(
+    id          TEXT PRIMARY KEY,
+    user_id     TEXT,
+    skey        TEXT,
+    endpoint    TEXT,
+    p256dh      TEXT,
+    auth        TEXT,
+    lang        TEXT,
+    created     BIGINT
   )`);
 }
 
@@ -125,6 +153,7 @@ app.set('query parser', 'simple');   /* flat query parsing only — no qs nested
 const isProduction = process.env.NODE_ENV === 'production';
 const allowedOrigins = new Set((process.env.ALLOWED_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean));
 const sessionCookie = process.env.SESSION_COOKIE || 'cmms_session';
+const appCookie = 'cmms_app';   /* جلسة تطبيق الجوال، منفصلة عن جلسة الموقع */
 let sessionSecret = process.env.SESSION_SECRET || '';
 if (!sessionSecret || sessionSecret.length < 32) {
   /* لا توقيف قاسٍ: ولّد سراً مؤقتاً حتى لا يتعطل النشر — الجلسات تُصفَّر عند إعادة التشغيل فقط */
@@ -151,7 +180,7 @@ app.use((req, res, next) => {
     res.set('Vary', 'Origin');
     res.set('Access-Control-Allow-Credentials', 'true');
   }
-  res.set('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, X-App');
   res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   if (req.method === 'OPTIONS') return res.sendStatus(origin && !allowedOrigins.has(origin) && origin !== `${req.protocol}://${req.get('host')}` ? 403 : 204);
   next();
@@ -171,6 +200,8 @@ app.use('/api', (req, res, next) => {
   });
   next();
 });
+/* هاتان لهما مسار خاص أدناه: العامل يُحقن فيه رقم البناء، والصفحة لها سياسة أمان مختلفة */
+app.use((req, res, next) => { if (req.path === '/app.html') return res.redirect(302, '/app'); if (req.path === '/app-sw.js') req.url = '/__app-sw'; else if (req.path === '/install.html') req.url = '/install'; else if (req.path === '/amlaki.apk') req.url = '/__apk'; next(); });
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '1h',
   /* الصور والملفات تُحفَظ مؤقتاً، لكن صفحة HTML دائماً طازجة (عشان التحديثات تظهر فوراً) */
@@ -178,7 +209,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
     if (String(fp).endsWith('index.html')) res.setHeader('Cache-Control', 'no-store');
     /* تطبيق الفني وبوابة المستأجر: تحقّق كل مرة (ETag) حتى لا يبقى الجوال على نسخة قديمة بعد التحديث */
     else if (/[\\/]ocr[\\/][^\\/]+$/.test(String(fp))) res.setHeader('Cache-Control', 'public, max-age=2592000');   /* نماذج القراءة (13MB): تُنزَّل مرة واحدة */
-    else if (/[\\/](tech\.(html|js|webmanifest)|tech-sw\.js|request\.html|rcpt-ocr\.js|place\.js|wo-rules\.js)$/.test(String(fp))) res.setHeader('Cache-Control', 'no-cache');
+    else if (/[\\/](app(-model|-queue)?\.(html|css|js|webmanifest)|install\.js|tech-sw\.js|request\.html|rcpt-ocr\.js|place\.js|checklist\.js|fonts\.css|wo-(rules|acts)\.js)$/.test(String(fp))) res.setHeader('Cache-Control', 'no-cache');
   },
 }));
 
@@ -252,6 +283,10 @@ app.post('/api/client-errors', (req, res) => {
   res.json({ ok: true });
 });
 
+/* من صاحب الطلب الجاري: يُسجَّل في auth، ونستثنيه من تنبيه ما غيّره بنفسه */
+const reqCtx = new AsyncLocalStorage();
+app.use('/api', (req, res, next) => { sessionsLoaded.then(() => reqCtx.run({}, next)); });
+
 /* ---- Simple login rate-limit: 20 attempts / 10 min per IP ---- */
 const loginHits = new Map();
 function boundedHit(map, key, windowMs, max) {
@@ -285,24 +320,28 @@ function serialized(fn) {
 function normPhone(s) { return String(s || '').replace(/\D/g, ''); }
 
 const sessions = new Map();                           /* الجلسات — المفتاح = sha256(الرمز) لا الرمز الخام */
-const SESSION_TTL = 1000 * 60 * 60 * 12;              /* 12 ساعة */
+const SESSION_TTL = 1000 * 60 * 60 * 12;              /* الموقع: 12 ساعة */
+const APP_TTL = 1000 * 60 * 60 * 24 * 30;             /* تطبيق الجوال: 30 يوماً من آخر استعمال */
 const SESSION_DB_REFRESH = 10 * 60 * 1000;            /* تحديث at في القاعدة مرة كل 10 دقائق كحد أقصى */
+const sessDead = (s, now) => now - s.at > (s.ttl || SESSION_TTL);
 function skey(token) { return crypto.createHash('sha256').update(String(token || '')).digest('hex'); }
 /* ---- حفظ الجلسات في القاعدة (كتابة مباشرة؛ الفشل يُسجَّل ولا يكسر الطلب) ---- */
 async function sessSave(key, s) {
   try {
     s.dbAt = Date.now();
-    const args = [key, s.userId, s.role, s.at, s.mustChange ? 1 : 0];
+    const args = [key, s.userId, s.role, s.at, s.mustChange ? 1 : 0, s.ttl || SESSION_TTL];
     if (USE_PG) {
-      await pgPool.query(`INSERT INTO sessions(key,user_id,role,at,must_change) VALUES($1,$2,$3,$4,$5)
-        ON CONFLICT(key) DO UPDATE SET user_id=EXCLUDED.user_id, role=EXCLUDED.role, at=EXCLUDED.at, must_change=EXCLUDED.must_change`, args);
+      await pgPool.query(`INSERT INTO sessions(key,user_id,role,at,must_change,ttl) VALUES($1,$2,$3,$4,$5,$6)
+        ON CONFLICT(key) DO UPDATE SET user_id=EXCLUDED.user_id, role=EXCLUDED.role, at=EXCLUDED.at, must_change=EXCLUDED.must_change, ttl=EXCLUDED.ttl`, args);
     } else {
-      sqlite.prepare(`INSERT INTO sessions(key,user_id,role,at,must_change) VALUES(?,?,?,?,?)
-        ON CONFLICT(key) DO UPDATE SET user_id=excluded.user_id, role=excluded.role, at=excluded.at, must_change=excluded.must_change`).run(...args);
+      sqlite.prepare(`INSERT INTO sessions(key,user_id,role,at,must_change,ttl) VALUES(?,?,?,?,?,?)
+        ON CONFLICT(key) DO UPDATE SET user_id=excluded.user_id, role=excluded.role, at=excluded.at, must_change=excluded.must_change, ttl=excluded.ttl`).run(...args);
     }
   } catch (e) { console.error('session save failed:', e.message); }
 }
+/* انتهاء الجلسة أو إلغاؤها يوقف تنبيهات الجوال الذي فُتحت عليه */
 async function sessDelete(key) {
+  subs.drop(x => x.skey === key);
   try {
     if (USE_PG) await pgPool.query('DELETE FROM sessions WHERE key=$1', [key]);
     else sqlite.prepare('DELETE FROM sessions WHERE key=?').run(key);
@@ -310,36 +349,66 @@ async function sessDelete(key) {
 }
 /* يحذف المنتهية من القاعدة (هامش 20 دقيقة لأن at في القاعدة قد يتأخر حتى 10 دقائق) */
 async function sessPurge() {
-  const cut = Date.now() - SESSION_TTL - 20 * 60 * 1000;
+  const args = [SESSION_TTL, Date.now() - 20 * 60 * 1000];
   try {
-    if (USE_PG) await pgPool.query('DELETE FROM sessions WHERE at < $1', [cut]);
-    else sqlite.prepare('DELETE FROM sessions WHERE at < ?').run(cut);
+    if (USE_PG) await pgPool.query('DELETE FROM sessions WHERE at + COALESCE(ttl, $1::bigint) < $2::bigint', args);
+    else sqlite.prepare('DELETE FROM sessions WHERE at + COALESCE(ttl, ?) < ?').run(...args);
   } catch (e) { console.error('session purge failed:', e.message); }
 }
 function sessLoadRows(rows) {
   const now = Date.now();
   let n = 0;
   for (const r of rows || []) {
-    const at = Number(r.at) || 0;
-    if (now - at > SESSION_TTL) continue;                       /* المنتهية لا تُحمَّل */
-    sessions.set(r.key, { userId: r.user_id, role: r.role || 'viewer', at, mustChange: !!Number(r.must_change), dbAt: at });
+    const at = Number(r.at) || 0, s = { userId: r.user_id, role: r.role || 'viewer', at, mustChange: !!Number(r.must_change), dbAt: at, ttl: Number(r.ttl) || SESSION_TTL };
+    if (sessDead(s, now)) continue;                             /* المنتهية لا تُحمَّل */
+    sessions.set(r.key, s);
     n++;
   }
   return n;
 }
 async function sessLoad() {
   try {
-    const rows = USE_PG ? (await pgPool.query('SELECT key,user_id,role,at,must_change FROM sessions')).rows
-      : sqlite.prepare('SELECT key,user_id,role,at,must_change FROM sessions').all();
-    const n = sessLoadRows(rows);
+    const all = async t => (USE_PG ? (await pgPool.query('SELECT * FROM ' + t)).rows : sqlite.prepare('SELECT * FROM ' + t).all());
+    const n = sessLoadRows(await all('sessions'));
     if (n) console.log('   Sessions restored: ' + n);
+    subs.load(await all('push_subs'));
+    subs.drop(x => !sessions.has(x.skey));
     await sessPurge();
   } catch (e) { console.error('session load failed:', e.message); }
 }
-if (!USE_PG) sessLoad();   /* SQLite متزامن — Postgres يُحمَّل بعد pgInit عند الإقلاع */
+/* ---- أجهزة تستقبل التنبيهات: نسخة في الذاكرة وأخرى في القاعدة، وكل جهاز مربوط بجلسته ---- */
+const subs = {
+  all: new Map(),
+  id: endpoint => crypto.createHash('sha256').update(String(endpoint || '')).digest('hex').slice(0, 40),
+  size: () => subs.all.size,
+  of: userId => [...subs.all.values()].filter(x => x.user_id === userId),
+  load(rows) { (rows || []).forEach(r => subs.all.set(r.id, r)); },
+  async put(x) {
+    const r = { id: subs.id(x.endpoint), user_id: x.user_id, skey: x.skey, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, lang: x.lang, created: Date.now() }, args = Object.values(r);
+    subs.all.set(r.id, r);
+    const set = 'user_id=excluded.user_id, skey=excluded.skey, p256dh=excluded.p256dh, auth=excluded.auth, lang=excluded.lang, created=excluded.created';
+    const cols = 'INSERT INTO push_subs(id,user_id,skey,endpoint,p256dh,auth,lang,created) VALUES';
+    if (USE_PG) await pgPool.query(`${cols}($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO UPDATE SET ${set}`, args);
+    else sqlite.prepare(`${cols}(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET ${set}`).run(...args);
+    return r;
+  },
+  async del(id, userId) {
+    const x = subs.all.get(id); if (!x || (userId && x.user_id !== userId)) return;
+    subs.all.delete(id);
+    try {
+      if (USE_PG) await pgPool.query('DELETE FROM push_subs WHERE id=$1', [id]);
+      else sqlite.prepare('DELETE FROM push_subs WHERE id=?').run(id);
+    } catch (e) { console.error('push subscription delete failed:', e.message); }
+  },
+  drop(test) { [...subs.all.values()].filter(test).forEach(x => subs.del(x.id)); },
+  async clear() { await Promise.all([...subs.all.keys()].map(id => subs.del(id))); }
+};
+/* أول طلب بعد نوم الخادم يصل قبل تحميل الجلسات من القاعدة: ينتظرها، وإلا بدا المستخدم كأنه لم يسجّل الدخول */
+let sessReady; const sessionsLoaded = new Promise(r => { sessReady = r; });
+if (!USE_PG) sessLoad().then(sessReady);   /* Postgres يُحمَّل بعد pgInit عند الإقلاع */
 setInterval(() => {
   const now = Date.now();
-  for (const [k, v] of sessions) if (now - v.at > SESSION_TTL) { sessions.delete(k); sessDelete(k); }
+  for (const [k, v] of sessions) if (sessDead(v, now)) { sessions.delete(k); sessDelete(k); }
   sessPurge();
 }, 15 * 60 * 1000).unref();
 
@@ -486,18 +555,18 @@ function seedState(){
 }
 
 /* ---- Storage access: same API on SQLite and Postgres ---- */
-async function pgGet() {
-  const r = await pgPool.query('SELECT data, ver FROM appstate WHERE id=1');
-  return r.rows[0] || null;
+/* رقم النسخة وحده: أخف بكثير من قراءة البيانات كلها. null = لا يوجد صف بعد */
+async function stateVer() {
+  const sql = 'SELECT ver FROM appstate WHERE id=1', r = USE_PG ? (await pgPool.query(sql)).rows[0] : sqlite.prepare(sql).get();
+  return r ? r.ver : null;
 }
-function liteGet() {
-  try { return sqlite.prepare('SELECT data, ver FROM appstate WHERE id=1').get() || null; }
-  catch (e) { return null; }
-}
-
+/* آخر نسخة قرأناها أو كتبناها، نصاً. نسأل القاعدة عن الرقم أولاً، ولا ننقل ميغابايتات إن لم يتغير شيء.
+   خطأ القراءة يُرمى ولا يُعامل كقاعدة فارغة، وإلا كُتبت فوقها بيانات البداية */
+let rowCache = null;
 async function readRow() {
-  if (USE_PG) { try { return await pgGet(); } catch (e) { return { _dberr: e }; } }
-  return liteGet();
+  if (rowCache && await stateVer() === rowCache.ver) return rowCache;
+  const sql = 'SELECT data, ver FROM appstate WHERE id=1', r = USE_PG ? (await pgPool.query(sql)).rows[0] : sqlite.prepare(sql).get();
+  return (rowCache = r ? { data: r.data, ver: r.ver } : null);
 }
 
 /* يضمن وجود مصفوفات السوق والعدادات حتى في قواعد البيانات القديمة */
@@ -536,26 +605,39 @@ function normalizeState(d){
 
 async function getState() {
   const row = await readRow();
-  if (row && row._dberr) throw row._dberr;   /* Postgres down → 500, never silent reset */
   if (!row) {
     const s = normalizeState(seedState());
     const ver = await setState(s);
     return { data: s, ver };
   }
-  try {
-    return { data: normalizeState(JSON.parse(row.data)), ver: row.ver };
-  } catch (e) {                                   /* بيانات تالفة → إعادة تهيئة */
-    const s = normalizeState(seedState());
-    const ver = await setState(s);
-    return { data: s, ver };
-  }
+  /* بيانات لا تُقرأ: خطأ 500 ولا نكتب فوقها أبداً، فقد تكون قابلة للإصلاح أو الاسترجاع من نسخة احتياطية */
+  let data;
+  try { data = normalizeState(JSON.parse(row.data)); }
+  catch (e) { throw new Error('stored data is unreadable (' + e.message + ')'); }
+  keepSnap(row.ver, data);
+  return { data, ver: row.ver };
+}
+/* لقطات صغيرة لآخر النسخ: بها نعرف ما الذي غيّره كل حفظ، ومن نُنبّه */
+const SNAPS = new Map();
+function keepSnap(ver, data) {
+  if (SNAPS.has(ver)) return;
+  SNAPS.set(ver, PushEvents.snap(data));
+  if (SNAPS.size > 6) SNAPS.delete(SNAPS.keys().next().value);
 }
 /* Atomic write. With expectedVer it is a compare-and-swap: returns the new
    version, or null if another writer bumped it first (caller → 409).
    Without expectedVer (first seed) it upserts and starts at ver 1. */
 async function setState(data, expectedVer) {
   sanitizePasswords(data);   /* أي كلمة مرور بنص واضح تُشفَّر قبل التخزين */
-  const json = JSON.stringify(data);
+  const json = JSON.stringify(data), ver = await writeState(json, expectedVer);
+  if (ver == null) return null;
+  rowCache = { data: json, ver };
+  const before = expectedVer == null ? null : SNAPS.get(expectedVer);
+  keepSnap(ver, data);
+  if (before) phone.announce(before, data, (reqCtx.getStore() || {}).userId || '');
+  return ver;
+}
+async function writeState(json, expectedVer) {
   if (USE_PG) {
     if (expectedVer == null) {
       const r = await pgPool.query(
@@ -607,6 +689,10 @@ async function putFile(row){
   }
   sqlite.prepare('INSERT INTO files(id,compound_id,name,mime,size,data,created) VALUES(?,?,?,?,?,?,?)')
     .run(row.id, row.compound_id, row.name, row.mime, row.size, row.data, row.created);
+}
+async function hasFile(id){
+  if (USE_PG) return (await pgPool.query('SELECT 1 FROM files WHERE id=$1', [id])).rowCount > 0;
+  return !!sqlite.prepare('SELECT 1 FROM files WHERE id=?').get(id);
 }
 async function getFileById(id){
   if (USE_PG) { const r = await pgPool.query('SELECT mime,data FROM files WHERE id=$1', [id]); return r.rows[0] || null; }
@@ -673,11 +759,32 @@ function originAllowed(req) {
   const origin = req.headers.origin;
   return !origin || origin === `${req.protocol}://${req.get('host')}` || allowedOrigins.has(origin);
 }
+/* متصفح الجوال قد يحمل جلستين: جلسة الموقع وجلسة التطبيق (تطبيق أندرويد يشارك Chrome ملفاته).
+   طلبات التطبيق تحمل X-App فتأخذ جلسته وحدها، وطلبات الموقع تأخذ جلسة الموقع وحدها، فلا يختلط مستخدمان ولا تقصر المدة. */
+const isApp = req => req.headers['x-app'] === '1';
+function reqToken(req) {
+  const appTok = getCookie(req, appCookie);
+  if (isApp(req)) return appTok;
+  /* وسم الصورة لا يرسل ترويسة: تكفي أي جلسة سارية لعرضها */
+  if (appTok && req.method === 'GET' && /^\/api\/(files|tech)\//.test(req.path)) { const s = sessions.get(skey(appTok)); if (s && !sessDead(s, Date.now())) return appTok; }
+  return getCookie(req, sessionCookie);
+}
+const cookieOpts = maxAge => Object.assign({ httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/' }, maxAge ? { maxAge } : {});
+/* جلسة جديدة لمستخدم تأكدنا منه. forApp = تطبيق الجوال */
+async function openSession(res, user, mustChange, forApp) {
+  const token = crypto.randomBytes(32).toString('hex'), ttl = forApp ? APP_TTL : SESSION_TTL;
+  const s = { userId: user.id, role: user.role || 'viewer', at: Date.now(), mustChange: !!mustChange, ttl };
+  sessions.set(skey(token), s);
+  await sessSave(skey(token), s);   /* كتابة مباشرة: تبقى الجلسة بعد إعادة التشغيل */
+  res.cookie(forApp ? appCookie : sessionCookie, token, cookieOpts(ttl));
+  return token;
+}
+async function closeSession(token) { if (!token) return; sessions.delete(skey(token)); await sessDelete(skey(token)); }
 function auth(req,res, options = {}) {
-  const token = getCookie(req, sessionCookie);
+  const token = reqToken(req);
   const sk = skey(token);
   const s = token ? sessions.get(sk) : null;
-  if(!s || Date.now() - s.at > SESSION_TTL){
+  if(!s || sessDead(s, Date.now())){
     if (s) { sessions.delete(sk); sessDelete(sk); }
     if (!options.silent) res.status(401).json({error:'AUTH'});
     return null;
@@ -695,7 +802,8 @@ function auth(req,res, options = {}) {
   }
   s.at = Date.now();
   if (s.at - (s.dbAt || 0) > SESSION_DB_REFRESH) sessSave(sk, s);   /* بلا انتظار */
-  return { token, session: s };
+  const rc = reqCtx.getStore(); if (rc) rc.userId = s.userId;
+  return { token, key: sk, session: s };
 }
 
 /* ============================================================
@@ -830,14 +938,10 @@ app.post('/api/login', loginRateLimit, async (req,res)=>{
     return res.status(401).json({error:'BAD_LOGIN'});
   }
   await setConfig(lkKey, JSON.stringify({ fails: 0, until: 0 }));   /* نجاح → تصفير العدّاد */
-  const token = crypto.randomBytes(32).toString('hex');
-  const csrf = csrfToken(token);
   const expired = PW_MAX_AGE_DAYS > 0 && pwAgeDays(user) > PW_MAX_AGE_DAYS;
   const mustChange = (!!user.defaultPw) || expired;
-  const sess = {userId:user.id, role:user.role || 'viewer', at:Date.now(), mustChange};
-  sessions.set(skey(token), sess);
-  await sessSave(skey(token), sess);   /* كتابة مباشرة: تبقى الجلسة بعد إعادة التشغيل */
-  res.cookie(sessionCookie, token, { httpOnly:true, secure:isProduction, sameSite:'lax', maxAge:SESSION_TTL, path:'/' });
+  if (isApp(req)) await closeSession(getCookie(req, appCookie));   /* حلّ مستخدم محل آخر على الجوال: تُغلق جلسته وتتوقف تنبيهاته */
+  const csrf = csrfToken(await openSession(res, user, mustChange, isApp(req)));
   res.json({userId:user.id, user:{id:user.id,name:user.name,role:user.role}, csrf, ver:st.ver, mustChange});
 });
 
@@ -861,7 +965,9 @@ app.post('/api/password', async (req,res)=>{
     u.pwChangedAt = Date.now();
     const ver = await setState(st.data, st.ver);
     if (ver == null) return res.status(409).json({error:'CONFLICT'});
-    for (const [k, x] of sessions) if (x.userId === u.id) { x.mustChange = false; await sessSave(k, x); }   /* فكّ القيد عن كل جلسات هذا المستخدم (ويُحفظ) */
+    a.session.mustChange = false; await sessSave(a.key, a.session);
+    /* بقية الأجهزة تدخل بكلمة المرور الجديدة: جلسة الجوال تدوم 30 يوماً، وهذا ما يغلقها إذا ضاع الجهاز */
+    for (const [k, x] of [...sessions]) if (x.userId === u.id && k !== a.key) { sessions.delete(k); await sessDelete(k); }
     res.json({ ok:true, ver });
   } catch (e) { console.error('DB error on POST /api/password:', e.message); return res.status(500).json({error:'DB'}); }
 });
@@ -1183,10 +1289,29 @@ app.get('/api/csrf',(req,res)=>{
 });
 app.post('/api/logout',async (req,res)=>{
   const a = auth(req,res); if(!a) return;
-  sessions.delete(skey(a.token));
-  await sessDelete(skey(a.token));
-  res.clearCookie(sessionCookie, { httpOnly:true, secure:isProduction, sameSite:'lax', path:'/' });
+  await closeSession(a.token);
+  if (isApp(req)) {
+    res.clearCookie(appCookie, cookieOpts());
+    /* موقع فُتح من داخل التطبيق بالمستخدم نفسه يُغلق معه */
+    const web = getCookie(req, sessionCookie), w = web && sessions.get(skey(web));
+    if (w && w.userId === a.session.userId) { await closeSession(web); res.clearCookie(sessionCookie, cookieOpts()); }
+  } else res.clearCookie(sessionCookie, cookieOpts());
   res.json({ok:true});
+});
+/* «فتح الموقع الكامل» من التطبيق: جلسة موقع عادية للمستخدم نفسه، بلا كلمة مرور ثانية */
+app.post('/api/tech/web', async (req,res)=>{
+  const a = auth(req,res); if(!a) return;
+  if (!isApp(req)) return res.status(400).json({error:'BAD_INPUT'});
+  try {
+    const users = (await getState()).data.users || [], u = users.find(x => x.id === a.session.userId); if (!u) return res.status(401).json({error:'AUTH'});
+    const old = getCookie(req, sessionCookie), w = old && sessions.get(skey(old)), live = w && !sessDead(w, Date.now());
+    if (live && w.userId === u.id) return res.json({ok:true});
+    /* الموقع مفتوح في هذا المتصفح باسم شخص آخر: لا نستبدله دون سؤال */
+    if (live && !(req.body || {}).force) return res.status(409).json({error:'OTHER_USER', name:(users.find(x => x.id === w.userId) || {}).name || ''});
+    if (live) await closeSession(old);
+    await openSession(res, u, a.session.mustChange, false);
+    res.json({ok:true});
+  } catch (e) { console.error('DB error on POST /api/tech/web:', e.message); return res.status(500).json({error:'DB'}); }
 });
 
 /* ---- قراءة الحالة (يُسمح بلا توكن فقط إذا القاعدة فارغة لأول تهيئة) ---- */
@@ -2563,235 +2688,17 @@ app.post('/api/pm/run', async (req,res)=>{
   catch(e){ console.error('DB error on POST /api/pm/run:',e.message); return res.status(500).json({error:'DB'}); }
 });
 
-/* ============================================================
-   واجهة الفني للجوال (/api/tech/*) و /api/pulse — العقد في docs/mobile/tech-api.md
-   ============================================================ */
-const TECH_FULL_ROLES = ['supervisor', 'sitemgr', 'planner', 'engineer'];   /* يرون كل أوامر مجمّعاتهم */
-const PHOTO_URL_RE = /^\/api\/files\/F[0-9a-f]+$/;
-const PHOTO_TAGS = ['before', 'during', 'after'];
-const PRIO_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
-
-/* إشعار بنفس صيغة المجدول على الخادم */
+/* إشعار بنفس صيغة الموقع */
 function pushNotif(d, text, compoundId, key) {
   if (!Array.isArray(d.notifs)) d.notifs = [];
   d.notifs.unshift({ id: 'N' + crypto.randomBytes(4).toString('hex'), icon: '', text, tab: 'wos', key: key || '',
     at: Date.now(), read: false, resolved: false, compoundId: compoundId || '' });
 }
-function techAudit(d, u, action, w, details) {
-  if (!Array.isArray(d.audit)) d.audit = [];
-  d.audit.unshift({ id: 'L' + crypto.randomBytes(4).toString('hex'), at: Date.now(), by: u.name || '', byId: u.id, role: u.role || '',
-    action, entity: 'wo', ref: w.no, details: String(details || '').slice(0, 200), compoundId: w.compoundId || '' });
-  if (d.audit.length > 2000) d.audit.length = 2000;
-}
-/* سياق المستخدم من الحالة الحالية (الدور والمجمّعات والفرق) — null إن حُذف المستخدم */
-function techCtx(d, a) {
-  const u = (d.users || []).find(x => x.id === a.session.userId);
-  if (!u) return null;
-  const cmpIds = Array.isArray(u.cmpIds) ? u.cmpIds : ((d.compounds || [])[0] ? [d.compounds[0].id] : []);
-  return { u, role: u.role || 'viewer', cmpIds, teamIds: teamIdsOf(d, u.id) };
-}
-function techVisible(w, c) {
-  if (c.role === 'admin') return true;
-  if (c.role === 'tech') return w.assigneeId === c.u.id || !!(w.teamId && c.teamIds.includes(w.teamId));
-  return c.cmpIds.includes(w.compoundId);
-}
-function techCompounds(d, c) {
-  const all = d.compounds || [];
-  if (c.role === 'admin') return all;
-  const ids = new Set(c.cmpIds);
-  (d.wos || []).forEach(w => { if (techVisible(w, c)) ids.add(w.compoundId); });
-  return all.filter(x => ids.has(x.id));
-}
-function techFullClose(w) {
-  if (w.pmId) return 'pm';
-  if (Array.isArray(w.checklist) && w.checklist.length) return 'checklist';
-  if (w.gaugeId) return 'gauge';
-  return null;
-}
-function techSlim(w, cmpName) {
-  return { id: w.id, no: w.no, title: w.title || '', status: w.status || 'open', priority: w.priority || 'normal',
-    dueDate: w.dueDate || '', compoundId: w.compoundId || '', compoundName: cmpName.get(w.compoundId) || '',
-    bname: w.bname || '', assetName: w.assetLabel || w.assetName || '', unitCode: w.unitCode || '', tenantName: w.tenantName || '',
-    source: w.source || '', startedAt: w.startedAt || null, closedAt: w.closedAt || null, review: w.review || '',
-    photoCount: (w.photos || []).length, updatedAt: w.updatedAt || w.createdAt || 0 };
-}
-function techDetail(w, d) {
-  const cmpName = new Map((d.compounds || []).map(x => [x.id, x.name]));
-  const reason = techFullClose(w);
-  return Object.assign(techSlim(w, cmpName), {
-    desc: w.desc || '',
-    requester: w.requester && typeof w.requester === 'object' ? { name: w.requester.name || '', phone: w.requester.phone || '' } : null,
-    techNotes: (w.techNotes || []).map(n => ({ text: n.text, by: n.by, at: n.at })),
-    photos: (w.photos || []).map(p => ({ id: p.id || '', tag: PHOTO_TAGS.includes(p.tag) ? p.tag : '',
-      url: typeof p.d === 'string' && (PHOTO_URL_RE.test(p.d) || /^data:image\//.test(p.d)) ? p.d : '', at: p.at || 0, by: p.by || '' })),
-    closeNotes: w.closeNotes || '',
-    canFinish: w.status !== 'closed' && !reason,
-    fullCloseReason: reason });
-}
-/* :id = المعرّف الداخلي أو رقم أمر العمل — خارج النطاق يُعامَل كغير موجود */
-function techFind(d, c, param) {
-  const p = String(param || '');
-  if (!p || p.length > 60) return null;
-  const w = (d.wos || []).find(x => x.id === p || x.no === p);
-  return w && techVisible(w, c) ? w : null;
-}
-/* مشغّل مشترك: auth → حالة → سياق/دور → المعالج → كتابة CAS داخل serialized للكتابات.
-   المعالج يُعيد {status?, body, dirty?} */
-async function techRun(req, res, write, fn) {
-  const a = auth(req, res); if (!a) return;
-  const exec = async () => {
-    const st = await getState();
-    const c = techCtx(st.data, a);
-    if (!c) return { status: 401, body: { error: 'AUTH' } };
-    if (MARKET_ROLES.includes(c.role)) return { status: 403, body: { error: 'FORBIDDEN' } };
-    if (!(c.role === 'admin' || c.role === 'tech' || c.role === 'viewer' || TECH_FULL_ROLES.includes(c.role)))
-      return { status: 403, body: { error: 'FORBIDDEN' } };
-    if (write && c.role === 'viewer') return { status: 403, body: { error: 'READONLY' } };
-    const r = await fn(st, c);
-    if (r.dirty) {
-      const ver = await setState(st.data, st.ver);
-      if (ver == null) return { status: 409, body: { error: 'CONFLICT' } };
-    }
-    return r;
-  };
-  try {
-    const r = write ? await serialized(exec) : await exec();
-    res.set('Cache-Control', 'no-store');
-    res.status(r.status || 200).json(r.body);
-  } catch (e) { console.error('DB error on ' + req.method + ' ' + req.path + ':', e.message); res.status(500).json({ error: 'DB' }); }
-}
-const techBad = field => ({ status: 400, body: { error: 'BAD_INPUT', field } });
-const techNotFound = () => ({ status: 404, body: { error: 'NOT_FOUND' } });
-async function techFileExists(url) {
-  try { return !!(await getFileById(url.slice('/api/files/'.length))); } catch (e) { return false; }
-}
-
-app.get('/api/tech/wos', (req, res) => techRun(req, res, false, async (st, c) => {
-  const d = st.data;
-  const cmpName = new Map((d.compounds || []).map(x => [x.id, x.name]));
-  const weekAgo = Date.now() - 7 * 864e5;
-  const list = (d.wos || []).filter(w => techVisible(w, c) && (
-    ['open', 'inprog', 'wait', 'planned'].includes(w.status) || (w.status === 'closed' && (w.closedAt || 0) >= weekAgo)));
-  list.sort((x, y) => {
-    const px = PRIO_RANK[x.priority] ?? 2, py = PRIO_RANK[y.priority] ?? 2;
-    if (px !== py) return px - py;
-    const dx = x.dueDate || '9999-99-99', dy = y.dueDate || '9999-99-99';
-    return dx < dy ? -1 : dx > dy ? 1 : 0;
-  });
-  return { body: { me: { id: c.u.id, name: c.u.name || '', role: c.role },
-    compounds: techCompounds(d, c).map(x => ({ id: x.id, name: x.name })),
-    wos: list.map(w => techSlim(w, cmpName)) } };
-}));
-
-app.get('/api/tech/wos/:id', (req, res) => techRun(req, res, false, async (st, c) => {
-  const w = techFind(st.data, c, req.params.id);
-  return w ? { body: { wo: techDetail(w, st.data) } } : techNotFound();
-}));
-
-app.post('/api/tech/wos/:id/start', (req, res) => techRun(req, res, true, async (st, c) => {
-  const w = techFind(st.data, c, req.params.id);
-  if (!w) return techNotFound();
-  if (w.status === 'closed') return { status: 409, body: { error: 'ALREADY_CLOSED' } };
-  if (w.status === 'inprog') return { body: { ok: true, wo: techDetail(w, st.data) } };   /* سبق بدؤه: لا تغيير */
-  w.status = 'inprog';
-  if (!w.startedAt) w.startedAt = Date.now();
-  w.updatedAt = Date.now();
-  techAudit(st.data, c.u, 'start', w, 'started from mobile');
-  return { dirty: true, body: { ok: true, wo: techDetail(w, st.data) } };
-}));
-
-app.post('/api/tech/wos/:id/note', (req, res) => techRun(req, res, true, async (st, c) => {
-  const w = techFind(st.data, c, req.params.id);
-  if (!w) return techNotFound();
-  const text = (req.body || {}).text;
-  if (typeof text !== 'string' || !text.trim() || text.length > 1000) return techBad('text');
-  if (!Array.isArray(w.techNotes)) w.techNotes = [];
-  w.techNotes.push({ text: text.trim(), by: c.u.name || '', at: Date.now() });
-  w.updatedAt = Date.now();
-  techAudit(st.data, c.u, 'note', w, 'tech note added');
-  return { dirty: true, body: { ok: true, wo: techDetail(w, st.data) } };
-}));
-
-app.post('/api/tech/wos/:id/photo', (req, res) => techRun(req, res, true, async (st, c) => {
-  const w = techFind(st.data, c, req.params.id);
-  if (!w) return techNotFound();
-  const { url, tag } = req.body || {};
-  if (typeof url !== 'string' || !PHOTO_URL_RE.test(url) || !(await techFileExists(url))) return techBad('url');
-  if (!PHOTO_TAGS.includes(tag)) return techBad('tag');
-  if (!Array.isArray(w.photos)) w.photos = [];
-  if (w.photos.length >= 30) return techBad('photos');
-  w.photos.push({ id: 'PH' + crypto.randomBytes(5).toString('hex'), tag, d: url, n: '', at: Date.now(), by: c.u.name || '' });
-  w.updatedAt = Date.now();
-  techAudit(st.data, c.u, 'photo', w, 'photo added (' + tag + ')');
-  return { dirty: true, body: { ok: true, wo: techDetail(w, st.data) } };
-}));
-
-app.post('/api/tech/wos/:id/finish', (req, res) => techRun(req, res, true, async (st, c) => {
-  const w = techFind(st.data, c, req.params.id);
-  if (!w) return techNotFound();
-  const raw = (req.body || {}).notes;
-  if (raw != null && typeof raw !== 'string') return techBad('notes');
-  const notes = String(raw || '').trim();
-  if (notes.length > 2000) return techBad('notes');
-  if (w.status === 'closed') return { status: 409, body: { error: 'ALREADY_CLOSED' } };
-  const reason = techFullClose(w);
-  if (reason) return { status: 409, body: { error: 'FULL_CLOSE', reason } };
-  const now = Date.now();
-  w.status = 'closed'; w.closedAt = now; if (!w.startedAt) w.startedAt = now;
-  w.closeNotes = notes; w.review = 'pending'; w.closedBy = c.u.name || '';
-  w.updatedAt = now;
-  techAudit(st.data, c.u, 'finish', w, 'closed from mobile');
-  return { dirty: true, body: { ok: true, wo: techDetail(w, st.data) } };
-}));
-
-app.post('/api/tech/requests', (req, res) => techRun(req, res, true, async (st, c) => {
-  const b = req.body || {};
-  const d = st.data;
-  const compoundId = typeof b.compoundId === 'string' ? b.compoundId : '';
-  if (!techCompounds(d, c).some(x => x.id === compoundId)) return techBad('compoundId');
-  const strField = (v, max) => (v == null ? '' : typeof v === 'string' && v.trim().length <= max ? v.trim() : null);
-  const tenantName = strField(b.tenantName, 80); if (tenantName === null) return techBad('tenantName');
-  const unit = strField(b.unit, 30); if (unit === null) return techBad('unit');
-  const details = strField(b.details, 2000); if (details === null || !details) return techBad('details');
-  if (b.phone != null && (typeof b.phone !== 'string' || b.phone.length > 40)) return techBad('phone');
-  const phone = normPhone(b.phone).slice(0, 20);
-  const urls = b.photos == null ? [] : b.photos;
-  if (!Array.isArray(urls) || urls.length > 10 || urls.some(u => typeof u !== 'string' || !PHOTO_URL_RE.test(u))) return techBad('photos');
-  for (const u of urls) if (!(await techFileExists(u))) return techBad('photos');
-  if (!boundedHit(pubHits, 'techreq:' + c.u.id, 60 * 60 * 1000, 60)) return { status: 429, body: { error: 'TOO_MANY' } };
-  d.seq = (d.seq || 0) + 1;
-  const now = Date.now(), place = reqPlace(d, compoundId, '', unit);
-  const wo = {
-    id: 'W' + crypto.randomBytes(6).toString('hex'),
-    no: 'WO-' + new Date().getFullYear() + '-' + String(d.seq).padStart(4, '0'),
-    type: 'fault', compoundId, status: 'open',
-    title: details.split(/\r?\n/)[0].slice(0, 140), desc: details,
-    assetId: '', assetName: '', bname: place.bname, buildingId: place.buildingId, priority: 'normal',
-    assigneeId: c.u.id, assigneeName: c.u.name || '', teamId: '', teamName: '',
-    dueDate: new Date(now + 7 * 864e5).toISOString().slice(0, 10),
-    projectId: '', unitId: place.unitId, unitCode: place.unitCode, tenantName,
-    source: 'tech', requester: { name: tenantName, phone }, reportedBy: c.u.name || '',
-    createdAt: now, updatedAt: now, startedAt: null, closedAt: null,
-    cost: 0, closeNotes: '', parts: [], sig: '', techNotes: [],
-    photos: urls.map(u => ({ id: 'PH' + crypto.randomBytes(5).toString('hex'), tag: 'before', d: u, n: '', at: now, by: c.u.name || '' })),
-  };
-  d.wos.unshift(wo);
-  pushNotif(d, 'بلاغ جديد من الفني ' + (c.u.name || '') + ' — ' + wo.title + ' (' + wo.no + ')', compoundId);
-  techAudit(d, c.u, 'create', wo, 'request from mobile');
-  return { dirty: true, body: { ok: true, id: wo.id, no: wo.no } };
-}));
-
-/* نبض البلاغات الجديدة (بوابة/فني) ضمن نطاق المستخدم */
-app.get('/api/pulse', (req, res) => techRun(req, res, false, async (st, c) => {
-  const sinceRaw = req.query.since;
-  const since = sinceRaw == null || sinceRaw === '' ? 0 : Number(sinceRaw);
-  if (!Number.isFinite(since) || since < 0) return techBad('since');
-  const items = (st.data.wos || [])
-    .filter(w => (w.source === 'portal' || w.source === 'tech') && (w.createdAt || 0) > since && techVisible(w, c))
-    .sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)).slice(0, 20)
-    .map(w => ({ id: w.id, no: w.no, title: w.title || '', source: w.source, priority: w.priority || 'normal', compoundId: w.compoundId || '', at: w.createdAt || 0 }));
-  return { body: { ver: st.ver, now: Date.now(), items } };
-}));
+/* ---- تطبيق الجوال: /api/tech/* و /api/pulse (mobile.js) ---- */
+const phone = MobileApp(app, { auth, csrfToken, getState, setState, stateVer, serialized, hasFile, boundedHit, hits: pubHits, gaugeCheck, isoDay, teamIdsOf, normPhone, pushNotif,
+  getConfig, setConfig, sealKey, openKey, subs, build: () => appBuild(), siteUrl: () => process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://example.com',
+  /* الكوكي تنتهي بتاريخها: نجددها مرة في اليوم ما دام التطبيق يُستعمل */
+  keepSession(req, res, a) { if (isApp(req) && Date.now() - (a.session.ckAt || 0) > 864e5) { a.session.ckAt = Date.now(); res.cookie(appCookie, a.token, cookieOpts(APP_TTL)); } } });
 
 /* ---- 404 لأي مسار API غير معروف (JSON) ---- */
 app.use('/api', (req, res) => res.status(404).json({ error: 'NOT_FOUND' }));
@@ -2805,11 +2712,40 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
-/* ---- تطبيق الفني للجوال: رابط واتساب /tech#WO-… ---- */
-app.get(['/tech', '/tech/'], (req, res) => {
-  res.set('Cache-Control', 'no-cache');
-  res.sendFile(path.join(__dirname, 'public', 'tech.html'));
+/* ---- تطبيق الجوال ----
+   عامل الخدمة يحفظ هذه الملفات على الجوال ويفتح منها فوراً. رقم البناء بصمة محتواها، فيتغيّر عند أي تعديل ويحدّث التطبيق نفسه. */
+const PUB = path.join(__dirname, 'public');
+const APP_SHELL = ['app.html', 'app.css', 'app.js', 'app-model.js', 'app-queue.js', 'wo-rules.js', 'wo-acts.js', 'checklist.js', 'place.js', 'fonts.css', 'logo-mark.svg', 'app.webmanifest', 'app-icon-192.png'];
+let _build = '';
+function appBuild() {
+  if (_build && isProduction) return _build;
+  const h = crypto.createHash('sha256');
+  APP_SHELL.concat('app-sw.js').forEach(f => { try { h.update(f).update(fs.readFileSync(path.join(PUB, f))); } catch (e) {} });
+  return (_build = h.digest('hex').slice(0, 12));
+}
+/* صفحة التطبيق بلا أي كود مضمّن، فسياستها أشد من سياسة الموقع */
+const APP_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+app.get(['/app', '/app/'], (req, res) => {
+  res.set({ 'Cache-Control': 'no-cache', 'Content-Security-Policy': APP_CSP, 'X-App-Shell': appBuild() });
+  res.sendFile(path.join(PUB, 'app.html'));
 });
+app.get('/__app-sw', (req, res) => {
+  fs.readFile(path.join(PUB, 'app-sw.js'), 'utf8', (e, src) => {
+    if (e) return res.status(404).end();
+    res.set('Cache-Control', 'no-cache').type('js').send(src.replace('__BUILD__', appBuild()).replace('/*__SHELL__*/', APP_SHELL.filter(f => f !== 'app.html').map(f => JSON.stringify('/' + f)).join(', ')));
+  });
+});
+/* صفحة التثبيت، وملف تطبيق الأندرويد نفسه (android/README.md) */
+app.get(['/install', '/install/', '/install.html'], (req, res) => {
+  res.set({ 'Cache-Control': 'no-cache', 'Content-Security-Policy': APP_CSP });
+  res.sendFile(path.join(PUB, 'install.html'));
+});
+app.get('/__apk', (req, res) => {
+  res.set({ 'Cache-Control': 'no-cache', 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename="amlaki.apk"' });
+  res.sendFile(path.join(PUB, 'amlaki.apk'), e => { if (e && !res.headersSent) { res.removeHeader('Content-Disposition'); res.status(404).type('txt').send('not found'); } });
+});
+/* الرابط القديم في رسائل واتساب: /tech#WO-… (المتصفح ينقل ما بعد # معه) */
+app.get(['/tech', '/tech/', '/tech.html'], (req, res) => res.redirect(302, '/app'));
 /* ---- SPA fallback: أي مسار غير /api يرجع الواجهة ---- */
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
@@ -2818,8 +2754,16 @@ app.get('*', (req, res, next) => {
 
 const server = app.listen(PORT, HOST, async ()=>{
   if (USE_PG) {
-    try { await pgInit(); console.log('✅ Postgres connected'); await sessLoad(); }
-    catch (e) { console.error('⚠️ Postgres init failed (will retry per request):', e.message); }
+    /* قاعدة نائمة قد تحتاج ثواني لتستيقظ. الطلبات تنتظر الجلسات، لكن ليس بلا نهاية */
+    for (let i = 1; ; i++) {
+      try { await pgInit(); console.log('✅ Postgres connected'); await sessLoad(); sessReady(); break; }
+      catch (e) {
+        console.error('⚠️ Postgres init failed (attempt ' + i + '):', e.message);
+        if (i === 4) sessReady();
+        if (i === 60) break;
+        await new Promise(r => setTimeout(r, Math.min(15000, i * 1000)));
+      }
+    }
   }
   console.log('✅ CMMS server running:');
   console.log('   DB:      ' + DB_LABEL);
