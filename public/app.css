@@ -255,6 +255,8 @@ a.set:active,button.set:active{background:var(--s2)}
 .block>.msg.info:first-child{margin:0 0 14px}
 .gate .btn.full,[data-form=pw] .btn.full{margin:16px 0 12px}
 .splash{display:grid;place-items:center;align-content:center;gap:14px;min-height:92vh;font:600 24px/1.4 var(--font-display)}
+/* يبقى الشعار فقط إذا لم يعمل البرنامج: متصفح قديم جداً أو إنترنت ضعيف. يظهر بالتنسيق وحده لأن البرنامج نفسه لم يبدأ */
+.late{max-width:34ch;padding:0 var(--side);font:400 15.5px/1.7 var(--font-ui);text-align:center;opacity:0;visibility:hidden;animation:late .3s 12s forwards}.late p{margin:0 0 8px}.late a{color:inherit;font-weight:600;text-decoration:underline}@keyframes late{to{opacity:1;visibility:visible}}
 
 /* ---------- النافذة السفلية والصور والرسالة ---------- */
 .shade{position:fixed;inset:0;z-index:40;background:rgba(7,10,19,.55);animation:show .16s both}
