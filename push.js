@@ -53,7 +53,8 @@ async function send(vapid, sub, msg, o) {
     const r = await fetch(sub.endpoint, { method: 'POST', redirect: 'error', signal: ctrl.signal, body: encrypt(JSON.stringify(msg), sub.p256dh, sub.auth),
       headers: Object.assign({ Authorization: vapidAuth(vapid, sub.endpoint, o.sub), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream',
         TTL: String(o.ttl || 86400), Urgency: o.urgent ? 'high' : 'normal' }, topic) });
-    try { await r.arrayBuffer(); } catch (e) {}
+    let why = ''; try { why = await r.text(); } catch (e) {}
+    if (!r.ok) console.warn('[push] ' + new URL(sub.endpoint).hostname + ' ' + r.status + ' ' + why.replace(/<[^>]*>|\s+/g, ' ').trim().slice(0, 120));
     /* 403 = الاشتراك أُنشئ بمفتاح قديم للخادم */
     return r.ok ? 'ok' : [403, 404, 410].includes(r.status) ? 'gone' : 'fail';
   } catch (e) { return 'fail'; } finally { clearTimeout(to); }

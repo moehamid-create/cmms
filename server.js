@@ -381,10 +381,12 @@ const subs = {
   all: new Map(),
   id: endpoint => crypto.createHash('sha256').update(String(endpoint || '')).digest('hex').slice(0, 40),
   size: () => subs.all.size,
+  has: key => [...subs.all.values()].some(x => x.skey === key),
   of: userId => [...subs.all.values()].filter(x => x.user_id === userId),
   load(rows) { (rows || []).forEach(r => subs.all.set(r.id, r)); },
   async put(x) {
     const r = { id: subs.id(x.endpoint), user_id: x.user_id, skey: x.skey, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, lang: x.lang, created: Date.now() }, args = Object.values(r);
+    subs.drop(o => o.skey === r.skey && o.id !== r.id);   /* اشتراك واحد لكل جلسة: الجديد يحل محل القديم */
     subs.all.set(r.id, r);
     const set = 'user_id=excluded.user_id, skey=excluded.skey, p256dh=excluded.p256dh, auth=excluded.auth, lang=excluded.lang, created=excluded.created';
     const cols = 'INSERT INTO push_subs(id,user_id,skey,endpoint,p256dh,auth,lang,created) VALUES';

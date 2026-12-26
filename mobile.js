@@ -124,7 +124,8 @@ module.exports = function mobile(app, S) {
 
   /* رقم النسخة فيه رقم المستخدم ونسخة البيانات: إن لم يتغير فلا شيء تغيّر، حتى صلاحيته، فلا نقرأ البيانات أصلاً */
   const verOf = (ver, a) => [API_V, ver, a.session.userId].join('.');
-  const head = (ver, a) => ({ ver, now: Date.now(), csrf: csrfToken(a.token), build: S.build() });
+  /* push = هل ما زال هذا الجوال مسجلاً لاستقبال التنبيهات؟ إن سقط اشتراكه يشترك التطبيق من جديد وحده */
+  const head = (ver, a) => ({ ver, now: Date.now(), csrf: csrfToken(a.token), build: S.build(), push: S.subs.has(a.key) });
   const full = read(async (st, c, req, a, res) => { S.keepSession(req, res, a); return { body: Object.assign(head(verOf(st.ver, a), a), snapshot(st.data, c)) }; });
   app.get('/api/tech/sync', async (req, res) => {
     if (!req.query.ver) return full(req, res);
@@ -298,7 +299,7 @@ module.exports = function mobile(app, S) {
       const saved = await S.subs.put(Object.assign(sub, { user_id: a.session.userId, skey: a.key, lang }));
       if (!b.test) return res.json({ ok: true });
       const n = await deliver([{ sub: saved, msg: lang === 'en' ? { t: 'Notifications are on', b: 'New orders will show up here.', tag: 'test', u: '/app', urgent: true } : { t: 'التنبيهات تعمل', b: 'ستصلك الأوامر الجديدة هنا.', tag: 'test', u: '/app', urgent: true } }]);
-      res.json({ ok: n.ok > 0 });
+      res.json({ ok: n.ok > 0, gone: n.gone > 0 });
     } catch (e) { console.error('push subscribe failed:', e.message); res.status(500).json({ error: 'DB' }); }
   });
 

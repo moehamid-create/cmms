@@ -53,12 +53,12 @@
   async function pull(uid) {
     const old = await get('kv', 'snap:' + uid), n = sent;
     const r = await api('GET', '/api/tech/sync' + (old && old.ver ? '?ver=' + encodeURIComponent(old.ver) : ''), undefined, { timeout: 75000 });
-    if (r.same) return { same: true, build: r.build };
+    if (r.same) return { same: true, build: r.build, push: r.push };
     if (!r.me || r.me.id !== uid) throw new ApiError(401, 'AUTH');
     if (n !== sent) return pull(uid);
-    delete r.csrf; r.at = Date.now();
+    const push = r.push; delete r.push; delete r.csrf; r.at = Date.now();
     await put('kv', 'snap:' + uid, r);
-    return { snap: r, build: r.build };
+    return { snap: r, build: r.build, push };
   }
   /* رد الخادم على الإجراء يحل محل نسختنا فوراً، فلا يعود الأمر لحالته القديمة لحظةً حتى تصل النسخة الكاملة */
   async function patch(uid, op, r) {

@@ -27,7 +27,7 @@ What `public/app.js` and `public/app-sw.js` (served at `/app`) expect from `mobi
 
 | Request | Answer |
 |---|---|
-| `GET /api/tech/sync?ver=` | Everything the app keeps on the phone: `{ver, build, csrf, me, set, compounds, buildings, units, assets, inv, users, teams, prs, wos}`, or `{same:true, build}` when `ver` is current. Closed orders are `slim` and only recent ones are included. |
+| `GET /api/tech/sync?ver=` | Everything the app keeps on the phone: `{ver, build, push, csrf, me, set, compounds, buildings, units, assets, inv, users, teams, prs, wos}`, or `{same:true, build, push}` when `ver` is current. Closed orders are `slim` and only recent ones are included. |
 | `GET /api/tech/wos?q=` | Search on the server, for orders that are not on the phone. |
 | `GET /api/tech/wos/:no` | One full order and its history: `{wo, log:[{at, by, k, d}]}`. |
 | `GET /api/tech/wos/:no/photos/:pid` | A photo stored inside the order itself (older orders). New ones are `/api/files/F…`. |
@@ -67,7 +67,8 @@ Web Push written in `push.js` (RFC 8291 and 8292, no library). The key pair is m
 
 - `GET /api/tech/push` → `{key}`. `POST /api/tech/push {sub, lang, test}` adds this phone, `{off: endpoint}` removes it.
 - `push-events.js` compares the orders before and after every save, whether it came from the app, the website or a resident. It decides who is told: the assignee, the team, the managers of that compound. The person who made the change is never notified.
-- A phone that answers `404` or `410` is forgotten. Signing out removes it.
+- A phone whose delivery service answers `403`, `404` or `410` is forgotten, and signing out removes it. `push` in the next sync answer is then `false`, and an app with notifications turned on signs up again by itself. One session keeps one phone: a new subscription replaces the old one.
+- With `test:true` the answer is `{ok, gone}`. `gone` means the subscription was already dead; the app makes a new one and tries once more.
 
 ## On the phone
 

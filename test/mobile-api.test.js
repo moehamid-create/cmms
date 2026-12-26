@@ -150,6 +150,8 @@ async function pushed(n) { for (let i = 0; i < 60 && inbox.length < n; i++) awai
     ok('push address outside the known services is refused', (await api(sami, 'POST', '/api/tech/push', { sub: { endpoint: 'https://evil.example/x', keys: device('evil').keys } })).status === 400);
     for (const [n, s, lang] of [['sami', sami], ['khalid', kh], ['eng', eng], ['admin', boss, 'en']]) await api(s, 'POST', '/api/tech/push', { sub: device(n), lang });
     ok('test message reaches the device', (await api(eng, 'POST', '/api/tech/push', { sub: device('eng'), test: true })).body.ok === true && (await pushed(1))[0].t === 'التنبيهات تعمل');
+    const listed = async s => { const b = (await api(s, 'GET', '/api/tech/sync')).body, c = (await api(s, 'GET', '/api/tech/sync?ver=' + b.ver)).body; return c.same === true && b.push === c.push ? b.push : 'mixed'; };
+    ok('sync says whether this phone is registered', await listed(eng) === true && await listed(await login('eng', true)) === false);
 
     /* ---- بدء، تأجيل، استئناف ---- */
     const t1 = await act(sami, 'WO-T-0001', 'start', { ago: 30 * 6e4 });
@@ -288,6 +290,12 @@ async function pushed(n) { for (let i = 0; i < 60 && inbox.length < n; i++) awai
     devices.khalid.gone = true; await act(eng, 'WO-T-0006', 'assign', { kind: '' }); await act(eng, 'WO-T-0006', 'assign', { kind: 'u', id: uid('khalid') }); await pushed(0);
     devices.khalid.gone = false; await act(eng, 'WO-T-0006', 'assign', { kind: '' }); await act(eng, 'WO-T-0006', 'assign', { kind: 'u', id: uid('khalid') });
     ok('a device that is gone is forgotten', (await pushed(0)).length === 0);
+    ok('and the app is told, so it signs up again', await listed(kh) === false && (await api(kh, 'POST', '/api/tech/push', { sub: device('khalid'), test: true })).body.ok === true && await listed(kh) === true && (await pushed(1)).length === 1);
+    const lost = device('lost'); devices.lost.gone = true; const rg = (await api(kh, 'POST', '/api/tech/push', { sub: lost, test: true })).body;
+    ok('a test message to a device that is gone says so', rg.ok === false && rg.gone === true && await listed(kh) === false, rg);
+    for (const n of ['khalid', 'khalid2']) await api(kh, 'POST', '/api/tech/push', { sub: device(n) });
+    await act(eng, 'WO-T-0006', 'assign', { kind: '' }); await act(eng, 'WO-T-0006', 'assign', { kind: 'u', id: uid('khalid') }); const p9 = await pushed(1); await new Promise(r => setTimeout(r, 200));
+    ok('a new subscription replaces the old one of the same phone', p9.concat(inbox.splice(0)).map(m => m.to).join() === 'khalid2', p9.map(m => m.to));
 
     /* ---- الخروج وتغيير كلمة المرور يوقفان الجهاز ---- */
     const lo = await fetch(BASE + '/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App': '1', cookie: sami.cookie + '; ' + webCk, 'x-csrf-token': sami.csrf }, body: '{}' });

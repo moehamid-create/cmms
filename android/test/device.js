@@ -116,19 +116,35 @@ async function light() {
   ok('signed in, my work is listed', await p.until(`document.querySelector('#tabs a')&&document.querySelector('.rows .row')`, 20000), (await p.text()).slice(0, 300)); await sleep(1200); pic('home');
 
   /* 3. التنبيهات: الإذن باسم التطبيق، ثم تنبيه حقيقي عبر Google */
-  if (note('the home page offers notifications', await p.until(`document.querySelector('[data-a=push]')`, 5000)), await p.ev(`return !!document.querySelector('[data-a=push]')`)) {
-    const allow = l => l.find(v => /permission_allow_button$/.test(v.id)), dialog = ms => until(() => { l = ui(); return allow(l); }, ms, 500);
-    const from = sh("date '+%m-%d %H:%M:%S.000'").trim(); p.ev(`document.querySelector('[data-a=push]').click()`).catch(() => {}); let yes = await dialog(15000); pic('ask');
-    note('android asks in the name of the app', !!yes && l.some(v => /أملاكي|Amlaki/.test(v.text) && /permission/.test(v.id)), [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()]);
-    if (yes) { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await sleep(2500); yes = await dialog(6000); pic('ask-turned'); ok('turning the phone keeps the question open', !!yes, [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()]); sh('settings put system user_rotation 0'); await sleep(2000); yes = await dialog(6000); }
+  const offer = () => p.until(`document.querySelector('[data-a=push]')`, 5000), allow = l => l.find(v => /permission_allow_button$/.test(v.id)), dialog = ms => until(() => { l = ui(); return allow(l); }, ms, 500);
+  const onScreen = () => [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()];
+  let answer = '';
+  for (let turn = 1; turn <= 3; turn++) {
+    const offered = await offer(); note(turn === 1 ? 'the home page offers notifications' : 'opened again, it offers them again', offered); if (!offered) break;
+    const from = sh("date '+%m-%d %H:%M:%S.000'").trim(), system = () => adb('logcat', '-d', '-v', 'time', '-T', from);
+    /* جهاز جديد: خدمات Google تعيد تشغيل برنامج الأذونات نفسه في الدقائق الأولى، فيختفي السؤال */
+    const cut = () => /Killing \d+:\S*permissioncontroller/.test(system());
+    p.ev(`document.querySelector('[data-a=push]').click()`).catch(() => {}); let yes = await dialog(15000); pic('ask');
+    if (!cut()) note('android asks in the name of the app', !!yes && l.some(v => /أملاكي|Amlaki/.test(v.text) && /permission/.test(v.id)), onScreen());
+    if (yes) { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await sleep(2500); yes = await dialog(6000); pic('ask-turned'); if (yes || !cut()) ok('turning the phone keeps the question open', !!yes, onScreen()); sh('settings put system user_rotation 0'); await sleep(2000); yes = await dialog(6000); }
     tap(yes);
-    await until(async () => /التنبيهات|تعذّر|لم تُشغّل|شُغّلت|لا يوجد/.test(await p.ev(`return (document.querySelector('#toast.on')||{}).innerText||''`)), 45000, 200); const answer = await p.ev(`return document.querySelector('#toast').innerText`); say('answer:', answer); pic('notifications-on'); fs.writeFileSync(path.join(out, 'ask-logcat.txt'), adb('logcat', '-d', '-v', 'time', '-T', from));
-    if (/تعمل|are on/.test(answer)) {
+    await until(async () => /التنبيهات|تعذّر|لم تُشغّل|شُغّلت|لا يوجد/.test(await p.ev(`return (document.querySelector('#toast.on')||{}).innerText||''`)), yes ? 45000 : 4000, 200); answer = await p.ev(`return document.querySelector('#toast').innerText`); say('answer:', answer); pic('notifications-on'); fs.writeFileSync(path.join(out, `ask-logcat-${turn}.txt`), system());
+    if (!/ممنوعة|blocked/.test(answer) || !cut()) break;
+    say('the device restarted its own permission screen while it was open: open the app again'); sh(`am force-stop ${CHROME}; am force-stop ${EMU}`); await sleep(1500); start(EMU); p = await page(/\/app/); if (!ok('the app opens again', !!p && await p.until(`document.querySelector('.rows .row')`, 20000))) throw new Error('no page'); await sleep(1500);
+  }
+  if (/تعمل|are on|شُغّلت|Turned on/.test(answer)) {
     note('the test notification is under the app’s own name', await until(() => notes(EMU).length, 25000), { app: notes(EMU), chrome: notes(CHROME) });
-    const w = (await order(eng, snap, 'المكيف يسرّب في غرفة النوم')).wo; const hit = await until(() => notes(EMU).concat(notes(CHROME)).find(t => /المكيف|عاجل|أمر/.test(t)), 25000); note('a new order arrives as a notification', !!hit, { app: notes(EMU), chrome: notes(CHROME) });
+    /* أمر جديد يصل تنبيهاً. وإن سقط اشتراك الجوال عند خدمة التوصيل فأول تحديث للتطبيق يعيده وحده (دقيقتان على الأقل بين محاولتين: نقدّم الساعة) */
+    const told = async title => {
+      for (let i = 1; i <= 4; i++) {
+        const n = notes(EMU).length + notes(CHROME).length, w = (await order(eng, snap, title + ' ' + i)).wo; if (await until(() => notes(EMU).length + notes(CHROME).length > n, 20000)) return { i, no: w.no };
+        await p.ev(`localStorage.setItem('app_pushAt','1');document.querySelector('[data-a=sync]').click()`); await until(() => p.ev(`return +localStorage.getItem('app_pushAt')>1`), 15000, 500); await sleep(2000);
+      }
+    };
+    const first = await told('المكيف يسرّب في غرفة النوم'); note('a new order arrives as a notification', !!first, [first, { app: notes(EMU), chrome: notes(CHROME) }]);
     sh('cmd statusbar expand-notifications'); await sleep(1800); pic('shade'); l = ui(); const line = l.find(v => /المكيف يسر/.test(v.text));
-    if (line) { tap(line); await sleep(3000); note('pressing it opens that order', await p.until(`decodeURIComponent(location.hash).includes(${JSON.stringify(w.no)})`, 8000), await p.ev('return location.hash')); pic('from-notification'); } else sh('cmd statusbar collapse');
-    }
+    if (line && first) { tap(line); await sleep(3000); note('pressing it opens that order', await p.until(`decodeURIComponent(location.hash).includes(${JSON.stringify(first.no)})`, 8000), await p.ev('return location.hash')); pic('from-notification'); await p.ev(`location.hash='#/home'`); await sleep(1000); } else sh('cmd statusbar collapse');
+    await p.ev(`const s=await (await navigator.serviceWorker.ready).pushManager.getSubscription();return !!s&&s.unsubscribe()`); const again = await told('باب الملحق لا يُغلق'); note('a phone the delivery service forgot signs up again by itself', !!again && again.i > 1, again);
   }
 
   /* 4. رابط أمر من واتساب، وزر الرجوع */

@@ -95,7 +95,7 @@
       }
       const r = await Q.pull(uid);
       if (!S.me || S.me.id !== uid) return;
-      S.net = true; tries = 0; S.at = Date.now(); newBuild(r.build);
+      S.net = true; tries = 0; S.at = Date.now(); newBuild(r.build); Push.keep(r.push === false);
       if (r.snap || sent) { S.logs.forEach(x => { x.old = true; }); S.places.forEach(x => { x.old = true; }); S.extra.forEach(w => { w.slim = true; }); }
       await load(); refresh();
     } catch (e) {
@@ -638,16 +638,27 @@
     can: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
     on() { return this.can && Notification.permission === 'granted' && !!mem.get('push'); },
     ask() { return this.can && Notification.permission !== 'denied' && !this.on() && S.net && !(+mem.get('pushNo') > Date.now()); },
-    async link(test) {
-      const { key } = await Q.api('GET', '/api/tech/push'), g = await navigator.serviceWorker.ready; let s = await g.pushManager.getSubscription();
-      if (s && b64(s.options.applicationServerKey) !== key) { await s.unsubscribe(); s = null; }
+    async link(test, fresh) {
+      const who = S.me.id + lang, { key } = await Q.api('GET', '/api/tech/push'), g = await navigator.serviceWorker.ready; let s = await g.pushManager.getSubscription();
+      if (s && (fresh || b64(s.options.applicationServerKey) !== key)) { await s.unsubscribe(); s = null; }
       s = s || await g.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-      const r = await Q.api('POST', '/api/tech/push', { sub: s.toJSON(), lang, test: !!test }, { timeout: 45000 }); mem.set('push', S.me.id + lang); mem.set('pushAt', String(Date.now())); return r.ok;
+      const r = await Q.api('POST', '/api/tech/push', { sub: s.toJSON(), lang, test: !!test }, { timeout: 45000 });
+      if (r.gone && !fresh) return this.link(test, true);   /* خدمة التوصيل لا تعرف هذا الاشتراك: اشتراك جديد، مرة واحدة */
+      mem.set('push', who); mem.set('pushAt', String(Date.now())); return r.ok;
     },
-    /* كل يوم مرة: قد يتبدل مفتاح الخادم أو اشتراك المتصفح */
-    async keep() { if (this.on() && (mem.get('push') !== S.me.id + lang || Date.now() - (+mem.get('pushAt') || 0) > DAY)) { mem.set('pushAt', String(Date.now())); try { await this.link(); } catch (e) { mem.set('pushAt', null); } } },
+    /* بعد كل تحديث ناجح: قد ينسى الخادم أو خدمة التوصيل أو المتصفح هذا الجوال، فيشترك من جديد وحده. وكل يوم مرة لأن مفتاح الخادم قد يتبدل */
+    async keep(gone) {
+      const age = Date.now() - (+mem.get('pushAt') || 0), who = S.me.id + lang; if (!this.on() || age < 12e4) return;
+      try {
+        const lost = gone || !(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); if (!lost && age < DAY && mem.get('push') === who) return;
+        mem.set('pushAt', String(Date.now())); await this.link(false, lost);
+      } catch (e) { mem.set('pushAt', String(Date.now() - DAY)); }
+    },
     async start() {
-      if (await Notification.requestPermission() !== 'granted') { mem.set('pushNo', String(Date.now() + 7 * DAY)); toast(Notification.permission === 'denied' ? lb('التنبيهات ممنوعة من إعدادات الجوال||Notifications are blocked in the phone settings') : lb('لم تُشغّل التنبيهات||Notifications stay off')); return refresh(); }
+      if (await Notification.requestPermission() !== 'granted') {
+        const den = Notification.permission === 'denied'; if (!den) mem.set('pushNo', String(Date.now() + 7 * DAY));   /* الممنوع يُعرض من جديد متى سُمح به */
+        toast(den ? lb('التنبيهات ممنوعة من إعدادات الجوال||Notifications are blocked in the phone settings') : lb('لم تُشغّل التنبيهات||Notifications stay off')); return refresh();
+      }
       try { const ok = await this.link(true); toast(ok ? lb('التنبيهات تعمل، ووصلك تنبيه تجريبي||Notifications are on. A test one was sent') : lb('شُغّلت، لكن لم يصل التنبيه التجريبي||Turned on, but the test did not arrive'), ok ? 'ok' : 'bad'); }
       catch (e) { console.error(e); toast(e instanceof Q.ApiError ? lb('لا يوجد اتصال بالخادم. حاول بعد قليل||The server cannot be reached. Try again shortly') : lb('تعذّر تشغيل التنبيهات على هذا الجوال||Notifications could not be turned on for this phone'), 'bad'); }
       refresh();
@@ -915,6 +926,6 @@
     S.me = await Q.get('kv', 'me') || null; if (await Q.get('kv', 'bye')) bye();
     if (!S.me) { S.gate = 'login'; return render(); }
     await load(); await render(); if (S.d) scrollTo(0, history.state.y || 0);
-    sync().then(() => { Push.keep(); Q.tidy(S.me.id); });
+    sync().then(() => Q.tidy(S.me.id));
   })();
 })();
