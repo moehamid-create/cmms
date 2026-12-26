@@ -1,9 +1,11 @@
 /* تجربة التطبيق كاملاً على جهاز أندرويد افتراضي، مع صورة لكل خطوة: node android/test/device.js <مجلد الصور>
    نسخة emu تفتح خادماً محلياً ببيانات تجريبية. وإن وُجد public/amlaki.apk يُثبَّت أيضاً ويُفتح على الموقع الحقيقي.
-   LIVE=1 : ينتظر حتى ينشر الموقع ملف الربط، ثم يجب أن يفتح الموقّع بلا شريط عنوان */
+   LIVE=1 : ينتظر حتى ينشر الموقع ملف الربط، ثم يجب أن يفتح الموقّع بلا شريط عنوان
+   LIGHT=1 : لأندرويد القديم: التثبيت والفتح بلا توقف فقط، لأن المتصفح في جهازه الافتراضي أقدم من أن يشغّل الصفحة */
 'use strict';
 const { spawn, spawnSync, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), https = require('https');
 const out = process.argv[2] || 'shots', ROOT = path.join(__dirname, '../..'), PORT = +process.env.EMU_PORT || 3922, INNER = PORT + 1, SITE = 'http://127.0.0.1:' + INNER, HERE = 'https://localhost:' + PORT;
+const LIVE_SITE = 'https://' + /site = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'android/app/build.gradle'), 'utf8'))[1], SIGNED = path.join(ROOT, 'public/amlaki.apk'), TEST_APK = path.join(ROOT, 'out/amlaki-emu.apk');
 const EMU = 'com.amlaki.maintenance.emu', APP = 'com.amlaki.maintenance', LIB = '/com.google.androidbrowserhelper.trusted.', ACT = LIB + 'LauncherActivity', CHROME = 'com.android.chrome';
 fs.mkdirSync(out, { recursive: true });
 const log = []; let fail = 0, n = 0;
@@ -78,6 +80,17 @@ async function fill() {
 }
 let seq = 0; const order = (e, snap, title) => call(e, 'POST', '/api/tech/act', { act: 'new', cid: 'emu-' + Date.now() + '-' + (++seq), compoundId: snap.compounds[0].id, placeId: 'b:' + snap.buildings.find(b => b.compoundId === snap.compounds[0].id).id, title, priority: 'urgent', assign: { kind: 'u', id: snap.users.find(u => u.role === 'tech' && /سامي/.test(u.name)).id } });
 
+/* الفتح من الأيقونة ومن رابط ومن الاختصار */
+async function light() {
+  for (const [file, pkg, url] of [[TEST_APK, EMU, HERE], [SIGNED, APP, LIVE_SITE]].filter(x => fs.existsSync(x[0]))) {
+    const r = adb('install', '-r', '-t', file), v = `-a android.intent.action.VIEW -d '${url}/app#`; ok(pkg + ' installs', /Success/.test(r), r.slice(0, 300));
+    for (const [name, extra, act] of [['icon'], ['link', v + "WO-1'"], ['shortcut', '-f 0x10008000 ' + v + "/new'", LIB + 'ShortcutTrampolineActivity']]) {
+      sh('input keyevent 3'); await sleep(1500); say('start', name, start(pkg, extra, act)); ok('it opens from the ' + name, await until(() => resumed().includes(CHROME), 60000, 1000), resumed()); await sleep(3000); pic(pkg.split('.')[3] ? 'test-' + name : 'signed-' + name);
+    }
+  }
+  const c = crashes(); ok('nothing crashed', !c, c.slice(0, 3000));
+}
+
 (async () => {
   const trust = secure(); server(); await until(async () => (await fetch(SITE + '/healthz')).ok, 30000);
   await fill(); const eng = await user('eng'); await user('sami'); const snap = await call(eng, 'GET', '/api/tech/sync'), first = (await order(eng, snap, 'تسريب تحت المغسلة')).wo.no;
@@ -87,8 +100,10 @@ let seq = 0; const order = (e, snap, title) => call(e, 'POST', '/api/tech/act', 
   sh('settings put global hide_error_dialogs 1; cmd uimode night yes; cmd uimode night no; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; logcat -b crash -c'); ui();   /* رسائل برامج الجهاز الافتراضي نفسه */
   say('android', sh('getprop ro.build.version.release').trim(), 'chrome', (/versionName=(\S+)/.exec(sh('dumpsys package ' + CHROME)) || [])[1] || 'missing', sh('wm size').trim());
 
+  if (process.env.LIGHT) return light();
+
   /* 1. التثبيت والفتح */
-  ok('test build installs', /Success/.test(adb('install', '-r', '-t', path.join(ROOT, 'out/amlaki-emu.apk'))));
+  ok('test build installs', /Success/.test(adb('install', '-r', '-t', TEST_APK)));
   say('start', start(EMU)); for (let i = 0; i < 3; i++) { pic('opening'); await sleep(300); }
   let p = await page(/\/app/, 120000); if (!ok('the app opens the site', !!p, resumed())) throw new Error('no page');
   ok('sign-in page is shown', await p.until(`document.querySelector('form[data-form=login]')`, 20000)); await sleep(1500); pic('sign-in');
@@ -138,12 +153,11 @@ let seq = 0; const order = (e, snap, title) => call(e, 'POST', '/api/tech/act', 
   if (p) ok('no errors in the page', !p.errs.length, p.errs);
 
   /* 7. الملف الموقّع نفسه، على الموقع الحقيقي */
-  const apk = path.join(ROOT, 'public/amlaki.apk');
-  if (fs.existsSync(apk)) {
-    const live = 'https://' + /site = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'android/app/build.gradle'), 'utf8'))[1], links = x => JSON.stringify(x), want = links(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assetlinks.json'), 'utf8')));
-    const linked = () => fetch(live + '/.well-known/assetlinks.json').then(r => r.json()).then(j => links(j) === want); if (process.env.LIVE) ok('the site publishes its link to the app', await until(linked, 600000, 15000)); else await linked().catch(() => {});
-    const r = adb('install', '-r', apk); ok('the signed file installs', /Success/.test(r), r.slice(0, 300)); sh('am force-stop ' + CHROME); say('start', start(APP)); await sleep(2500); pic('signed-opening');
-    const q = await page(/onrender\.com/, 90000); ok('the signed app opens the live site', !!q, resumed()); await sleep(6000); pic('signed'); l = ui(); const b = bar(l); (process.env.LIVE ? ok : note)('live site: full screen, no address bar', !b.length, b);
+  if (fs.existsSync(SIGNED)) {
+    const links = x => JSON.stringify(x), want = links(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assetlinks.json'), 'utf8')));
+    const linked = () => fetch(LIVE_SITE + '/.well-known/assetlinks.json').then(r => r.json()).then(j => links(j) === want); if (process.env.LIVE) ok('the site publishes its link to the app', await until(linked, 600000, 15000)); else await linked().catch(() => {});
+    const r = adb('install', '-r', SIGNED); ok('the signed file installs', /Success/.test(r), r.slice(0, 300)); sh('am force-stop ' + CHROME); say('start', start(APP)); await sleep(2500); pic('signed-opening');
+    const q = await page(/onrender\.com/, 90000); ok('the signed app opens the live site', !!q, resumed()); if (process.env.LIVE) ok('and shows its sign-in page', q && await q.until(`document.querySelector('form[data-form=login]')`, 60000)); await sleep(6000); pic('signed'); l = ui(); const b = bar(l); (process.env.LIVE ? ok : note)('live site: full screen, no address bar', !b.length, b);
     sh(`pm verify-app-links --re-verify ${APP}`); await sleep(8000); say(sh(`pm get-app-links ${APP}`).trim()); say(sh(`cmd shortcut get-shortcuts --flags 1 ${APP}`).slice(0, 600));
   }
   sh('input keyevent 3'); await sleep(1200); sh('input swipe 540 1900 540 500 250'); await sleep(2000); pic('icons');
