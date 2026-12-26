@@ -116,8 +116,11 @@ async function light() {
 
   /* 3. التنبيهات: الإذن باسم التطبيق، ثم تنبيه حقيقي عبر Google */
   if (note('the home page offers notifications', await p.until(`document.querySelector('[data-a=push]')`, 5000)), await p.ev(`return !!document.querySelector('[data-a=push]')`)) {
-    p.ev(`document.querySelector('[data-a=push]').click()`).catch(() => {}); await sleep(3500); pic('ask'); l = ui();
-    const yes = l.find(v => /permission_allow_button$/.test(v.id)); note('android asks in the name of the app', !!yes && l.some(v => /أملاكي|Amlaki/.test(v.text) && /permission/.test(v.id)), l.filter(v => v.text).map(v => v.text).slice(0, 8)); tap(yes);
+    const allow = l => l.find(v => /permission_allow_button$/.test(v.id)), dialog = ms => until(() => { l = ui(); return allow(l); }, ms, 500);
+    p.ev(`document.querySelector('[data-a=push]').click()`).catch(() => {}); let yes = await dialog(15000); pic('ask');
+    note('android asks in the name of the app', !!yes && l.some(v => /أملاكي|Amlaki/.test(v.text) && /permission/.test(v.id)), [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()]);
+    if (yes) { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await sleep(2500); yes = await dialog(6000); pic('ask-turned'); ok('turning the phone keeps the question open', !!yes, [l.filter(v => v.text).map(v => v.text).slice(0, 8), resumed()]); sh('settings put system user_rotation 0'); await sleep(2000); yes = await dialog(6000); }
+    tap(yes);
     await until(async () => /التنبيهات|تعذّر|لم تُشغّل|شُغّلت|لا يوجد/.test(await p.ev(`return (document.querySelector('#toast.on')||{}).innerText||''`)), 45000, 200); const answer = await p.ev(`return document.querySelector('#toast').innerText`); say('answer:', answer); pic('notifications-on');
     if (/تعمل|are on/.test(answer)) {
     note('the test notification is under the app’s own name', await until(() => notes(EMU).length, 25000), { app: notes(EMU), chrome: notes(CHROME) });
@@ -134,7 +137,7 @@ async function light() {
 
   /* 5. الكتابة بلوحة المفاتيح */
   await p.ev('window.stillHere=1');   /* كما يرسله أندرويد من اختصار الأيقونة: NEW_TASK + CLEAR_TASK */
-  say('shortcut', start(EMU, `-f 0x10008000 -a android.intent.action.VIEW -d '${HERE}/app#/new'`, LIB + 'ShortcutTrampolineActivity')); await sleep(2500); p = await page(/\/app/) || p; ok('the icon’s shortcut opens a new report', await p.until(`document.querySelector('#n-title')`, 10000), await p.ev('return location.href')); note('without closing what was open', await p.ev('return window.stillHere===1')); await p.ev(`document.querySelector('#n-title').scrollIntoView({block:'center'})`); await sleep(500);
+  say('shortcut', start(EMU, `-f 0x10008000 -a android.intent.action.VIEW -d '${HERE}/app#/new'`, LIB + 'ShortcutTrampolineActivity')); await sleep(2500); p = await page(/#\/new/, 20000) || await page(/\/app/) || p; ok('the icon’s shortcut opens a new report', await p.until(`document.querySelector('#n-title')`, 10000), await p.ev('return location.href')); note('without closing what was open', await p.ev('return window.stillHere===1')); await p.ev(`document.querySelector('#n-title').scrollIntoView({block:'center'})`); await sleep(500);
   const box = await p.ev(`const r=document.querySelector('#n-title').getBoundingClientRect();return {x:(r.left+r.width/2)*devicePixelRatio,y:(r.top+r.height/2)*devicePixelRatio}`), web = ui().find(v => /webkit\.WebView|web\.ContentView/.test(v.cls) || /compositor_view_holder/.test(v.id)); sh(`input tap ${Math.round(box.x)} ${Math.round(box.y + (web ? web.top : 0))}`); await sleep(2500); sh('input text Leak'); await sleep(800); pic('keyboard');
   const kb = await p.ev(`const r=document.querySelector('#n-title').getBoundingClientRect(),b=document.querySelector('[data-a=submit]'),c=b&&b.getBoundingClientRect();return {typed:document.querySelector('#n-title').value,field:[Math.round(r.top),Math.round(r.bottom)],button:c&&[Math.round(c.top),Math.round(c.bottom)],visible:Math.round(visualViewport.height),inner:innerHeight}`); ok('typing works, and the field stays visible above the button and the keyboard', /leak/i.test(kb.typed) && kb.field[0] >= 0 && kb.field[1] <= Math.min(kb.visible, kb.button ? kb.button[0] : 1e9), kb); say('keyboard', kb); sh('input keyevent 111'); await sleep(600);
 
@@ -163,6 +166,6 @@ async function light() {
   sh('input keyevent 3'); await sleep(1200); sh('input swipe 540 1900 540 500 250'); await sleep(2000); pic('icons');
   const c = crashes(); ok('nothing crashed', !c, c.slice(0, 3000));
 })().catch(e => { say('FAIL stopped:', e.stack); fail++; pic('stopped'); try { say(crashes().slice(0, 4000) || 'no crash recorded', resumed()); } catch (x) {} }).finally(() => {
-  try { fs.writeFileSync(path.join(out, 'logcat.txt'), adb('logcat', '-d', '-v', 'time').split('\n').filter(x => /TWA|OriginVerif|DigitalAsset|amlaki|CustomTab|chromium|AndroidRuntime|push|GCM/i.test(x)).slice(-1500).join('\n')); } catch (e) {}
+  try { fs.writeFileSync(path.join(out, 'logcat.txt'), adb('logcat', '-d', '-v', 'time').split('\n').filter(x => /TWA|OriginVerif|DigitalAsset|amlaki|CustomTab|chromium|AndroidRuntime|push|GCM|ActivityTaskManager|ActivityManager|Permission|one set of|config/i.test(x)).slice(-4000).join('\n')); } catch (e) {}
   say(fail ? fail + ' FAILED' : 'ALL OK'); fs.writeFileSync(path.join(out, 'report.txt'), log.join('\n') + '\n'); try { srv.kill(); } catch (e) {} try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) {} process.exit(fail ? 1 : 0);
 });

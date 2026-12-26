@@ -57,7 +57,11 @@
         <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
             <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/launch_url" />
         </activity>
-        <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" android:exported="false" />
+        <!-- configChanges: لو أدار المستخدم الجوال أثناء السؤال يبقى السؤال. بدونه تُنشأ الشاشة من جديد فتُحسب الإجابة «ممنوع» -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|locale|layoutDirection|keyboard|keyboardHidden|navigation"
+            android:exported="false" />
 
         <!-- التنبيهات تظهر باسم «أملاكي» وأيقونته، لا باسم Chrome -->
         <service
