@@ -35,8 +35,9 @@ android {
             applicationIdSuffix = '.emu'
             matchingFallbacks = ['release']
             resValue 'string', 'host', 'localhost'
-            resValue 'string', 'launch_url', 'http://localhost:3922/app'
-            resValue 'string', 'asset_statements', "[{\\\"relation\\\":[\\\"delegate_permission/common.handle_all_urls\\\"],\\\"target\\\":{\\\"namespace\\\":\\\"web\\\",\\\"site\\\":\\\"http://localhost:3922\\\"}}]"
+            resValue 'string', 'launch_url', 'https://localhost:3922/app'
+            resValue 'string', 'new_url', 'https://localhost:3922/app#/new'
+            resValue 'string', 'asset_statements', "[{\\\"relation\\\":[\\\"delegate_permission/common.handle_all_urls\\\"],\\\"target\\\":{\\\"namespace\\\":\\\"web\\\",\\\"site\\\":\\\"https://localhost:3922\\\"}}]"
         }
     }
 

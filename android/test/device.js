@@ -1,10 +1,10 @@
 /* تجربة التطبيق كاملاً على جهاز أندرويد افتراضي، مع صورة لكل خطوة: node android/test/device.js <مجلد الصور>
    نسخة emu تفتح خادماً محلياً ببيانات تجريبية. وإن وُجد public/amlaki.apk يُثبَّت أيضاً ويُفتح على الموقع الحقيقي.
-   LIVE=1 : يجب أن يفتح الموقّع بلا شريط عنوان (بعد نشر /app و assetlinks.json) */
+   LIVE=1 : ينتظر حتى ينشر الموقع ملف الربط، ثم يجب أن يفتح الموقّع بلا شريط عنوان */
 'use strict';
-const { spawn, spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-const out = process.argv[2] || 'shots', ROOT = path.join(__dirname, '../..'), PORT = +process.env.EMU_PORT || 3922, SITE = 'http://127.0.0.1:' + PORT, HERE = 'http://localhost:' + PORT;
-const EMU = 'com.amlaki.maintenance.emu', APP = 'com.amlaki.maintenance', ACT = '/com.google.androidbrowserhelper.trusted.LauncherActivity', CHROME = 'com.android.chrome';
+const { spawn, spawnSync, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), https = require('https');
+const out = process.argv[2] || 'shots', ROOT = path.join(__dirname, '../..'), PORT = +process.env.EMU_PORT || 3922, INNER = PORT + 1, SITE = 'http://127.0.0.1:' + INNER, HERE = 'https://localhost:' + PORT;
+const EMU = 'com.amlaki.maintenance.emu', APP = 'com.amlaki.maintenance', LIB = '/com.google.androidbrowserhelper.trusted.', ACT = LIB + 'LauncherActivity', CHROME = 'com.android.chrome';
 fs.mkdirSync(out, { recursive: true });
 const log = []; let fail = 0, n = 0;
 const say = (...a) => { const t = a.map(x => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '); console.log(t); log.push(t); };
@@ -14,15 +14,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const adb = (...a) => { const r = spawnSync('adb', a, { encoding: 'utf8', timeout: 90000, maxBuffer: 1 << 27 }); return (r.stdout || '') + (r.stderr || ''); }, sh = c => adb('shell', c);
 const pic = name => { const r = spawnSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 30000, maxBuffer: 1 << 28 }); fs.writeFileSync(path.join(out, String(++n).padStart(2, '0') + '-' + name + '.png'), r.stdout || ''); };
 const until = async (f, ms = 15000, every = 400) => { for (const t = Date.now(); Date.now() - t < ms;) { try { const v = await f(); if (v) return v; } catch (e) {} await sleep(every); } return null; };
-/* ما على الشاشة كما يراه نظام أندرويد نفسه */
+/* ما على الشاشة كما يراه نظام أندرويد نفسه. ورسالة «التطبيق لا يستجيب» لبرنامج آخر في الجهاز الافتراضي البطيء تُغلق أولاً */
 function ui() {
+  for (let i = 0; ; i++) {
+    const l = look(), b = l.find(v => /\baerr_(wait|close|restart)$/.test(v.id)); if (!b || i > 3) return l;
+    const t = (l.find(v => /alertTitle$/.test(v.id)) || {}).text || '?'; say('system message closed:', t); if (/أملاكي|Amlaki/.test(t)) ok('our app keeps responding', false, t); tap(b); sh('sleep 1');
+  }
+}
+function look() {
   let x = ''; for (let i = 0; i < 4 && !x.includes('<hierarchy'); i++) { sh('uiautomator dump /sdcard/ui.xml'); x = adb('exec-out', 'cat', '/sdcard/ui.xml'); }
   return [...x.matchAll(/<node [^>]*>/g)].map(m => { const g = k => (new RegExp(' ' + k + '="([^"]*)"').exec(m[0]) || [])[1] || '', b = (/\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(g('bounds')) || []).slice(1).map(Number); return { id: g('resource-id'), text: g('text') || g('content-desc'), pkg: g('package'), cls: g('class'), x: (b[0] + b[2]) >> 1, y: (b[1] + b[3]) >> 1, top: b[1], bottom: b[3] }; });
 }
 const tap = v => { if (v) sh(`input tap ${v.x} ${v.y}`); return !!v; }, bar = l => l.filter(v => /url_bar|title_url|custom_tabs_toolbar|toolbar_container|close_button/.test(v.id)).map(v => v.id.split('/').pop() + '=' + v.text);
 const resumed = () => (/(?:topResumedActivity|mResumedActivity)[^\n]*/.exec(sh('dumpsys activity activities')) || [''])[0].trim();
 const notes = pkg => sh('dumpsys notification --noredact').split(/\n(?=\s*NotificationRecord\()/).filter(b => b.includes('pkg=' + pkg)).map(b => (/android\.title=\w+ \(([^\n]*)\)/.exec(b) || [])[1]).filter(Boolean);
-const start = (pkg, extra) => sh(`am start -W -n ${pkg}${ACT} ${extra || ''}`).match(/Status: \w+|TotalTime: \d+|Error[^\n]*/g);
+const start = (pkg, extra, act) => sh(`am start -W -n ${pkg}${act || ACT} ${extra || ''}`).match(/Status: \w+|TotalTime: \d+|Error[^\n]*/g);
+const crashes = () => sh('logcat -b crash -d').split(/(?=^.*FATAL EXCEPTION|^.*\*\*\* \*\*\*)/m).filter(b => /Process: com\.(amlaki|android\.chrome)|>>> com\.(amlaki|android\.chrome)/.test(b)).join('\n');
 
 /* الصفحة داخل Chrome، بنفس منفذ أدوات المطور */
 async function page(re, ms = 40000) {
@@ -40,10 +47,24 @@ async function page(re, ms = 40000) {
 /* الخادم المحلي وحسابان */
 let srv; const PW = 'Emu#pass-1234';
 function server() {
-  srv = spawn(process.execPath, ['server.js'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: '', PM_SCHEDULER: 'off', NODE_ENV: 'test', SESSION_SECRET: 'emulator-only-secret-0123456789abcdef0123456789' }) });
+  srv = spawn(process.execPath, ['server.js'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { PORT: String(INNER), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: '', PM_SCHEDULER: 'off', NODE_ENV: 'test', SESSION_SECRET: 'emulator-only-secret-0123456789abcdef0123456789' }) });
   const keep = d => fs.appendFileSync(path.join(out, 'server.log'), d); srv.stdout.on('data', keep); srv.stderr.on('data', keep);
 }
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'emu-'));
+/* المكتبة لا تقبل إلا روابط https، فنضع أمام الخادم واجهة https بشهادة مؤقتة يثق بها هذا الجهاز الافتراضي وحده */
+let front; function secure() {
+  const f = x => path.join(DATA, x), run = (...a) => execFileSync('openssl', a, { cwd: DATA, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  fs.writeFileSync(f('ca.cnf'), '[req]\ndistinguished_name=dn\nx509_extensions=ca\nprompt=no\n[dn]\nCN=device test\n[ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign\nsubjectKeyIdentifier=hash\n');
+  fs.writeFileSync(f('leaf.cnf'), '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=localhost\n'); fs.writeFileSync(f('leaf.ext'), 'subjectAltName=DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\nbasicConstraints=critical,CA:FALSE\n');
+  run('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-config', 'ca.cnf', '-keyout', 'ca.key', '-out', 'ca.crt', '-days', '3');
+  run('req', '-new', '-newkey', 'rsa:2048', '-nodes', '-config', 'leaf.cnf', '-keyout', 'leaf.key', '-out', 'leaf.csr');
+  run('x509', '-req', '-in', 'leaf.csr', '-CA', 'ca.crt', '-CAkey', 'ca.key', '-CAcreateserial', '-days', '3', '-extfile', 'leaf.ext', '-out', 'leaf.crt');
+  front = https.createServer({ key: fs.readFileSync(f('leaf.key')), cert: fs.readFileSync(f('leaf.crt'), 'utf8') + fs.readFileSync(f('ca.crt'), 'utf8') }, (q, r) => {
+    const u = http.request({ host: '127.0.0.1', port: INNER, method: q.method, path: q.url, headers: Object.assign({}, q.headers, { 'x-forwarded-proto': 'https' }) }, x => { r.writeHead(x.statusCode, x.headers); x.pipe(r); });
+    u.on('error', () => r.destroy()); q.pipe(u);
+  }); front.listen(PORT, '127.0.0.1');
+  return () => { const d = '/data/misc/user/0/cacerts-added', c = d + '/' + run('x509', '-in', 'ca.crt', '-noout', '-subject_hash_old').trim() + '.0'; sh('mkdir -p ' + d); adb('push', f('ca.crt'), c); sh(`chown -R system:system ${d}; chmod 755 ${d}; chmod 644 ${c}; restorecon -R ${d}`); };
+}
 async function call(s, method, url, body) {
   const r = await fetch(SITE + url, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, !s.web && { 'X-App': '1' }, s.cookie && { cookie: s.cookie }, s.csrf && { 'x-csrf-token': s.csrf }), body: body && JSON.stringify(body) });
   const c = (r.headers.getSetCookie() || []).map(x => x.split(';')[0]).filter(x => !x.endsWith('=')); if (c.length) s.cookie = c.join('; '); const j = await r.json(); if (j.csrf) s.csrf = j.csrf; if (!r.ok) throw new Error(url + ' ' + r.status + ' ' + JSON.stringify(j)); return j;
@@ -59,17 +80,18 @@ async function fill() {
 let seq = 0; const order = (e, snap, title) => call(e, 'POST', '/api/tech/act', { act: 'new', cid: 'emu-' + Date.now() + '-' + (++seq), compoundId: snap.compounds[0].id, placeId: 'b:' + snap.buildings.find(b => b.compoundId === snap.compounds[0].id).id, title, priority: 'urgent', assign: { kind: 'u', id: snap.users.find(u => u.role === 'tech' && /سامي/.test(u.name)).id } });
 
 (async () => {
-  server(); await until(async () => (await fetch(SITE + '/healthz')).ok, 30000);
+  const trust = secure(); server(); await until(async () => (await fetch(SITE + '/healthz')).ok, 30000);
   await fill(); const eng = await user('eng'); await user('sami'); const snap = await call(eng, 'GET', '/api/tech/sync'), first = (await order(eng, snap, 'تسريب تحت المغسلة')).wo.no;
-  adb('wait-for-device'); adb('root'); await sleep(2500); adb('wait-for-device'); adb('reverse', 'tcp:' + PORT, 'tcp:' + PORT);
-  const f = path.join(os.tmpdir(), 'chrome-command-line'); fs.writeFileSync(f, `chrome --disable-fre --no-first-run --no-default-browser-check --remote-allow-origins=* --disable-digital-asset-link-verification-for-url=${HERE}\n`);
+  adb('wait-for-device'); adb('root'); await sleep(2500); adb('wait-for-device'); adb('reverse', 'tcp:' + PORT, 'tcp:' + PORT); trust();
+  const f = path.join(os.tmpdir(), 'chrome-command-line'); fs.writeFileSync(f, `chrome --disable-fre --no-first-run --no-default-browser-check --test-type --ignore-certificate-errors --remote-allow-origins=* --disable-digital-asset-link-verification-for-url=${HERE}\n`);
   adb('push', f, '/data/local/tmp/chrome-command-line'); sh('chmod 644 /data/local/tmp/chrome-command-line; am set-debug-app --persistent ' + CHROME + '; settings put secure show_ime_with_hard_keyboard 1; am force-stop ' + CHROME);
+  sh('settings put global hide_error_dialogs 1; cmd uimode night yes; cmd uimode night no; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; logcat -b crash -c'); ui();   /* رسائل برامج الجهاز الافتراضي نفسه */
   say('android', sh('getprop ro.build.version.release').trim(), 'chrome', (/versionName=(\S+)/.exec(sh('dumpsys package ' + CHROME)) || [])[1] || 'missing', sh('wm size').trim());
 
   /* 1. التثبيت والفتح */
   ok('test build installs', /Success/.test(adb('install', '-r', '-t', path.join(ROOT, 'out/amlaki-emu.apk'))));
   say('start', start(EMU)); for (let i = 0; i < 3; i++) { pic('opening'); await sleep(300); }
-  let p = await page(/\/app/); if (!ok('the app opens the site', !!p, resumed())) throw new Error('no page');
+  let p = await page(/\/app/, 120000); if (!ok('the app opens the site', !!p, resumed())) throw new Error('no page');
   ok('sign-in page is shown', await p.until(`document.querySelector('form[data-form=login]')`, 20000)); await sleep(1500); pic('sign-in');
   let l = ui(); ok('full screen, no address bar', !bar(l).length, bar(l)); ok('it runs as an app', await p.ev(`return matchMedia('(display-mode:standalone)').matches`)); say('page', await p.ev(`return {w:innerWidth,h:innerHeight,screen:screen.height,dpr:devicePixelRatio,ref:document.referrer,lang:navigator.language}`), resumed());
   const got = l.find(v => /^(got it|ok|حسنًا|حسناً|موافق)$/i.test(v.text)); if (got) { say('chrome message:', l.filter(v => v.pkg === CHROME && v.text && v.cls === 'android.widget.TextView').map(v => v.text).slice(-3)); tap(got); }
@@ -97,25 +119,28 @@ let seq = 0; const order = (e, snap, title) => call(e, 'POST', '/api/tech/act', 
   sh('input keyevent 4'); await sleep(1500); say('after back:', await p.ev('return location.hash').catch(() => '-'), resumed()); pic('after-back');
 
   /* 5. الكتابة بلوحة المفاتيح */
-  say('new', start(EMU, `-a android.intent.action.VIEW -d '${HERE}/app#/new'`)); await sleep(2500); p = await page(/\/app/) || p; await p.until(`document.querySelector('#n-title')`, 10000); await p.ev(`document.querySelector('#n-title').scrollIntoView({block:'center'})`); await sleep(500);
+  await p.ev('window.stillHere=1');   /* كما يرسله أندرويد من اختصار الأيقونة: NEW_TASK + CLEAR_TASK */
+  say('shortcut', start(EMU, `-f 0x10008000 -a android.intent.action.VIEW -d '${HERE}/app#/new'`, LIB + 'ShortcutTrampolineActivity')); await sleep(2500); p = await page(/\/app/) || p; ok('the icon’s shortcut opens a new report', await p.until(`document.querySelector('#n-title')`, 10000), await p.ev('return location.href')); note('without closing what was open', await p.ev('return window.stillHere===1')); await p.ev(`document.querySelector('#n-title').scrollIntoView({block:'center'})`); await sleep(500);
   const box = await p.ev(`const r=document.querySelector('#n-title').getBoundingClientRect();return {x:(r.left+r.width/2)*devicePixelRatio,y:(r.top+r.height/2)*devicePixelRatio}`), web = ui().find(v => /webkit\.WebView|web\.ContentView/.test(v.cls) || /compositor_view_holder/.test(v.id)); sh(`input tap ${Math.round(box.x)} ${Math.round(box.y + (web ? web.top : 0))}`); await sleep(2500); sh('input text Leak'); await sleep(800); pic('keyboard');
   const kb = await p.ev(`const r=document.querySelector('#n-title').getBoundingClientRect(),b=document.querySelector('[data-a=submit]'),c=b&&b.getBoundingClientRect();return {typed:document.querySelector('#n-title').value,field:[Math.round(r.top),Math.round(r.bottom)],button:c&&[Math.round(c.top),Math.round(c.bottom)],visible:Math.round(visualViewport.height),inner:innerHeight}`); ok('typing works and the field stays visible above the keyboard', /leak/i.test(kb.typed) && kb.field[0] >= 0 && kb.field[1] <= kb.visible, kb); say('keyboard', kb); sh('input keyevent 111'); await sleep(600);
   await p.ev(`const b=[...document.querySelectorAll('.shot-add,[data-a=shoot],label')].find(x=>/تصوير|Take a photo/.test(x.innerText)&&x.getClientRects().length);if(b)b.click()`).catch(() => {}); await sleep(3500); pic('camera'); say('camera:', resumed()); l = ui(); const cam = l.find(v => /permission_allow(_foreground_only)?_button$/.test(v.id)); if (cam) { tap(cam); await sleep(4000); pic('camera-allowed'); say('camera:', resumed()); } sh('input keyevent 4'); await sleep(800);
 
   /* 6. المظهر الداكن، ثم الفتح والخادم متوقف */
-  sh('cmd uimode night yes; am force-stop ' + CHROME); await sleep(800); srv.kill(); await sleep(800); say('start, dark, server off', start(EMU)); pic('opening-dark'); p = await page(/\/app/); ok('opens without a connection, with my orders', !!p && await p.until(`document.querySelector('.rows .row')`, 15000), p && (await p.text()).slice(0, 200)); await sleep(1500); pic('offline-dark'); sh('cmd uimode night no');
+  sh('cmd uimode night yes; am force-stop ' + CHROME); await sleep(800); srv.kill(); front.close(); front.closeAllConnections(); await sleep(800); say('start, dark, server off', start(EMU)); pic('opening-dark'); p = await page(/\/app/); ok('opens without a connection, with my orders', !!p && await p.until(`document.querySelector('.rows .row')`, 15000), p && (await p.text()).slice(0, 200)); await sleep(1500); pic('offline-dark'); sh('cmd uimode night no');
   if (p) ok('no errors in the page', !p.errs.length, p.errs);
 
   /* 7. الملف الموقّع نفسه، على الموقع الحقيقي */
   const apk = path.join(ROOT, 'public/amlaki.apk');
   if (fs.existsSync(apk)) {
-    sh('logcat -b crash -c'); const r = adb('install', '-r', apk); ok('the signed file installs', /Success/.test(r), r.slice(0, 300)); sh('am force-stop ' + CHROME); say('start', start(APP)); await sleep(2500); pic('signed-opening');
+    const live = 'https://' + /site = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'android/app/build.gradle'), 'utf8'))[1], links = x => JSON.stringify(x), want = links(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assetlinks.json'), 'utf8')));
+    const linked = () => fetch(live + '/.well-known/assetlinks.json').then(r => r.json()).then(j => links(j) === want); if (process.env.LIVE) ok('the site publishes its link to the app', await until(linked, 600000, 15000)); else await linked().catch(() => {});
+    const r = adb('install', '-r', apk); ok('the signed file installs', /Success/.test(r), r.slice(0, 300)); sh('am force-stop ' + CHROME); say('start', start(APP)); await sleep(2500); pic('signed-opening');
     const q = await page(/onrender\.com/, 90000); ok('the signed app opens the live site', !!q, resumed()); await sleep(6000); pic('signed'); l = ui(); const b = bar(l); (process.env.LIVE ? ok : note)('live site: full screen, no address bar', !b.length, b);
     sh(`pm verify-app-links --re-verify ${APP}`); await sleep(8000); say(sh(`pm get-app-links ${APP}`).trim()); say(sh(`cmd shortcut get-shortcuts --flags 1 ${APP}`).slice(0, 600));
   }
   sh('input keyevent 3'); await sleep(1200); sh('input swipe 540 1900 540 500 250'); await sleep(2000); pic('icons');
-  const crash = sh('logcat -b crash -d'); ok('nothing crashed', !/amlaki|FATAL EXCEPTION/.test(crash), crash.slice(0, 1500));
-})().catch(e => { say('FAIL stopped:', e.stack); fail++; pic('stopped'); }).finally(() => {
-  try { fs.writeFileSync(path.join(out, 'logcat.txt'), adb('logcat', '-d', '-v', 'time').split('\n').filter(x => /TWA|OriginVerif|DigitalAsset|amlaki|CustomTab|chromium|push|GCM/i.test(x)).slice(-1500).join('\n')); } catch (e) {}
-  say(fail ? fail + ' FAILED' : 'ALL OK'); fs.writeFileSync(path.join(out, 'report.txt'), log.join('\n') + '\n'); try { srv.kill(); } catch (e) {} process.exit(fail ? 1 : 0);
+  const c = crashes(); ok('nothing crashed', !c, c.slice(0, 3000));
+})().catch(e => { say('FAIL stopped:', e.stack); fail++; pic('stopped'); try { say(crashes().slice(0, 4000) || 'no crash recorded', resumed()); } catch (x) {} }).finally(() => {
+  try { fs.writeFileSync(path.join(out, 'logcat.txt'), adb('logcat', '-d', '-v', 'time').split('\n').filter(x => /TWA|OriginVerif|DigitalAsset|amlaki|CustomTab|chromium|AndroidRuntime|push|GCM/i.test(x)).slice(-1500).join('\n')); } catch (e) {}
+  say(fail ? fail + ' FAILED' : 'ALL OK'); fs.writeFileSync(path.join(out, 'report.txt'), log.join('\n') + '\n'); try { srv.kill(); } catch (e) {} try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) {} process.exit(fail ? 1 : 0);
 });

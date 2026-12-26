@@ -63,6 +63,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LIVE: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
