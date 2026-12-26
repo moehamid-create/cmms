@@ -29,6 +29,7 @@
     n = Math.abs(Math.round(n)); const [ar, en] = N[k]; if (lang !== 'ar') return n + ' ' + en + (n === 1 ? '' : 's');
     const r = n % 100; return n === 1 ? ar[0] : n === 2 ? ar[1] : n + ' ' + (r >= 3 && r <= 10 ? ar[2] : r >= 11 ? ar[3] : ar[4]);
   }
+  const openTxt = n => (lang !== 'ar' ? cnt(n, 'order') + ' open' : n === 1 ? 'أمر واحد مفتوح' : n === 2 ? 'أمران مفتوحان' : cnt(n, 'order') + (n % 100 < 3 ? ' مفتوح' : n % 100 < 11 ? ' مفتوحة' : ' مفتوحاً'));
   const span = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return m < 60 ? cnt(m || 1, 'min') : m < 1440 ? cnt(m / 60, 'hour') : cnt(m / 1440, 'day'); };
   const ago = t => (!t ? '' : Date.now() - t < 6e4 ? lb('الآن||just now') : lang === 'ar' ? 'منذ ' + span(Date.now() - t) : span(Date.now() - t) + ' ago');
   const today = () => M.dayOf(Date.now());
@@ -303,7 +304,7 @@
     const key = cid + '/' + ids, r = S.places.get(key), here = S.d.wos.filter(w => w.compoundId === cid && l.includes(M.placeOf(S.d, w).buildingId)), have = new Set(here.map(w => w.no));
     const all = here.concat(r ? r.wos.filter(w => !have.has(w.no)) : []).sort(R.compare), open = all.filter(w => w.status !== 'closed'), st = ['urgent', 'wait', 'open', 'planned'].find(s => open.some(w => M.plateState(w) === s)) || 'closed';
     if ((!r || r.old) && S.net) fetchPlace(key, cid, ids);
-    return top(esc(b.name), { back: 1 }) + `<section class="sign s-${st}"><div class="sign-a"><span class="sign-n">${Place.plate(b.name) ? `<span>${esc(Place.plate(b.name))}</span>` : ic(PLATE_IC[b.type] || 'bldg', 40)}</span><span class="sign-t"><h1>${open.length ? cnt(open.length, 'order') + lb(' مفتوح|| open') : lb('لا أوامر مفتوحة||No open orders')}</h1><small>${r ? lb('كل ما سُجّل لهذا المكان: ||All orders for this place: ') + r.total : ''}</small></span></div></section>`
+    return top(esc(b.name), { back: 1 }) + `<section class="sign s-${st}"><div class="sign-a"><span class="sign-n">${Place.plate(b.name) ? `<span>${esc(Place.plate(b.name))}</span>` : ic(PLATE_IC[b.type] || 'bldg', 40)}</span><span class="sign-t"><h1>${open.length ? openTxt(open.length) : lb('لا أوامر مفتوحة||No open orders')}</h1><small>${r ? lb('كل ما سُجّل لهذا المكان: ||All orders for this place: ') + r.total : ''}</small></span></div></section>`
       + (r && (r.residents || []).length ? `<section class="sec"><h2>${lb('الساكن||Resident')}</h2><ul class="rows">${r.residents.map(t => `<li class="row"><div class="row-a"><span class="row-t"><b>${esc(t.name)}</b></span></div>${callBtns(t.phone, 'round')}</li>`).join('')}</ul></section>` : '')
       + (r && r.spend ? `<dl class="nums"><div><dt>${lb('تكلفة الأوامر||Order cost')}</dt><dd>${money(r.spend.orders)}</dd></div><div><dt>${lb('الفواتير||Invoices')}</dt><dd>${money(r.spend.receipts)}</dd></div></dl>` : '')
       + (all.length ? `<section class="sec"><h2>${lb('الأوامر||Orders')}</h2><ul class="rows">${all.map(w => row(w, w.status === 'closed' ? { k: '' } : {})).join('')}</ul></section>` : '')
