@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const PORT = 3900 + Math.floor(Math.random() * 400);
+const PORT = 7000 + Math.floor(Math.random() * 400);   /* 4045 و4190 يرفضهما fetch نفسه */
 const BASE = 'http://127.0.0.1:' + PORT;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'cmms-guard-'));
 let fail = 0;
