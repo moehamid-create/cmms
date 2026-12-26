@@ -13,17 +13,17 @@ let fail = 0;
 function ok(name, cond, extra) { if (cond) console.log('ok  ', name); else { fail++; console.log('FAIL', name, extra !== undefined ? JSON.stringify(extra).slice(0, 700) : ''); } }
 
 let srv, log = '';
-function startServer() {
+function startServer(env) {
   srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: process.env.TEST_DATABASE_URL || '', PM_SCHEDULER: 'off', NODE_ENV: 'test',
-      SESSION_SECRET: 'test-secret-0123456789abcdef0123456789abcdef' }), stdio: ['ignore', 'pipe', 'pipe'] });
+      SESSION_SECRET: 'test-secret-0123456789abcdef0123456789abcdef' }, env), stdio: ['ignore', 'pipe', 'pipe'] });
   srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
 }
 async function waitUp() {
   for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/healthz')).ok) return; } catch (e) {} await new Promise(r => setTimeout(r, 100)); }
   throw new Error('server did not start:\n' + log);
 }
-async function restart(before) { const x = new Promise(r => srv.once('exit', r)); srv.kill(); await x; if (before) await before(); startServer(); await waitUp(); }
+async function restart(before, env) { const x = new Promise(r => srv.once('exit', r)); srv.kill(); await x; if (before) await before(); startServer(env); await waitUp(); }
 /* أمر مباشر على القاعدة والخادم متوقف. TEST_DATABASE_URL = نفس الاختبار على Postgres كما في الموقع الحقيقي */
 async function sql(q) {
   if (process.env.TEST_DATABASE_URL) { const c = new (require('pg').Client)({ connectionString: process.env.TEST_DATABASE_URL, ssl: { rejectUnauthorized: false } }); await c.connect(); const r = await c.query(q); await c.end(); return r.rows[0]; }
@@ -78,7 +78,14 @@ function device(name) {
 /* ينتظر وصول التنبيهات، ثم يعيد ما وصل */
 async function pushed(n) { for (let i = 0; i < 60 && inbox.length < n; i++) await new Promise(r => setTimeout(r, 50)); if (!n) await new Promise(r => setTimeout(r, 250)); return inbox.splice(0); }
 
+/* خادم استيقظ قبل قاعدته: عنوان لا يرد أحد عليه */
+let early; function wakeEarly() {
+  early = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(PORT + 2000), HOST: '127.0.0.1', DATABASE_URL: 'postgres://x:x@127.0.0.1:1/x', PM_SCHEDULER: 'off', NODE_ENV: 'test' }), stdio: 'ignore' });
+  return (async () => { for (let i = 0; i < 100; i++) { try { return (await fetch('http://127.0.0.1:' + (PORT + 2000) + '/api/tech/sync', { headers: { 'X-App': '1', cookie: 'cmms_app=' + 'a'.repeat(64) } })).status; } catch (e) { await new Promise(r => setTimeout(r, 200)); } } return 0; })();
+}
+
 (async () => {
+  const asleep = wakeEarly();
   try {
     startServer(); await waitUp(); await new Promise(r => pushSrv.listen(0, '127.0.0.1', r));
     /* تركيب جديد لم يُحفظ فيه شيء من الموقع بعد */
@@ -297,6 +304,18 @@ async function pushed(n) { for (let i = 0; i < 60 && inbox.length < n; i++) awai
     await act(eng, 'WO-T-0006', 'assign', { kind: '' }); await act(eng, 'WO-T-0006', 'assign', { kind: 'u', id: uid('khalid') }); const p9 = await pushed(1); await new Promise(r => setTimeout(r, 200));
     ok('a new subscription replaces the old one of the same phone', p9.concat(inbox.splice(0)).map(m => m.to).join() === 'khalid2', p9.map(m => m.to));
 
+    /* ---- خادم بلا سرّ ثابت في إعداداته ينام ويستيقظ: مفتاح التنبيهات والأجهزة باقية ---- */
+    const nap = async env => { await restart(null, env || { SESSION_SECRET: '' }); for (const s of [kh, eng]) s.csrf = (await api(s, 'GET', '/api/csrf')).body.csrf; }, keyNow = async () => (await api(kh, 'GET', '/api/tech/push')).body.key;
+    await nap(); const key2 = await keyNow();
+    ok('the server lost its secret: new key, and the phone is told to sign up again', !!key2 && key2 !== key && await listed(kh) === false, [key, key2]);
+    await api(kh, 'POST', '/api/tech/push', { sub: device('khalid') }); await nap(); inbox.length = 0;
+    await act(eng, 'WO-T-0006', 'assign', { kind: '' }); await act(eng, 'WO-T-0006', 'assign', { kind: 'u', id: uid('khalid') });
+    ok('without a fixed secret, notifications still arrive after every restart', (await pushed(1)).some(m => m.to === 'khalid') && await keyNow() === key2 && await listed(kh) === true);
+    await nap(); await sql('ALTER TABLE appconfig RENAME TO appconfig_away'); const e5 = await api(kh, 'GET', '/api/tech/push'); await sql('ALTER TABLE appconfig_away RENAME TO appconfig');
+    ok('a key that cannot be read is never replaced', e5.status === 500 && await keyNow() === key2 && await listed(kh) === true, e5);
+    await nap({}); ok('and it stays when a secret is set later', await keyNow() === key2 && await listed(kh) === true);
+    ok('a database that does not answer yet is not a sign-out', await asleep === 503, await asleep);
+
     /* ---- الخروج وتغيير كلمة المرور يوقفان الجهاز ---- */
     const lo = await fetch(BASE + '/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App': '1', cookie: sami.cookie + '; ' + webCk, 'x-csrf-token': sami.csrf }, body: '{}' });
     ok('app sign-out also closes the website it opened', lo.status === 200 && (await api({ cookie: webCk }, 'GET', '/api/state')).status === 401 && (await api(sami, 'GET', '/api/tech/sync')).status === 401);
@@ -332,7 +351,7 @@ async function pushed(n) { for (let i = 0; i < 60 && inbox.length < n; i++) awai
   } catch (e) {
     fail++; console.log('FAIL exception', e.stack, log.slice(-1500));
   } finally {
-    srv.kill(); pushSrv.close();
+    srv.kill(); early.kill(); pushSrv.close();
     setTimeout(() => { try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) {} }, 300);
     console.log(fail ? `\n${fail} failing` : '\nall passed');
     process.exitCode = fail ? 1 : 0;

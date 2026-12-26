@@ -270,16 +270,17 @@ module.exports = function mobile(app, S) {
   }));
 
   /* ---------- تنبيهات الجوال ---------- */
+  /* مفتاح الخادم لدى خدمات التوصيل. لو تبدّل لسكتت كل الجوالات حتى يُفتح التطبيق فيها، لذلك:
+     لا يُستبدل إن تعذّرت قراءته، ولا يُشفَّر بسرّ مؤقت يضيع حين ينام الخادم ويستيقظ */
   let keys = null;
-  async function vapid() {
-    if (keys) return keys;
-    const raw = await S.getConfig('vapid');
-    try { const o = JSON.parse(S.openKey(raw)); if (o && o.pub && o.jwk) return (keys = o); } catch (e) {}
-    /* لا مفتاح بعد، أو تغيّر سرّ الخادم: مفتاح جديد، والاشتراكات القديمة لا تعمل معه */
-    const o = Push.newVapid();
-    if (raw) await S.subs.clear();
-    await S.setConfig('vapid', S.sealKey(JSON.stringify(o)));
-    return (keys = o);
+  const vapid = () => keys || (keys = loadVapid().catch(e => { keys = null; throw e; }));
+  async function loadVapid() {
+    const raw = await S.readConfig('vapid');
+    for (const text of [raw, S.openKey(raw)]) try { const o = JSON.parse(text); if (o && o.pub && o.jwk) return o; } catch (e) {}
+    const o = Push.newVapid(), text = JSON.stringify(o);
+    if (raw) await S.subs.clear();   /* تغيّر سرّ الخادم: الاشتراكات القديمة لا تعمل مع مفتاح جديد */
+    if (!(await S.setConfig('vapid', S.steadySecret ? S.sealKey(text) : text))) throw new Error('vapid key not saved');
+    return o;
   }
   async function deliver(jobs) {
     const v = await vapid(), n = { ok: 0, gone: 0, fail: 0 };

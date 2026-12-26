@@ -285,7 +285,8 @@ app.post('/api/client-errors', (req, res) => {
 
 /* من صاحب الطلب الجاري: يُسجَّل في auth، ونستثنيه من تنبيه ما غيّره بنفسه */
 const reqCtx = new AsyncLocalStorage();
-app.use('/api', (req, res, next) => { sessionsLoaded.then(() => reqCtx.run({}, next)); });
+/* القاعدة لم تستيقظ بعد: «الخادم غير متاح» لا «انتهت جلستك»، وإلا طلب كل جوال الدخول من جديد */
+app.use('/api', (req, res, next) => { sessionsLoaded.then(() => (sessOk ? reqCtx.run({}, next) : res.status(503).json({ error: 'DB' }))); });
 
 /* ---- Simple login rate-limit: 20 attempts / 10 min per IP ---- */
 const loginHits = new Map();
@@ -367,14 +368,13 @@ function sessLoadRows(rows) {
   return n;
 }
 async function sessLoad() {
-  try {
-    const all = async t => (USE_PG ? (await pgPool.query('SELECT * FROM ' + t)).rows : sqlite.prepare('SELECT * FROM ' + t).all());
-    const n = sessLoadRows(await all('sessions'));
-    if (n) console.log('   Sessions restored: ' + n);
-    subs.load(await all('push_subs'));
-    subs.drop(x => !sessions.has(x.skey));
-    await sessPurge();
-  } catch (e) { console.error('session load failed:', e.message); }
+  const all = async t => (USE_PG ? (await pgPool.query('SELECT * FROM ' + t)).rows : sqlite.prepare('SELECT * FROM ' + t).all());
+  const rows = await all('sessions'), devices = await all('push_subs'), n = sessLoadRows(rows);
+  if (n) console.log('   Sessions restored: ' + n);
+  subs.load(devices);
+  subs.drop(x => !sessions.has(x.skey));
+  sessOk = true;
+  await sessPurge();
 }
 /* ---- أجهزة تستقبل التنبيهات: نسخة في الذاكرة وأخرى في القاعدة، وكل جهاز مربوط بجلسته ---- */
 const subs = {
@@ -406,8 +406,8 @@ const subs = {
   async clear() { await Promise.all([...subs.all.keys()].map(id => subs.del(id))); }
 };
 /* أول طلب بعد نوم الخادم يصل قبل تحميل الجلسات من القاعدة: ينتظرها، وإلا بدا المستخدم كأنه لم يسجّل الدخول */
-let sessReady; const sessionsLoaded = new Promise(r => { sessReady = r; });
-if (!USE_PG) sessLoad().then(sessReady);   /* Postgres يُحمَّل بعد pgInit عند الإقلاع */
+let sessReady, sessOk = false; const sessionsLoaded = new Promise(r => { sessReady = r; });
+if (!USE_PG) sessLoad().catch(e => console.error('session load failed:', e.message)).then(sessReady);   /* Postgres يُحمَّل بعد pgInit عند الإقلاع */
 setInterval(() => {
   const now = Date.now();
   for (const [k, v] of sessions) if (sessDead(v, now)) { sessions.delete(k); sessDelete(k); }
@@ -669,13 +669,12 @@ async function writeState(json, expectedVer) {
 /* ---- تشفير كلمات المرور (PBKDF2-SHA256 — مدمج في Node، بلا مكتبات) ----
    التخزين بصيغة: pbkdf2$iterations$salt$hash — لا يمكن عكسها لكلمة المرور */
 /* ---- إعدادات/حالة الخادم العامة (لا تُرسل للمتصفح) — تُستخدم لقفل تسجيل الدخول ---- */
-async function getConfig(key){
-  try{
-    if (USE_PG) { const r = await pgPool.query('SELECT val FROM appconfig WHERE key=$1', [key]); return r.rows[0] ? r.rows[0].val : null; }
-    const r = sqlite.prepare('SELECT val FROM appconfig WHERE key=?').get(key);
-    return r ? r.val : null;
-  }catch(e){ return null; }
+async function readConfig(key){   /* يرمي خطأ عند تعذّر القراءة: «لا يوجد» شيء آخر */
+  if (USE_PG) { const r = await pgPool.query('SELECT val FROM appconfig WHERE key=$1', [key]); return r.rows[0] ? r.rows[0].val : null; }
+  const r = sqlite.prepare('SELECT val FROM appconfig WHERE key=?').get(key);
+  return r ? r.val : null;
 }
+async function getConfig(key){ try { return await readConfig(key); } catch (e) { return null; } }
 async function setConfig(key, val){
   try{
     if (USE_PG) { await pgPool.query(`INSERT INTO appconfig(key,val) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET val=EXCLUDED.val`, [key, val == null ? '' : String(val)]); return true; }
@@ -1028,6 +1027,8 @@ const RcptAI = require('./receipts-ai');   /* قراءة الإيصالات با
    يُخزَّن في appconfig مشفّراً (AES-256-GCM) ولا يُرسل للمتصفح أبداً؛ الواجهة ترى آخر 4 أحرف فقط.
    مفتاح التشفير من AI_KEY_SECRET أو SESSION_SECRET — تغييره يُبطل المفاتيح المحفوظة فيعيد كل مستخدم إدخال مفتاحه. */
 const AI_SEAL = crypto.createHash('sha256').update('cmms-ai-key:' + (process.env.AI_KEY_SECRET || sessionSecret)).digest();
+/* بلا سرّ في إعدادات الخادم يتبدل السرّ مع كل إعادة تشغيل: ما يُشفَّر به يضيع */
+const steadySecret = !!process.env.AI_KEY_SECRET || (process.env.SESSION_SECRET || '').length >= 32;
 function sealKey(plain){
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', AI_SEAL, iv);
   const enc = Buffer.concat([c.update(String(plain), 'utf8'), c.final()]);
@@ -2699,7 +2700,7 @@ function pushNotif(d, text, compoundId, key) {
 }
 /* ---- تطبيق الجوال: /api/tech/* و /api/pulse (mobile.js) ---- */
 const phone = MobileApp(app, { auth, csrfToken, getState, setState, stateVer, serialized, hasFile, boundedHit, hits: pubHits, gaugeCheck, isoDay, teamIdsOf, normPhone, pushNotif,
-  getConfig, setConfig, sealKey, openKey, subs, build: () => appBuild(), siteUrl: () => process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://example.com',
+  readConfig, setConfig, sealKey, openKey, steadySecret, subs, build: () => appBuild(), siteUrl: () => process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://example.com',
   /* الكوكي تنتهي بتاريخها: نجددها مرة في اليوم ما دام التطبيق يُستعمل */
   keepSession(req, res, a) { if (isApp(req) && Date.now() - (a.session.ckAt || 0) > 864e5) { a.session.ckAt = Date.now(); res.cookie(appCookie, a.token, cookieOpts(APP_TTL)); } } });
 
@@ -2767,7 +2768,6 @@ const server = app.listen(PORT, HOST, async ()=>{
       catch (e) {
         console.error('⚠️ Postgres init failed (attempt ' + i + '):', e.message);
         if (i === 4) sessReady();
-        if (i === 60) break;
         await new Promise(r => setTimeout(r, Math.min(15000, i * 1000)));
       }
     }

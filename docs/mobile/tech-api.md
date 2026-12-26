@@ -14,6 +14,7 @@ What `public/app.js` and `public/app-sw.js` (served at `/app`) expect from `mobi
 - An account still on the default password gets `403 PW_CHANGE` until `POST /api/password {current, next}`.
 - Changing a password, a role, or removing a user ends that user's other sessions on every device.
 - `POST /api/tech/web` turns an app session into a website session, for "Open the full website". If somebody else is signed in to the website in that browser the answer is `409 OTHER_USER` with their `name`; the app asks, then repeats with `{force:true}`.
+- While the database is still waking up every `/api` request answers `503 {error:'DB'}`, never `401`: the phone keeps working from its own copy and nobody is asked to sign in again.
 
 ## Who can use it
 
@@ -63,7 +64,7 @@ Photos are uploaded first with `POST /api/uploads` (raw image body), then named 
 
 ## Notifications
 
-Web Push written in `push.js` (RFC 8291 and 8292, no library). The key pair is made on first use and kept in the database.
+Web Push written in `push.js` (RFC 8291 and 8292, no library). The key pair is made on first use and kept in the database, encrypted when the server has a fixed secret (`AI_KEY_SECRET` or `SESSION_SECRET`) and as it is otherwise. It must not change: phones would stay silent until each one opens the app again. So a failed read answers `500` and never makes a new pair.
 
 - `GET /api/tech/push` → `{key}`. `POST /api/tech/push {sub, lang, test}` adds this phone, `{off: endpoint}` removes it.
 - `push-events.js` compares the orders before and after every save, whether it came from the app, the website or a resident. It decides who is told: the assignee, the team, the managers of that compound. The person who made the change is never notified.
