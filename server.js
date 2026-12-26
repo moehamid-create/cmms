@@ -584,6 +584,7 @@ function normalizeState(d){
   ['seq','prSeq','poSeq','rnSeq','prjSeq','ctSeq'].forEach(k=>{ if(d[k]==null) d[k]=0; });
   if(!Array.isArray(d.users)) d.users=[];
   if(!Array.isArray(d.compounds)) d.compounds=[];
+  normalizeUserList(d.users,d.compounds);   /* قبل أول حفظ من الموقع لا يكون للمستخدمين مجمع، فلا يراهم تطبيق الجوال للإسناد */
   if(!Array.isArray(d.assets)) d.assets=[];
 
   // إذا لم تكن هناك فِرق موجودة في قاعدة بيانات قديمة، ننشئ الفِرق الافتراضية

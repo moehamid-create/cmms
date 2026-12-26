@@ -81,6 +81,9 @@ async function pushed(n) { for (let i = 0; i < 60 && inbox.length < n; i++) awai
 (async () => {
   try {
     startServer(); await waitUp(); await new Promise(r => pushSrv.listen(0, '127.0.0.1', r));
+    /* تركيب جديد لم يُحفظ فيه شيء من الموقع بعد */
+    const e0 = await login('eng', true), n0 = (await api(e0, 'GET', '/api/tech/sync')).body, t0 = n0.users.find(u => u.role === 'tech');
+    ok('a new installation: the engineer can already assign', !!t0 && (await api(e0, 'POST', '/api/tech/act', { act: 'new', cid: 'first-000001', compoundId: n0.compounds[0].id, placeId: 'b:' + n0.buildings[0].id, title: 'first', priority: 'normal', assign: { kind: 'u', id: t0.id } })).status === 200, n0.users);
     const admin = await login('admin'), W = await api(admin, 'GET', '/api/state'), data = JSON.parse(JSON.stringify(W.body.data));
     const cid = data.compounds[0].id, uid = u => data.users.find(x => x.u === u).id, bld = n => data.buildings.find(b => b.name === 'فيلا ' + n).id;
     const hvac = data.teams.find(t => t.code === 'TM-HVAC'), other = 'Cother';

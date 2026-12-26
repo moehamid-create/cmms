@@ -70,10 +70,9 @@ async function call(s, method, url, body) {
   const c = (r.headers.getSetCookie() || []).map(x => x.split(';')[0]).filter(x => !x.endsWith('=')); if (c.length) s.cookie = c.join('; '); const j = await r.json(); if (j.csrf) s.csrf = j.csrf; if (!r.ok) throw new Error(url + ' ' + r.status + ' ' + JSON.stringify(j)); return j;
 }
 async function user(u, web) { const s = { web }; await call(s, 'POST', '/api/login', { u, p: '1234' }); await call(s, 'POST', '/api/password', { current: '1234', next: PW }); return s; }
-/* خادم جديد فيه مجمع واحد وفلل، والمستخدمون غير مربوطين به بعد */
+/* خادم جديد فيه مجمع واحد وفلل: ثلاثة أوامر للفني */
 async function fill() {
   const a = await user('admin', true), { data: d, ver } = await call(a, 'GET', '/api/state'), cid = d.compounds[0].id, sami = d.users.find(u => u.u === 'sami'), day = x => new Date(Date.now() + x * 864e5).toISOString().slice(0, 10);
-  d.users.forEach(u => { if (u.role !== 'admin') u.cmpIds = [cid]; });
   [['انقطاع الكهرباء عن الملحق', 'فيلا 21', 'urgent', -1], ['سخان الماء لا يعمل', 'فيلا 8', 'high', 0], ['صوت من مروحة المطبخ', 'فيلا 33', 'normal', 3]].forEach(([title, b, priority, x], i) => d.wos.unshift({ id: 'Wemu' + i, no: 'WO-T-000' + (i + 1), title, desc: '', status: 'open', priority, type: 'fault', compoundId: cid, buildingId: (d.buildings.find(y => y.name === b) || {}).id || '', bname: b, assigneeId: sami.id, assigneeName: sami.name, teamId: '', dueDate: day(x), createdAt: Date.now() - 36e5 * (i + 2), photos: [], parts: [], checklist: [] }));
   await call(a, 'POST', '/api/state', { baseVer: ver, data: d });
 }
