@@ -1,0 +1,16 @@
+(node:2985) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✅ CMMS server running:
+   DB:      sqlite:/tmp/emu-qzToRJ/cmms.db
+   Local:   http://localhost:3923
+   Network: http://10.1.0.149:3923
+[api] POST /api/login 200 246ms
+[api] POST /api/password 200 57ms
+[api] GET /api/state 200 12ms
+[api] POST /api/state 200 5ms
+[api] POST /api/login 200 43ms
+[api] POST /api/password 200 61ms
+[api] POST /api/login 200 27ms
+[api] POST /api/password 200 80ms
+[api] GET /api/tech/sync 200 23ms
+[api] POST /api/tech/act 200 10ms

@@ -1,0 +1,18 @@
+android 10 chrome 74.0.3729.185 Physical size: 1080x2400
+ok   com.amlaki.maintenance.emu installs 
+start icon ["Status: ok","TotalTime: 1909"]
+ok   it opens from the icon 
+ok   a browser that is too old says what to do 
+start link ["Status: ok","TotalTime: 2948"]
+ok   it opens from the link 
+start shortcut ["Status: ok","TotalTime: 1703"]
+ok   it opens from the shortcut 
+ok   com.amlaki.maintenance installs 
+start icon ["Status: ok","TotalTime: 1303"]
+ok   it opens from the icon 
+start link ["Status: ok","TotalTime: 458"]
+ok   it opens from the link 
+start shortcut ["Status: ok","TotalTime: 982"]
+ok   it opens from the shortcut 
+ok   nothing crashed 
+ALL OK

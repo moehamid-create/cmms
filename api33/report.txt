@@ -1,0 +1,61 @@
+android 13 chrome 109.0.5414.123 Physical size: 1080x2400
+ok   test build installs 
+start ["Status: ok","TotalTime: 3935"]
+ok   the app opens the site 
+ok   sign-in page is shown 
+ok   full screen, no address bar 
+ok   chrome does not offer to translate it 
+ok   it runs as an app 
+page {"w":412,"h":842,"screen":915,"dpr":2.625,"ref":"android-app://com.amlaki.maintenance.emu/","lang":"en-US"} topResumedActivity=ActivityRecord{6cdb6f5 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity} t9}
+ok   signed in, my work is listed 
+ok   the home page offers notifications 
+ok   android asks in the name of the app 
+answer: التنبيهات ممنوعة من إعدادات الجوال
+android closed the question by itself
+ok   closed and opened again, still signed in 
+ok   and the app offers notifications again 
+ok   turning the phone keeps the question open 
+answer: شُغّلت، لكن لم يصل التنبيه التجريبي
+note the test notification is under the app’s own name {"app":[],"chrome":[]}
+ok   a new order arrives as a notification 
+ok   pressing it opens that order 
+ok   a phone the delivery service forgot signs up again by itself 
+link ["Status: ok","TotalTime: 727"]
+ok   a link opens its order 
+after back: #/home topResumedActivity=ActivityRecord{dfb0ed3 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity} t10}
+shortcut ["Status: ok"]
+ok   the icon’s shortcut opens a new report 
+note without closing what was open 
+ok   typing works, and the field stays visible above the button and the keyboard 
+keyboard {"typed":"Leak","field":[381,433],"button":[464,520],"visible":530,"inner":530}
+camera: com.android.permissioncontroller:id/permission_allow_foreground_only_button
+camera: com.android.camera2:id/shutter_button
+camera: com.android.camera2:id/done_button
+camera: topResumedActivity=ActivityRecord{dc8e624 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabActivity} t14}
+ok   a photo from the camera is added to the report 
+start, dark, server off ["Status: ok","TotalTime: 515"]
+ok   opens without a connection, with my orders 
+ok   no errors in the page 
+ok   the signed file installs 
+start ["Status: ok","TotalTime: 1010"]
+ok   the signed app opens the live site 
+note live site: full screen, no address bar ["toolbar_container=","close_button=Close tab","title_url_container=","url_bar=cmms-pmar.onrender.com"]
+com.amlaki.maintenance:
+    ID: 63cbe4ab-169d-419f-ba5e-1898a79d3a56
+    Signatures: [D6:C5:BB:E1:A8:D5:6D:D1:17:8E:96:96:73:39:FA:78:AD:EA:C0:F3:1C:94:5E:DC:E4:F2:6B:B0:85:BD:A9:53]
+    Domain verification state:
+      cmms-pmar.onrender.com: 1024
+ShortcutInfo {id=new, flags=0x1a4 [ImManIc-rStr]
+  packageName=com.amlaki.maintenance
+  activity=ComponentInfo{com.amlaki.maintenance/com.google.androidbrowserhelper.trusted.LauncherActivity}
+  shortLabel=New report, resId=2131558446[new_report]
+  longLabel=New report, resId=2131558446[new_report]
+  disabledMessage=null, resId=0[null]
+  disabledReason=[Not disabled]
+  categories=null
+  persons=null
+  icon=null
+  rank=0, timestamp=1798294367920
+  intents=[Intent { act=android.intent.action.VIEW dat= flg=0x1000c000 cmp=com.amlaki.maintenance/com.google.androidbrowserhelper.trusted.ShortcutTrampo
+ok   nothing crashed 
+ALL OK
