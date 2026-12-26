@@ -6,7 +6,7 @@ const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'cmms-portal-'));
 let fail = 0, log = '';
 function ok(name, cond, extra) { if (cond) console.log('ok  ', name); else { fail++; console.log('FAIL', name, extra !== undefined ? JSON.stringify(extra) : ''); } }
 const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-  env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: '', PM_SCHEDULER: 'off', NODE_ENV: 'test',
+  env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: process.env.TEST_DATABASE_URL || '', PM_SCHEDULER: 'off', NODE_ENV: 'test',
     SESSION_SECRET: 'test-secret-0123456789abcdef0123456789abcdef' }), stdio: ['ignore', 'pipe', 'pipe'] });
 srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
 async function api(s, method, url, body) {

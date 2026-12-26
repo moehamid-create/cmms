@@ -15,7 +15,7 @@ function ok(name, cond, extra) { if (cond) console.log('ok  ', name); else { fai
 let srv, log = '';
 function startServer() {
   srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: '', PM_SCHEDULER: 'off', NODE_ENV: 'test',
+    env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: DATA, DATABASE_URL: process.env.TEST_DATABASE_URL || '', PM_SCHEDULER: 'off', NODE_ENV: 'test',
       SESSION_SECRET: 'test-secret-0123456789abcdef0123456789abcdef' }), stdio: ['ignore', 'pipe', 'pipe'] });
   srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
 }
@@ -23,7 +23,12 @@ async function waitUp() {
   for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/healthz')).ok) return; } catch (e) {} await new Promise(r => setTimeout(r, 100)); }
   throw new Error('server did not start:\n' + log);
 }
-async function restart(before) { const x = new Promise(r => srv.once('exit', r)); srv.kill(); await x; if (before) before(); startServer(); await waitUp(); }
+async function restart(before) { const x = new Promise(r => srv.once('exit', r)); srv.kill(); await x; if (before) await before(); startServer(); await waitUp(); }
+/* أمر مباشر على القاعدة والخادم متوقف. TEST_DATABASE_URL = نفس الاختبار على Postgres كما في الموقع الحقيقي */
+async function sql(q) {
+  if (process.env.TEST_DATABASE_URL) { const c = new (require('pg').Client)({ connectionString: process.env.TEST_DATABASE_URL, ssl: { rejectUnauthorized: false } }); await c.connect(); const r = await c.query(q); await c.end(); return r.rows[0]; }
+  const x = new (require('node:sqlite').DatabaseSync)(path.join(DATA, 'cmms.db')), s = x.prepare(q), r = /^select/i.test(q) ? s.get() : s.run(); x.close(); return r;
+}
 const jar = r => (r.headers.getSetCookie ? r.headers.getSetCookie() : []).map(c => c.split(';')[0]);
 const PW = {};
 /* web = موقع، app = تطبيق الجوال */
@@ -308,11 +313,10 @@ async function pushed(n) { for (let i = 0; i < 60 && inbox.length < n; i++) awai
     ok('old worker removes itself', /unregister/.test((await api(null, 'GET', '/tech-sw.js')).text));
 
     /* ---- بيانات لا تُقرأ: خطأ، ولا تُمسح ---- */
-    const file = path.join(DATA, 'cmms.db'), { DatabaseSync } = require('node:sqlite');
-    await restart(() => { const x = new DatabaseSync(file); x.prepare("UPDATE appstate SET data=substr(data,1,500) WHERE id=1").run(); x.close(); });
+    await restart(() => sql('UPDATE appstate SET data=substr(data,1,500) WHERE id=1'));
     ok('unreadable data answers 500', (await api(admin, 'GET', '/api/state')).status === 500 && (await login('admin')).status === 500);
     srv.kill(); await new Promise(r => setTimeout(r, 300));
-    const x = new DatabaseSync(file), left = x.prepare('SELECT length(data) n FROM appstate').get().n; x.close();
+    const left = (await sql('SELECT length(data) AS n FROM appstate')).n;
     ok('and is never overwritten with sample data', left === 500, left);
   } catch (e) {
     fail++; console.log('FAIL exception', e.stack, log.slice(-1500));
