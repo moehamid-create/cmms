@@ -27,7 +27,7 @@ function look() {
   let x = ''; for (let i = 0; i < 4 && !x.includes('<hierarchy'); i++) { sh('uiautomator dump /sdcard/ui.xml'); x = adb('exec-out', 'cat', '/sdcard/ui.xml'); }
   return [...x.matchAll(/<node [^>]*>/g)].map(m => { const g = k => (new RegExp(' ' + k + '="([^"]*)"').exec(m[0]) || [])[1] || '', b = (/\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(g('bounds')) || []).slice(1).map(Number); return { id: g('resource-id'), text: g('text') || g('content-desc'), pkg: g('package'), cls: g('class'), x: (b[0] + b[2]) >> 1, y: (b[1] + b[3]) >> 1, top: b[1], bottom: b[3] }; });
 }
-const tap = v => { if (v) sh(`input tap ${v.x} ${v.y}`); return !!v; }, bar = l => l.filter(v => /url_bar|title_url|custom_tabs_toolbar|toolbar_container|close_button/.test(v.id)).map(v => v.id.split('/').pop() + '=' + v.text);
+const tap = v => { if (v) sh(`input tap ${v.x} ${v.y}`); return !!v; }, bar = l => l.filter(v => /:id\/(url_bar|title_url\w*|custom_tabs_toolbar|toolbar_container|close_button)$/.test(v.id)).map(v => v.id.split('/').pop() + '=' + v.text);
 const resumed = () => (/(?:topResumedActivity|mResumedActivity)[^\n]*/.exec(sh('dumpsys activity activities')) || [''])[0].trim();
 const notes = pkg => sh('dumpsys notification --noredact').split(/\n(?=\s*NotificationRecord\()/).filter(b => b.includes('pkg=' + pkg)).map(b => (/android\.title=\w+ \(([^\n]*)\)/.exec(b) || [])[1]).filter(Boolean);
 const start = (pkg, extra, act) => sh(`am start -W -n ${pkg}${act || ACT} ${extra || ''}`).match(/Status: \w+|TotalTime: \d+|Error[^\n]*/g);
@@ -108,7 +108,7 @@ async function light() {
   say('start', start(EMU)); for (let i = 0; i < 3; i++) { pic('opening'); await sleep(300); }
   let p = await page(/\/app/, 120000); if (!ok('the app opens the site', !!p, resumed())) throw new Error('no page');
   ok('sign-in page is shown', await p.until(`document.querySelector('form[data-form=login]')`, 20000)); await sleep(1500); pic('sign-in');
-  let l = ui(); ok('full screen, no address bar', !bar(l).length, bar(l)); ok('it runs as an app', await p.ev(`return matchMedia('(display-mode:standalone)').matches`)); say('page', await p.ev(`return {w:innerWidth,h:innerHeight,screen:screen.height,dpr:devicePixelRatio,ref:document.referrer,lang:navigator.language}`), resumed());
+  let l = ui(); ok('full screen, no address bar', !bar(l).length, bar(l)); ok('chrome does not offer to translate it', await p.ev(`return document.documentElement.translate===false&&!!document.querySelector('meta[name=google][content=notranslate]')`) && !l.some(v => /translate/i.test(v.id)), l.filter(v => /translate/i.test(v.id)).map(v => v.id)); ok('it runs as an app', await p.ev(`return matchMedia('(display-mode:standalone)').matches`)); say('page', await p.ev(`return {w:innerWidth,h:innerHeight,screen:screen.height,dpr:devicePixelRatio,ref:document.referrer,lang:navigator.language}`), resumed());
   const got = l.find(v => /^(got it|ok|حسنًا|حسناً|موافق)$/i.test(v.text)); if (got) { say('chrome message:', l.filter(v => v.pkg === CHROME && v.text && v.cls === 'android.widget.TextView').map(v => v.text).slice(-3)); tap(got); }
 
   /* 2. الدخول */
