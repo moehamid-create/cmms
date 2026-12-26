@@ -11,3 +11,4 @@ cmms.db-wal
 .neon
 .agents/
 .DS_Store
+android/

@@ -303,6 +303,7 @@ async function pushed(n) { for (let i = 0; i < 60 && inbox.length < n; i++) awai
     ok('app page: strict policy, no inline code', pg.status === 200 && /script-src 'self';/.test(pg.headers.get('content-security-policy')) && pg.headers.get('x-app-shell') && !/<script>|onclick=|style="/.test(pg.text), pg.headers.get('content-security-policy'));
     const sw = await api(null, 'GET', '/app-sw.js');
     ok('service worker carries the build id and file list', sw.status === 200 && sw.text.includes(pg.headers.get('x-app-shell')) && sw.text.includes('"/wo-acts.js"') && !/__BUILD__|__SHELL__/.test(sw.text));
+    ok('the Android link file is plain JSON at its fixed address', (r => r.status === 200 && /^application\/json/.test(r.headers.get('content-type')) && r.body[0].target.package_name === 'com.amlaki.maintenance')(await api(null, 'GET', '/.well-known/assetlinks.json')));
     ok('old technician link leads to the app', (r => r.status === 302 && r.headers.get('location') === '/app')(await api(null, 'GET', '/tech')));
     ok('old worker removes itself', /unregister/.test((await api(null, 'GET', '/tech-sw.js')).text));
 

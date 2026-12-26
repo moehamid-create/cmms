@@ -2744,6 +2744,10 @@ app.get('/__apk', (req, res) => {
   res.set({ 'Cache-Control': 'no-cache', 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename="amlaki.apk"' });
   res.sendFile(path.join(PUB, 'amlaki.apk'), e => { if (e && !res.headersSent) { res.removeHeader('Content-Disposition'); res.status(404).type('txt').send('not found'); } });
 });
+/* إثبات أن تطبيق الأندرويد لصاحب هذا الموقع: بدونه يفتح التطبيق وفوقه شريط عنوان المتصفح. البصمة هي بصمة شهادة التوقيع */
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300').type('json'); res.sendFile(path.join(PUB, 'assetlinks.json'));
+});
 /* الرابط القديم في رسائل واتساب: /tech#WO-… (المتصفح ينقل ما بعد # معه) */
 app.get(['/tech', '/tech/', '/tech.html'], (req, res) => res.redirect(302, '/app'));
 /* ---- SPA fallback: أي مسار غير /api يرجع الواجهة ---- */

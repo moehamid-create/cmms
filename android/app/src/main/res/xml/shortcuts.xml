@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ضغطة طويلة على الأيقونة -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new" android:enabled="true" android:icon="@drawable/ic_new"
+        android:shortcutShortLabel="@string/new_report" android:shortcutLongLabel="@string/new_report">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.amlaki.maintenance"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="@string/new_url" />
+    </shortcut>
+</shortcuts>

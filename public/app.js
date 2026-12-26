@@ -654,7 +654,7 @@
     }
   };
   const Install = {
-    ev: null, ios: /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+    ev: null, android: /android/i.test(navigator.userAgent), ios: /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
     in: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /^android-app:/.test(document.referrer),
     can() { return !this.in && !!(this.ev || this.ios); }, ask() { return this.can() && !mem.get('instNo'); }
   };
@@ -672,6 +672,7 @@
         : den ? `<div class="set">${ic('bell', 22)}<span><b>${lb('التنبيهات||Notifications')}</b><small class="bad">${lb('ممنوعة. اسمح بها من إعدادات الجوال، ثم التطبيقات، ثم أملاكي.||Blocked. Allow them in the phone settings, under Apps, Amlaki.')}</small></span></div>`
         : `<div class="set">${ic('bell', 22)}<span><b>${lb('التنبيهات||Notifications')}</b><small class="${on ? 'good' : ''}">${on ? lb('تعمل||On') : lb('متوقفة||Off')}</small></span>${on ? btn('pushTest', lb('تجربة||Test'), { c: 'sm' }) + btn('pushOff', lb('إيقاف||Turn off'), { c: 'sm' }) : btn('push', lb('تشغيل||Turn on'), { c: 'sm pri' })}</div>`}
       ${Install.can() ? (Install.ios ? `<div class="set">${ic('down', 22)}<span><b>${lb('إضافة إلى الشاشة الرئيسية||Add to Home Screen')}</b><small>${lb('من زر المشاركة في Safari اختر «إضافة إلى الشاشة الرئيسية».||From the share button in Safari choose “Add to Home Screen”.')}</small></span></div>` : setRow('install', 'down', lb('إضافة إلى الشاشة الرئيسية||Add to home screen'))) : ''}
+      ${Install.android && !Install.in && !Install.can() ? setLink('/install', 'down', lb('تنزيل تطبيق الأندرويد||Download the Android app')) : ''}
       <div class="set">${ic('globe', 22)}<span><b>${lb('اللغة||Language')}</b></span>${radios('lang', [['ar', 'العربية'], ['en', 'English']], lang, 'mini')}</div>
       <div class="set">${ic('moon', 22)}<span><b>${lb('المظهر||Theme')}</b></span>${radios('theme', [['auto', lb('تلقائي||Auto')], ['light', lb('فاتح||Light')], ['dark', lb('داكن||Dark')]], theme, 'mini')}</div>
       ${isTech() ? '' : setRow('web', 'homes', lb('فتح الموقع الكامل||Open the full website'), lb('التقارير والأصول والفواتير والإعدادات||Reports, assets, invoices and settings'))}
