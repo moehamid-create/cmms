@@ -890,9 +890,9 @@
   /* نسخة جديدة من التطبيق: تُفتح حالاً، أو بعد أن يُنهي المستخدم ما يكتبه */
   function newBuild(b) { if (S.build && S.build !== b && sw) sw.update().catch(() => {}); S.build = b; }
   if ('serviceWorker' in navigator) {
-    const had = !!navigator.serviceWorker.controller;
+    let had = !!navigator.serviceWorker.controller;   /* أول تثبيت يتسلم الصفحة أيضاً، وليس نسخة جديدة */
     navigator.serviceWorker.register('/app-sw.js', { scope: '/app', updateViaCache: 'none' }).then(r => { sw = r; }).catch(() => {});
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; if (FORMS[route().p] || sheetEnd) S.fresh = true; else location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) { had = true; return; } if (FORMS[route().p] || sheetEnd) S.fresh = true; else location.reload(); });
     navigator.serviceWorker.addEventListener('message', async e => { const m = e.data || {}; if (m.k === 'go' && /^#/.test(m.hash)) { await go(m.hash); sync(); } else if (m.k === 'pull') sync(); else if (m.k === 'changed' && S.me && !S.gate) { await load(); refresh(); sync(); } });
   }
   (async function boot() {
