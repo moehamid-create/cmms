@@ -80,6 +80,7 @@ h1:focus,.sheet:focus{outline:none}
 #foot{display:flex;gap:10px;padding:10px max(var(--side),calc((100vw - var(--w))/2 + var(--side))) calc(10px + var(--safe-b))}
 #foot .btn{min-height:56px;font-size:17px}
 #foot .btn:first-child{flex:1}
+.has-foot #app :is(input,textarea,select){scroll-margin:64px 0 calc(92px + var(--safe-b))}   /* لا يختفي الحقل خلف الزر */
 
 /* ---------- لوحة الباب ---------- */
 .plate{--p:var(--enamel);position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:52px;height:52px;padding:0 9px;border:0;border-radius:10px;background:var(--p);color:#fff;font:600 21px/1 var(--font-display);direction:ltr;white-space:nowrap}

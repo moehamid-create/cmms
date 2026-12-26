@@ -20,6 +20,8 @@
     $$('meta[name=theme-color]').forEach(m => { m.content = dark ? '#070a13' : '#f4f6fb'; });
   }
   darkQ.addEventListener('change', applyLook); applyLook();
+  /* التطبيق بالعربية والإنجليزية: من كانت لغة جواله إحداهما لا يعرض عليه Chrome ترجمة الصفحة. ومن لغته غيرهما (أردو، هندي…) يبقى له العرض */
+  if (/^(ar|en)\b/i.test(navigator.language || '')) document.head.append(Object.assign(document.createElement('meta'), { name: 'google', content: 'notranslate' }));
 
   /* ---------- كلمات وأرقام ---------- */
   /* المعدود بالعربية: يوم، يومين، 3 أيام، 11 يوماً */
@@ -441,7 +443,7 @@
   }
   function endSheet(v) { if (!sheetEnd) return; sheetVal = v == null ? null : v; history.back(); }
   function sheetGone() { const f = sheetEnd, v = sheetVal; sheetEnd = null; $('#over').innerHTML = ''; others().forEach(x => { x.inert = false; }); if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); f(v); }
-  const askText = (t, chips, ok) => sheet(`<form data-form="ask"><h2><label for="askt">${lb(t)}</label></h2>${chips ? `<div class="picks">${chips.map(c => `<button type="button" class="pick" data-a="fillAsk">${lb(c)}</button>`).join('')}</div>` : ''}<textarea id="askt" rows="3" maxlength="500" ${chips ? '' : 'autofocus'}></textarea><button class="btn pri full">${lb(ok)}</button></form>`);
+  const askText = (t, chips, ok) => sheet(`<form data-form="ask"><h2><label for="askt">${lb(t)}</label></h2>${chips ? `<div class="picks">${chips.map(c => `<button type="button" class="pick" data-a="fillAsk" data-t="${esc(lb(c))}">${lb(c)}</button>`).join('')}</div>` : ''}<textarea id="askt" rows="3" maxlength="500" ${chips ? '' : 'autofocus'}></textarea><button class="btn pri full">${lb(ok)}</button></form>`);
   const confirmBox = (t, s, ok, danger) => sheet(`<h2>${t}</h2>${s ? `<p class="text">${s}</p>` : ''}<div class="two">${btn('sheetOk', ok, { c: danger ? 'bad' : 'pri', d: { v: 1 } })}${btn('sheetX', lb('رجوع||Back'))}</div>`);
   /* عارض الصور: سحب أفقي بين صور الأمر */
   function look(no, i) {
@@ -507,7 +509,7 @@
       + `<form class="form" data-form="close" data-no="${esc(w.no)}">
       <section class="block">${label(lb('ما الذي تم عمله؟||What was done?'), 'c-notes', 1)}<textarea id="c-notes" data-f="notes" rows="3" placeholder="${lb('مثال: غيّرت محبس المغسلة وتأكدت أن التسريب توقف||e.g. Replaced the sink valve and checked the leak stopped')}">${esc(f.notes)}</textarea></section>
       <section class="block" id="c-photos">${label(lb('صور بعد الإصلاح||Photos after the repair'), '', S.d.woPhotoReq && !have)}${have ? `<p class="hint">${lb('صور موجودة في الأمر: ||Already on the order: ')}${have}</p>` : ''}${formShots('after')}</section>
-      ${g ? `<section class="block">${label(lb('قراءة ||Reading of ') + esc(g.name) + lb(' بعد الإصلاح|| after the repair'), 'c-g')}<input id="c-g" type="number" step="any" inputmode="decimal" data-f="gauge" value="${esc(f.gauge)}" placeholder="${esc(limits(g))}"></section>` : ''}
+      ${g ? `<section class="block">${label(lb('قراءة ||Reading of ') + esc(g.name) + lb(' بعد الإصلاح|| after the repair'), 'c-g')}<input id="c-g" type="number" step="any" inputmode="decimal" data-f="gauge" value="${esc(f.gauge)}" placeholder="${esc(ltr(limits(g)))}"></section>` : ''}
       ${cks.length ? `<section class="block" id="c-ck"><div class="lab-row"><h2>${lb('قائمة الفحص||Checklist')}</h2><span id="ck-sum"></span></div>${cks.map((c, i) => ckHtml(c, f.ck[i] || (f.ck[i] = { value: '', status: '', photo: '' }), i)).join('')}<button type="button" class="link" data-a="ckAll">${lb('الباقي كله مطابق||Mark the rest as pass')}</button></section>` : ''}
       ${a && a.status === 'down' ? `<section class="block"><label class="tick-row"><input type="checkbox" data-f="assetUp" ${f.assetUp ? 'checked' : ''}><span>${esc(a.name)} ${lb('عاد للعمل||is working again')}</span></label></section>` : ''}
       ${inv.length || req.length ? fold(lb('قطع الغيار||Spare parts'), f.parts.length ? String(f.parts.length) : lb('تُخصم من المخزون||Taken from stock'), `${req.length ? `<p class="hint">${lb('مطلوبة في الخطة: ||Required by the plan: ')}${partList(req)}</p>` : ''}<div id="c-parts">${partsHtml(w)}</div>`, f.parts.length > 0 || req.length > 0, 'f-parts') : ''}
@@ -515,13 +517,14 @@
       ${fold(lb('يحتاج متابعة||Needs a follow-up'), lb('يفتح أمراً جديداً||Opens a new order'), `<label class="tick-row"><input type="checkbox" data-f="fu" ${f.fu ? 'checked' : ''}><span>${lb('افتح أمر متابعة||Open a follow-up order')}</span></label><textarea data-f="fuText" rows="2" aria-label="${lb('ما المطلوب في المتابعة؟||What should the follow-up do?')}" placeholder="${lb('ما المطلوب في المتابعة؟||What should the follow-up do?')}">${esc(f.fuText)}</textarea>`, f.fu, 'f-fu')}
       </form>`;
   }
+  const ltr = s => (s ? '\u2066' + s + '\u2069' : '');   /* «12.2 – 14.4 V» بترتيبها داخل حقل عربي */
   const limits = g => (g.min != null && g.max != null ? g.min + ' – ' + g.max : g.max != null ? '≤ ' + g.max : g.min != null ? '≥ ' + g.min : '') + (g.unit ? ' ' + g.unit : '');
   function ckHtml(c, x, i) {
     const type = c.type || 'check', rng = type === 'number' ? Checklist.rangeText(c) : '';
     return `<div class="ck" data-ck="${i}"><p><b>${bd(c.t)}</b>${rng ? ` <small>${bd(rng)}</small>` : ''}${c.crit ? ` <em>${lb('حرج||Critical')}</em>` : ''}</p>
       ${type === 'check' ? radios('ck.' + i + '.status', [['pass', lb('مطابق||Pass'), 'g'], ['flagged', lb('ملاحظة||Note'), 'w'], ['fail', lb('عطل||Fail'), 'b']], x.status) + `<input type="text" data-f="ck.${i}.value" value="${esc(x.value)}" placeholder="${lb('ملاحظة أو قياس||Note or reading')}" aria-label="${lb('ملاحظة أو قياس||Note or reading')}" ${x.status === 'fail' || x.status === 'flagged' || x.value ? '' : 'hidden'}>`
         : type === 'choice' ? radios('ck.' + i + '.value', (c.options || []).map(o => [esc(o.v), bd(o.v), o.bad ? 'b' : 'g']), x.value, 'wrap')
-        : `<input type="${type === 'number' ? 'number' : 'text'}" ${type === 'number' ? 'step="any" inputmode="decimal"' : ''} data-f="ck.${i}.value" value="${esc(x.value)}" placeholder="${esc(rng || lb('اكتب القيمة||Enter the value'))}" aria-label="${esc(c.t)}">`}
+        : `<input type="${type === 'number' ? 'number' : 'text'}" ${type === 'number' ? 'step="any" inputmode="decimal"' : ''} data-f="ck.${i}.value" value="${esc(x.value)}" placeholder="${esc(ltr(rng) || lb('اكتب القيمة||Enter the value'))}" aria-label="${esc(c.t)}">`}
       ${c.photoReq ? `<div class="shots" data-ckshot="${i}">${ckShot(c, x, i)}</div>` : ''}</div>`;
   }
   const ckShot = (c, x, i) => { const u = x.photo || (okSrc(c.photo) ? c.photo : ''); return (u ? `<span class="shot">${img(u)}</span>` : '') + `<button type="button" class="shot add" data-a="ckPhoto" data-i="${i}">${ic('cam', 24)}<span>${u ? lb('تبديل||Replace') : lb('صورة مطلوبة||Photo required')}</span></button>`; };
@@ -559,7 +562,7 @@
     if (!cs.length) return top(lb('بلاغ جديد||New report')) + empty(lb('حسابك غير مرتبط بمجمع||Your account is not linked to a compound'), lb('اطلب من المدير إضافتك من صفحة المستخدمين في الموقع.||Ask the admin to add you on the website, on the users page.'));
     return top(lb('بلاغ جديد||New report'), { back: 1 }) + `<form class="form" data-form="new">
       <section class="block" id="n-where">${whereHtml()}</section>
-      <section class="block">${label(lb('ما المشكلة؟||What is the problem?'), 'n-title', 1)}<div class="picks">${COMMON.map(c => `<button type="button" class="pick" data-a="common">${lb(c)}</button>`).join('')}</div><input id="n-title" type="text" maxlength="140" data-f="title" value="${esc(f.title)}" placeholder="${lb('مثال: ماء تحت مغسلة المطبخ||e.g. Water under the kitchen sink')}">
+      <section class="block">${label(lb('ما المشكلة؟||What is the problem?'), 'n-title', 1)}<div class="picks">${COMMON.map(c => `<button type="button" class="pick" data-a="common" data-t="${esc(lb(c))}">${lb(c)}</button>`).join('')}</div><input id="n-title" type="text" maxlength="140" data-f="title" value="${esc(f.title)}" placeholder="${lb('مثال: ماء تحت مغسلة المطبخ||e.g. Water under the kitchen sink')}">
         <textarea data-f="desc" rows="2" aria-label="${lb('تفاصيل||Details')}" placeholder="${lb('تفاصيل تساعد من سينفّذ (اختياري)||Details that help whoever does it (optional)')}">${esc(f.desc)}</textarea></section>
       <section class="block">${label(lb('صور المشكلة||Photos of the problem'))}${formShots('before')}</section>
       <section class="block">${label(lb('ما أهميتها؟||How urgent is it?'))}${radios('prio', [['low', lb(PRIO.low)], ['normal', lb(PRIO.normal)], ['high', lb(PRIO.high), 'w'], ['urgent', lb(PRIO.urgent), 'b']], f.prio)}<p class="hint" id="n-due">${dueHint()}</p></section>
@@ -822,7 +825,7 @@
     async cmp() { const v = await sheet(`<h2>${lb('أي مجمع؟||Which compound?')}</h2><div class="menu">${[{ id: '', name: lb('كل المجمعات||All compounds') }].concat(S.d.compounds).map(c => `<button type="button" data-a="sheetOk" data-v="${esc(c.id) || '*'}" aria-pressed="${S.cmp === c.id}">${ic(S.cmp === c.id ? 'check' : 'homes', 22)}<span>${esc(c.name)}</span></button>`).join('')}</div>`); if (v) { S.cmp = v === '*' ? '' : v; mem.set('cmp', S.cmp || null); S.all = false; render(); scrollTo(0, 0); } },
     kind: d => { S.kind = d.k; S.all = false; render({ keep: 1 }); }, view: d => { S.view = d.k; S.all = false; render({ keep: 1 }); }, all: () => { S.all = true; render({ keep: 1 }); },
     do: d => doIt(d.k, d.no), menu: d => menu(d.no), pr: d => prSheet(d.no), sheetOk: d => endSheet(d.v), sheetX: () => endSheet(null),
-    fillAsk: (d, b) => { const t = $('#askt'); t.value = b.textContent; t.focus(); },
+    fillAsk: d => { const t = $('#askt'); t.value = d.t; t.focus(); },
     async timer(d) { const r = await act({ act: 'timer', no: d.no, on: !!d.on }, d.on ? lb('المؤقت يعمل||Timer running') : lb('توقف المؤقت||Timer stopped')); if (r.ok) refresh(); },
     look: d => look(d.no, d.i),
     async shoot(d) { const l = await takePhotos(!!d.cam, d.tag, 12); if (l.length) { await act({ act: 'photo', no: d.no, photos: l }, lb('أُضيفت الصورة||Photo added')); refresh(); } },
@@ -845,7 +848,7 @@
       const id = await sheet(`<h2>${lb('أي قطعة؟||Which part?')}</h2>${l.length > 8 ? `<div class="find">${ic('search', 20)}<input type="search" data-in="inv" autocomplete="off" placeholder="${lb('اسم القطعة||Part name')}" aria-label="${lb('بحث عن قطعة||Find a part')}"></div>` : ''}<div class="menu">${l.map(i => `<button type="button" data-a="sheetOk" data-v="${esc(i.id)}" data-key="${esc(' ' + Place.toks(i.name).join(' '))}">${ic('box', 22)}<span>${bd(i.name)}<small>${lb('المتوفر ||In stock ')}${i.qty} ${esc(i.unit)}</small></span></button>`).join('') || `<p class="hint">${lb('لا توجد قطع أخرى في مخزون هذا المجمع.||No other parts in this compound’s stock.')}</p>`}</div>`), it = l.find(x => x.id === id);
       if (it && F.f) { F.f.parts.push({ id: it.id, name: it.name, qty: 1 }); saveDraft(); redraw('#c-parts', partsHtml()); }
     },
-    common(d, b) { F.f.title = b.textContent; $('#n-title').value = F.f.title; saveDraft(); $('#n-title').focus(); },
+    common(d) { F.f.title = d.t; $('#n-title').value = F.f.title; saveDraft(); $('#n-title').focus(); },
     place(d) { F.f.b = d.b; F.f.unit = ''; saveDraft(); redraw('#n-where', whereHtml()); }, unplace() { F.f.b = ''; F.f.unit = ''; saveDraft(); redraw('#n-where', whereHtml()); },
     async newTo() {
       const t = F.f.to || {}, v = await sheet(`<h2>${lb('من ينفّذه؟||Who will do it?')}</h2><button type="button" class="who" data-a="sheetTo" data-kind="" aria-pressed="${!t.id}"><span class="av">${ic('clock', 22)}</span><span><b>${lb('يُحدد لاحقاً||Decide later')}</b><small>${lb('يبقى في القرارات حتى يُسند||Stays in Decisions until assigned')}</small></span></button>${peopleHtml({ compoundId: F.f.cmp, assigneeId: t.kind === 'u' ? t.id : '', teamId: t.kind === 't' ? t.id : '' }, 'sheetTo')}`, 'tall');
@@ -873,6 +876,12 @@
     if (k === 'login') login(f); else if (k === 'pw') savePw(f); else if (k === 'close') submitClose(f.dataset.no); else if (k === 'new') submitNew();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetEnd) endSheet(null); });
+  /* لوحة المفاتيح تصغّر الشاشة وترفع الزر السفلي معها: الحقل الذي يُكتب فيه يبقى فوقه (المسافة في app.css) */
+  let tall = innerHeight, kbAt = 0;
+  addEventListener('resize', () => {
+    const less = tall - innerHeight, f = document.activeElement; tall = innerHeight; if (less > 120) kbAt = Date.now();   /* أقل من ذلك شريط المتصفح، وليس لوحة المفاتيح */
+    if (less > 0 && Date.now() - kbAt < 1500 && f && f.matches('input,textarea,select')) f.scrollIntoView({ block: 'nearest' });
+  });
   document.addEventListener('input', e => {
     const t = e.target, f = t.dataset && t.dataset.f; if (t.id === 'q') return searchOrders(t.value);
     if (t.dataset.in === 'rack') return filterRack(t.value);
